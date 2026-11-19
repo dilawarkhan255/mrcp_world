@@ -27,7 +27,7 @@ it('sends a visitor who chooses a plan to log in first, then to that plan', func
 
 it('creates the account together with the chosen plan, then opens the subscription page', function () {
     $this->get('/register?plan='.$this->plan->id)->assertInertia(fn (Assert $page) => $page->where('selectedPlan', $this->plan->id));
-    $this->post('/register', [
+    $this->post('/register', ['immediate_access' => true,
         'name' => 'New Doctor', 'email' => 'new@example.test', 'password' => 'password', 'password_confirmation' => 'password',
         'plan_id' => $this->plan->id, 'payment_reference' => 'TXN-99',
     ])->assertRedirect('/subscription');

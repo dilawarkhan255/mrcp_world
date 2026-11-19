@@ -38,6 +38,26 @@ return [
         'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
     ],
 
+    /*
+    | Card payments with PayFast Pakistan's direct API (App\Services\PayfastCheckout).
+    | On when the merchant id, secured key and base URL are set. The student types
+    | the card on our page and the server sends it to PayFast; it is never stored.
+    | Plan prices are in GBP: pkr_per_gbp converts them to the PKR amount charged.
+    | card_provider picks Stripe or PayFast when both are configured.
+    */
+    'payfast' => [
+        'merchant_id' => env('PAYFAST_MERCHANT_ID'),
+        'secured_key' => env('PAYFAST_SECURED_KEY'),
+        'hash_key' => env('PAYFAST_HASH_KEY'),
+        'hash_separator' => env('PAYFAST_HASH_SEPARATOR', ''),
+        'base_url' => rtrim((string) env('PAYFAST_BASE_URL', ''), '/'),
+        'currency' => strtoupper((string) env('PAYFAST_CURRENCY', 'PKR')),
+        'pkr_per_gbp' => (float) env('PAYFAST_PKR_PER_GBP', 0),
+        'timeout' => (int) env('PAYFAST_TIMEOUT', 30),
+    ],
+
+    'card_provider' => env('PAYMENT_CARD_PROVIDER'),
+
     'anthropic' => [
         'key' => env('ANTHROPIC_API_KEY'),
         'model' => env('ANTHROPIC_MODEL', 'claude-opus-5-5'),

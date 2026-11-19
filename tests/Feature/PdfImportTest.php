@@ -8,6 +8,7 @@ use App\Models\PastPaper;
 use App\Models\Question;
 use App\Models\QuestionImport;
 use App\Models\User;
+use App\Services\HtmlQuizParser;
 use App\Services\PdfQuestionParser;
 use Database\Seeders\ExamSeeder;
 use Database\Seeders\RoleSeeder;
@@ -223,7 +224,7 @@ it('creates MCQs from a text PDF without AI, linked to the past paper, as drafts
         '3. A question without an answer?', 'A. One', 'B. Two',
     ]), ['past_paper_id' => $this->paper->id]);
 
-    (new ImportQuestionsFromPdf($import->id))->handle(new PdfQuestionParser);
+    (new ImportQuestionsFromPdf($import->id))->handle(new PdfQuestionParser, new HtmlQuizParser);
 
     $import->refresh();
     expect($import->status)->toBe('completed')->and($import->imported)->toBe(2)->and($import->rejected)->toBe(1)
@@ -240,19 +241,19 @@ it('creates MCQs from a text PDF without AI, linked to the past paper, as drafts
 
 it('updates the same MCQs when the same PDF is uploaded again, and publishes when asked', function () {
     $pdf = textPdf(['1. Stem one?', 'A. One', 'B. Two', 'Answer: A', 'Subject: Endocrinology']);
-    (new ImportQuestionsFromPdf(pdfImport($pdf)->id))->handle(new PdfQuestionParser);
-    (new ImportQuestionsFromPdf(pdfImport($pdf, ['publish' => true])->id))->handle(new PdfQuestionParser);
+    (new ImportQuestionsFromPdf(pdfImport($pdf)->id))->handle(new PdfQuestionParser, new HtmlQuizParser);
+    (new ImportQuestionsFromPdf(pdfImport($pdf, ['publish' => true])->id))->handle(new PdfQuestionParser, new HtmlQuizParser);
 
     expect(Question::count())->toBe(1)->and(Question::first()->is_published)->toBeTrue();
 });
 
 it('fails clearly for a file that is not a PDF or a PDF without MCQs', function () {
     $bad = pdfImport('not a pdf');
-    (new ImportQuestionsFromPdf($bad->id))->handle(new PdfQuestionParser);
-    expect($bad->refresh()->status)->toBe('failed')->and($bad->failure)->toBe('This file is not a PDF.');
+    (new ImportQuestionsFromPdf($bad->id))->handle(new PdfQuestionParser, new HtmlQuizParser);
+    expect($bad->refresh()->status)->toBe('failed')->and($bad->failure)->toStartWith('This file is not a PDF or an HTML quiz page');
 
     $empty = pdfImport(textPdf(['Just a title page']));
-    (new ImportQuestionsFromPdf($empty->id))->handle(new PdfQuestionParser);
+    (new ImportQuestionsFromPdf($empty->id))->handle(new PdfQuestionParser, new HtmlQuizParser);
     expect($empty->refresh()->status)->toBe('failed')->and($empty->failure)->toContain('No MCQs were found');
 });
 

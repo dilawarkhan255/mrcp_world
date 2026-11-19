@@ -65,6 +65,8 @@ class SubscriptionService
             $subscription = Subscription::create([
                 'user_id' => $user->id, 'qbank_id' => $qbank->id, 'plan_id' => $plan->id, 'status' => Subscription::STATUS_PENDING,
                 'amount' => $plan->price, 'currency' => $plan->currency, 'payment_reference' => $reference, 'student_note' => $note,
+                // The student checked the immediate-access consent box before sending the request.
+                'immediate_access_accepted_at' => now(),
             ]);
             Notify::staffWith('billing.subscriptions.manage', 'New subscription request',
                 $user->name.' requested '.$qbank->name.' ('.$plan->priceLabel().'). Payment reference: '.($reference ?: 'none').'.',

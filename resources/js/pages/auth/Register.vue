@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ImmediateAccessConsent from '@/components/ImmediateAccessConsent.vue';
 import InputError from '@/components/InputError.vue';
 import PaymentMethods from '@/components/PaymentMethods.vue';
 import TextLink from '@/components/TextLink.vue';
@@ -28,6 +29,7 @@ const props = defineProps<{
 
 /** With card payments on, the account is created and the student goes straight to Stripe Checkout. */
 const card = computed(() => !!usePage<SharedData>().props.payments?.card);
+const payfast = computed(() => usePage<SharedData>().props.payments?.provider === 'payfast');
 
 // The account is created together with the subscription request.
 const form = useForm({
@@ -38,6 +40,7 @@ const form = useForm({
     plan_id: props.selectedPlan ?? (props.plans.length === 1 ? props.plans[0].id : null),
     payment_reference: '',
     note: '',
+    immediate_access: false,
 });
 
 const submit = () => {
@@ -151,7 +154,10 @@ const submit = () => {
                         >3</span
                     >Pay by card<CreditCard class="size-4 text-primary" aria-hidden="true" />
                 </p>
-                <p class="text-xs leading-relaxed text-muted-foreground">
+                <p v-if="payfast" class="text-xs leading-relaxed text-muted-foreground">
+                    After you create your account you enter your card details on the next page. Your Qbank opens as soon as the payment is confirmed.
+                </p>
+                <p v-else class="text-xs leading-relaxed text-muted-foreground">
                     After you create your account you go to Stripe's secure payment page. Cards from every country Stripe accepts, Pakistan included,
                     work there. Your Qbank opens as soon as the payment is confirmed.
                 </p>
@@ -192,7 +198,8 @@ const submit = () => {
             </fieldset>
 
             <div class="grid gap-3">
-                <Button type="submit" class="h-11 w-full text-base" :disabled="form.processing">
+                <ImmediateAccessConsent v-model="form.immediate_access" :error="form.errors.immediate_access" />
+                <Button type="submit" class="h-11 w-full text-base" :disabled="form.processing || !form.immediate_access">
                     <LoaderCircle v-if="form.processing" class="h-4 w-4 animate-spin" />
                     {{ card ? 'Create account and pay by card' : 'Subscribe and create account' }}
                 </Button>

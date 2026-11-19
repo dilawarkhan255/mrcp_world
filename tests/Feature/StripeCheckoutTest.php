@@ -57,8 +57,40 @@ beforeEach(function () {
     $this->fiveMonths = $this->qbank1->plans()->where('duration_days', 150)->firstOrFail();
 });
 
+it('refuses a purchase until the student accepts immediate access, and records when they did', function () {
+    $student = User::factory()->create();
+
+    // Card payment without the box: no Stripe session, no subscription row.
+    $this->actingAs($student)->post('/subscription/checkout', ['plan_id' => $this->threeMonths->id])->assertSessionHasErrors('immediate_access');
+    $this->post('/subscription/checkout', ['plan_id' => $this->threeMonths->id, 'immediate_access' => false])->assertSessionHasErrors('immediate_access');
+    expect($this->stripe->created)->toBeEmpty()->and(Subscription::count())->toBe(0);
+
+    // Manual request without the box.
+    $this->post('/subscription', ['plan_id' => $this->threeMonths->id, 'payment_reference' => 'TXN-1'])->assertSessionHasErrors('immediate_access');
+    expect(Subscription::count())->toBe(0);
+
+    // Registration without the box creates no account.
+    auth()->logout();
+    $this->post('/register', ['name' => 'No Consent', 'email' => 'noconsent@example.com', 'password' => 'password', 'password_confirmation' => 'password', 'plan_id' => $this->threeMonths->id])
+        ->assertSessionHasErrors('immediate_access');
+    expect(User::where('email', 'noconsent@example.com')->exists())->toBeFalse();
+
+    // With the box: the time is saved on the row, for card and manual purchases.
+    $this->freezeSecond();
+    $this->actingAs($student)->post('/subscription/checkout', ['plan_id' => $this->threeMonths->id, 'immediate_access' => true]);
+    expect(Subscription::where('payment_provider', Subscription::PROVIDER_STRIPE)->firstOrFail()->immediate_access_accepted_at?->equalTo(now()))->toBeTrue();
+    config(['services.stripe.secret' => null]);
+    $other = Qbank::where('slug', 'qbank-2')->firstOrFail()->plans()->firstOrFail();
+    $this->post('/subscription', ['plan_id' => $other->id, 'payment_reference' => 'TXN-2', 'immediate_access' => true])->assertSessionHas('status');
+    expect(Subscription::where('status', Subscription::STATUS_PENDING)->firstOrFail()->immediate_access_accepted_at?->equalTo(now()))->toBeTrue();
+
+    // The pages show the box.
+    expect(file_get_contents(resource_path('js/pages/Subscription.vue')))->toContain('<ImmediateAccessConsent')
+        ->and(file_get_contents(resource_path('js/pages/auth/Register.vue')))->toContain('<ImmediateAccessConsent');
+});
+
 it('creates the account and sends a new student straight to Stripe Checkout', function () {
-    $response = $this->post('/register', [
+    $response = $this->post('/register', ['immediate_access' => true,
         'name' => 'Card Student', 'email' => 'card@example.test', 'password' => 'password', 'password_confirmation' => 'password',
         'plan_id' => $this->threeMonths->id,
     ]);
@@ -85,7 +117,7 @@ it('creates the account and sends a new student straight to Stripe Checkout', fu
 
 it('opens the Qbank when Stripe confirms the payment, once', function () {
     $student = User::factory()->unverified()->create();
-    $this->actingAs($student)->post('/subscription/checkout', ['plan_id' => $this->fiveMonths->id])
+    $this->actingAs($student)->post('/subscription/checkout', ['immediate_access' => true, 'plan_id' => $this->fiveMonths->id])
         ->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_1');
     $this->app['auth']->forgetGuards();
 
@@ -108,7 +140,7 @@ it('opens the Qbank when Stripe confirms the payment, once', function () {
 
 it('refuses a webhook with a wrong signature', function () {
     $student = User::factory()->create();
-    $this->actingAs($student)->post('/subscription/checkout', ['plan_id' => $this->threeMonths->id]);
+    $this->actingAs($student)->post('/subscription/checkout', ['immediate_access' => true, 'plan_id' => $this->threeMonths->id]);
 
     stripeWebhook('checkout.session.completed', ['id' => 'cs_test_1', 'payment_status' => 'paid', 'amount_total' => 800, 'currency' => 'gbp'], 'whsec_wrong')
         ->assertStatus(400);
@@ -117,7 +149,7 @@ it('refuses a webhook with a wrong signature', function () {
 
 it('does not open access when the paid amount does not match the plan', function () {
     $student = User::factory()->create();
-    $this->actingAs($student)->post('/subscription/checkout', ['plan_id' => $this->threeMonths->id]);
+    $this->actingAs($student)->post('/subscription/checkout', ['immediate_access' => true, 'plan_id' => $this->threeMonths->id]);
 
     stripeWebhook('checkout.session.completed', ['id' => 'cs_test_1', 'payment_status' => 'paid', 'amount_total' => 100, 'currency' => 'gbp'])->assertOk();
     $subscription = Subscription::firstOrFail();
@@ -126,7 +158,7 @@ it('does not open access when the paid amount does not match the plan', function
 
 it('checks the payment with Stripe when the student comes back', function () {
     $student = User::factory()->create();
-    $this->actingAs($student)->post('/subscription/checkout', ['plan_id' => $this->threeMonths->id]);
+    $this->actingAs($student)->post('/subscription/checkout', ['immediate_access' => true, 'plan_id' => $this->threeMonths->id]);
 
     // Not paid yet: the student waits on the subscription page.
     $this->get('/subscription/checkout/success?session_id=cs_test_1')->assertRedirect('/subscription');
@@ -142,8 +174,8 @@ it('checks the payment with Stripe when the student comes back', function () {
 
 it('reuses an unfinished card payment and closes it when Checkout expires', function () {
     $student = User::factory()->create();
-    $this->actingAs($student)->post('/subscription/checkout', ['plan_id' => $this->threeMonths->id]);
-    $this->post('/subscription/checkout', ['plan_id' => $this->fiveMonths->id]);
+    $this->actingAs($student)->post('/subscription/checkout', ['immediate_access' => true, 'plan_id' => $this->threeMonths->id]);
+    $this->post('/subscription/checkout', ['immediate_access' => true, 'plan_id' => $this->fiveMonths->id]);
 
     expect(Subscription::count())->toBe(1);
     $subscription = Subscription::firstOrFail();
@@ -161,9 +193,9 @@ it('shows card payment on the pages and keeps the manual request when Stripe is 
 
     config(['services.stripe.secret' => null]);
     $this->get('/subscription')->assertInertia(fn (Assert $page) => $page->where('payments.card', false));
-    $this->post('/subscription/checkout', ['plan_id' => $this->threeMonths->id])->assertNotFound();
+    $this->post('/subscription/checkout', ['immediate_access' => true, 'plan_id' => $this->threeMonths->id])->assertNotFound();
     auth()->logout();
-    $this->post('/register', [
+    $this->post('/register', ['immediate_access' => true,
         'name' => 'Manual', 'email' => 'manual@example.test', 'password' => 'password', 'password_confirmation' => 'password',
         'plan_id' => $this->threeMonths->id,
     ])->assertSessionHasErrors('payment_reference');
@@ -171,7 +203,7 @@ it('shows card payment on the pages and keeps the manual request when Stripe is 
 
 it('ignores a plan that is not on sale', function () {
     $this->threeMonths->update(['is_active' => false]);
-    $this->actingAs(User::factory()->create())->post('/subscription/checkout', ['plan_id' => $this->threeMonths->id])->assertSessionHasErrors('plan_id');
+    $this->actingAs(User::factory()->create())->post('/subscription/checkout', ['immediate_access' => true, 'plan_id' => $this->threeMonths->id])->assertSessionHasErrors('plan_id');
     expect(Plan::whereKey($this->threeMonths->id)->value('is_active'))->toBeFalse()->and(Subscription::count())->toBe(0);
 });
 
@@ -179,7 +211,7 @@ it('ignores a plan that is not on sale', function () {
 function paidByCard(object $test): User
 {
     $student = User::factory()->create();
-    $test->actingAs($student)->post('/subscription/checkout', ['plan_id' => $test->threeMonths->id]);
+    $test->actingAs($student)->post('/subscription/checkout', ['immediate_access' => true, 'plan_id' => $test->threeMonths->id]);
     stripeWebhook('checkout.session.completed', ['id' => 'cs_test_1', 'payment_status' => 'paid', 'amount_total' => 800, 'currency' => 'gbp', 'payment_intent' => 'pi_paid'])->assertOk();
     expect(app(SubscriptionService::class)->hasAccess($student, $test->qbank1->id))->toBeTrue();
 
@@ -226,7 +258,7 @@ it('ignores a refund of a payment that is not ours', function () {
 
 it('never opens access when the refund arrives before the payment is confirmed', function () {
     $student = User::factory()->create();
-    $this->actingAs($student)->post('/subscription/checkout', ['plan_id' => $this->threeMonths->id]);
+    $this->actingAs($student)->post('/subscription/checkout', ['immediate_access' => true, 'plan_id' => $this->threeMonths->id]);
 
     // Stripe sends the refund first…
     stripeWebhook('charge.refunded', ['object' => 'charge', 'id' => 'ch_1', 'payment_intent' => 'pi_early', 'amount' => 800, 'amount_refunded' => 800, 'refunded' => true, 'currency' => 'gbp'])
@@ -253,7 +285,7 @@ it('never opens access when the refund arrives before the payment is confirmed',
 
 it('opens access with a note when a partial refund arrives before the payment is confirmed', function () {
     $student = User::factory()->create();
-    $this->actingAs($student)->post('/subscription/checkout', ['plan_id' => $this->threeMonths->id]);
+    $this->actingAs($student)->post('/subscription/checkout', ['immediate_access' => true, 'plan_id' => $this->threeMonths->id]);
 
     stripeWebhook('charge.refunded', ['object' => 'charge', 'id' => 'ch_1', 'payment_intent' => 'pi_part', 'amount' => 800, 'amount_refunded' => 200, 'refunded' => false, 'currency' => 'gbp']);
     stripeWebhook('checkout.session.completed', ['id' => 'cs_test_1', 'payment_status' => 'paid', 'amount_total' => 800, 'currency' => 'gbp', 'payment_intent' => 'pi_part']);

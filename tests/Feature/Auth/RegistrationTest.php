@@ -44,7 +44,7 @@ class RegistrationTest extends TestCase
     public function test_new_users_register_with_a_subscription_request()
     {
         $plan = Plan::orderBy('sort_order')->firstOrFail();
-        $response = $this->post('/register', [
+        $response = $this->post('/register', ['immediate_access' => true,
             'name' => 'Test User', 'email' => 'test@example.com', 'password' => 'password', 'password_confirmation' => 'password',
             'plan_id' => $plan->id, 'payment_reference' => 'TXN-42',
         ]);
@@ -60,12 +60,12 @@ class RegistrationTest extends TestCase
 
     public function test_an_account_needs_a_plan_and_a_payment_reference()
     {
-        $this->post('/register', ['name' => 'No Plan', 'email' => 'none@example.com', 'password' => 'password', 'password_confirmation' => 'password'])
+        $this->post('/register', ['immediate_access' => true, 'name' => 'No Plan', 'email' => 'none@example.com', 'password' => 'password', 'password_confirmation' => 'password'])
             ->assertSessionHasErrors(['plan_id', 'payment_reference']);
 
         $off = Plan::orderBy('sort_order')->firstOrFail();
         $off->update(['is_active' => false]);
-        $this->post('/register', [
+        $this->post('/register', ['immediate_access' => true,
             'name' => 'Off Sale', 'email' => 'off@example.com', 'password' => 'password', 'password_confirmation' => 'password',
             'plan_id' => $off->id, 'payment_reference' => 'TXN-1',
         ])->assertSessionHasErrors('plan_id');

@@ -13,7 +13,6 @@ use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\MenuItem;
 use Filament\Navigation\NavigationGroup;
-use Filament\Navigation\NavigationItem;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -97,13 +96,9 @@ class AdminPanelProvider extends PanelProvider
             ->databaseNotificationsPolling('30s')
             // The brand logo links here.
             ->homeUrl(fn (): string => Dashboard::getUrl())
-            // The way back to the student app (it has an "Admin panel" link to return here).
-            ->navigationItems([
-                NavigationItem::make('Student app')
-                    ->url('/dashboard')
-                    ->icon('heroicon-o-academic-cap')
-                    ->sort(-1), // Right after the Dashboard (-2), which must stay first: Filament uses the first item as the panel URL.
-            ])
+            // The way back to the student app (it has an "Admin panel" link to return here):
+            // a button in the top bar, and an entry in the account menu.
+            ->renderHook(PanelsRenderHook::GLOBAL_SEARCH_AFTER, fn (): string => view('filament.student-app-link')->render())
             ->userMenuItems([
                 MenuItem::make()->label('Open the student app')->url('/dashboard')->icon('heroicon-o-academic-cap'),
             ])

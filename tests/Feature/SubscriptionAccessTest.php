@@ -61,7 +61,7 @@ it('sells every Qbank for 3 months at £8 and 5 months at £12', function () {
 
 it('gives 5 months of access for the £12 plan', function () {
     $five = $this->qbank2->plans()->where('duration_days', 150)->firstOrFail();
-    $this->actingAs($this->student)->post('/subscription', ['plan_id' => $five->id, 'payment_reference' => 'TXN-5'])->assertSessionHas('status');
+    $this->actingAs($this->student)->post('/subscription', ['immediate_access' => true, 'plan_id' => $five->id, 'payment_reference' => 'TXN-5'])->assertSessionHas('status');
     $request = Subscription::firstOrFail();
     expect($request->amount)->toBe('12.00');
     $active = app(SubscriptionService::class)->activate($request, $this->admin);
@@ -84,12 +84,12 @@ it('lets a student who paid for the other Qbank practise only the demo questions
 });
 
 it('opens the full bank once an admin activates a request, and locks it again when it ends', function () {
-    $this->actingAs($this->student)->post('/subscription', ['plan_id' => $this->plan1->id, 'payment_reference' => 'TXN-123', 'note' => 'Paid by bank'])
+    $this->actingAs($this->student)->post('/subscription', ['immediate_access' => true, 'plan_id' => $this->plan1->id, 'payment_reference' => 'TXN-123', 'note' => 'Paid by bank'])
         ->assertSessionHas('status');
     $request = Subscription::firstOrFail();
     expect($request->status)->toBe(Subscription::STATUS_PENDING)->and($request->amount)->toBe('8.00')->and($request->currency)->toBe('GBP');
     $this->get('/questions/mocks')->assertRedirect('/subscription');
-    $this->post('/subscription', ['plan_id' => $this->plan1->id, 'payment_reference' => 'TXN-124'])->assertSessionHasErrors('plan_id');
+    $this->post('/subscription', ['immediate_access' => true, 'plan_id' => $this->plan1->id, 'payment_reference' => 'TXN-124'])->assertSessionHasErrors('plan_id');
 
     $active = app(SubscriptionService::class)->activate($request, $this->admin);
     expect($active->ends_at->diffInDays($active->starts_at, true))->toEqualWithDelta(90, 0.01);
@@ -143,7 +143,7 @@ it('ignores cancelled and future subscriptions, and always lets content staff in
 
 it('rejects a request for a plan of another Qbank or a plan that is off sale', function () {
     $this->plan1->update(['is_active' => false]);
-    $this->actingAs($this->student)->post('/subscription', ['plan_id' => $this->plan1->id, 'payment_reference' => 'TXN-1'])->assertSessionHasErrors('plan_id');
+    $this->actingAs($this->student)->post('/subscription', ['immediate_access' => true, 'plan_id' => $this->plan1->id, 'payment_reference' => 'TXN-1'])->assertSessionHasErrors('plan_id');
     expect(fn () => app(SubscriptionService::class)->request($this->student, $this->qbank2, $this->plan1, 'x', null))->toThrow(ValidationException::class);
 });
 

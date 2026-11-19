@@ -4,15 +4,18 @@ namespace App\Models;
 
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasAvatar;
 use Filament\Panel;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Traits\HasRoles;
 
-class User extends Authenticatable implements FilamentUser, MustVerifyEmail
+class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable;
@@ -55,7 +58,37 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     protected $hidden = [
         'password',
         'remember_token',
+        'avatar_path',
     ];
+
+    /**
+     * The profile photo's public URL, sent to the app as user.avatar.
+     *
+     * @var list<string>
+     */
+    protected $appends = ['avatar'];
+
+    protected static function booted(): void
+    {
+        // A deleted account takes its profile photo with it.
+        static::deleted(function (User $user): void {
+            if ($user->avatar_path) {
+                Storage::disk('public')->delete($user->avatar_path);
+            }
+        });
+    }
+
+    /** @return Attribute<string|null, never> */
+    protected function avatar(): Attribute
+    {
+        return Attribute::get(fn (): ?string => $this->avatar_path ? Storage::disk('public')->url($this->avatar_path) : null);
+    }
+
+    /** The same photo in the admin panel's top bar. */
+    public function getFilamentAvatarUrl(): ?string
+    {
+        return $this->avatar;
+    }
 
     /** @return HasMany<Subscription, $this> */
     public function subscriptions(): HasMany

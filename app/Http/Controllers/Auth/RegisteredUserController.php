@@ -8,6 +8,8 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\StripeCheckout;
 use App\Services\SubscriptionService;
+use App\Support\CardPayments;
+use App\Support\ImmediateAccessConsent;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -47,8 +49,9 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request, SubscriptionService $subscriptions, StripeCheckout $checkout): SymfonyResponse
     {
-        // Paying by card needs no payment reference: Stripe confirms the payment.
-        $card = $checkout->enabled();
+        // Paying by card needs no payment reference: Stripe or PayFast confirms the payment.
+        $provider = CardPayments::provider();
+        $card = $provider !== null;
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
@@ -56,9 +59,11 @@ class RegisteredUserController extends Controller
             'plan_id' => ['required', 'integer', Rule::exists('plans', 'id')->where('is_active', true)->whereNotNull('qbank_id')],
             'payment_reference' => [$card ? 'nullable' : 'required', 'string', 'min:3', 'max:255'],
             'note' => ['nullable', 'string', 'max:1000'],
+            ...ImmediateAccessConsent::rules(),
         ], [
             'plan_id.required' => 'Choose the Qbank you are subscribing to.',
             'payment_reference.required' => 'Enter the reference of your payment.',
+            ...ImmediateAccessConsent::messages(),
         ]);
         $plan = Plan::with('qbank')->findOrFail($request->integer('plan_id'));
         if ($plan->qbank === null || ! $plan->qbank->is_active) {
@@ -84,6 +89,10 @@ class RegisteredUserController extends Controller
         Auth::login($user);
         $request->session()->forget('url.intended');
 
+        if ($provider === CardPayments::PAYFAST) {
+            // PayFast's card form is on our own page.
+            return redirect()->route('subscription.payfast.show', $plan)->with('status', 'Your account is ready. Enter your card details to open '.$plan->qbank->name.'.');
+        }
         if ($card) {
             try {
                 // Straight to Stripe Checkout; the student comes back logged in.

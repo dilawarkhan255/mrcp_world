@@ -6,6 +6,7 @@ use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Services\StripeCheckout;
+use App\Support\ImmediateAccessConsent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -23,7 +24,8 @@ class SubscriptionCheckoutController extends Controller
         abort_unless($checkout->enabled(), 404);
         $data = $request->validate([
             'plan_id' => ['required', 'integer', Rule::exists('plans', 'id')->where('is_active', true)->whereNotNull('qbank_id')],
-        ]);
+            ...ImmediateAccessConsent::rules(),
+        ], ImmediateAccessConsent::messages());
         /** @var User $user */
         $user = $request->user();
 

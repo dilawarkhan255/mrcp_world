@@ -6,6 +6,7 @@ import DeleteUser from '@/components/DeleteUser.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import InputError from '@/components/InputError.vue';
 import LeaderboardSettings from '@/components/LeaderboardSettings.vue';
+import ProfilePhoto from '@/components/ProfilePhoto.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -48,6 +49,8 @@ const submit = () => {
         <Head title="Profile settings" />
 
         <SettingsLayout>
+            <ProfilePhoto />
+
             <div class="flex flex-col space-y-6">
                 <HeadingSmall title="Profile information" description="Update your name and email address" />
 

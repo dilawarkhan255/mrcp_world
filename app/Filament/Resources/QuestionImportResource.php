@@ -4,13 +4,16 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\QuestionImportResource\Pages\ManageQuestionImports;
 use App\Filament\Support\CrudActions;
+use App\Jobs\ImportQuestionsFromPdf;
 use App\Models\Category;
 use App\Models\Exam;
 use App\Models\PastPaper;
 use App\Models\QuestionImport;
+use Filament\Actions;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
 use Filament\Tables;
@@ -45,6 +48,26 @@ class QuestionImportResource extends Resource
         ]);
     }
 
+    /**
+     * "Upload PDF / HTML": on the Bulk MCQ uploads page and on the MCQs page.
+     * The file is read in the queue by ImportQuestionsFromPdf.
+     */
+    public static function uploadFileAction(): Actions\Action
+    {
+        return Actions\Action::make('uploadPdf')->label('Upload PDF / HTML')->icon('heroicon-o-document-text')->color('primary')
+            ->modalHeading('Create MCQs from a PDF or HTML quiz file')->modalSubmitActionLabel('Upload')
+            ->form(self::pdfForm())
+            ->authorize(fn (): bool => (bool) auth()->user()?->can('create', QuestionImport::class))
+            ->action(function (array $data) {
+                $import = QuestionImport::create([
+                    'user_id' => auth()->id(), 'exam_id' => $data['exam_id'], 'past_paper_id' => $data['past_paper_id'] ?? null, 'category_id' => $data['category_id'] ?? null,
+                    'path' => $data['path'], 'source' => 'pdf', 'publish' => (bool) ($data['publish'] ?? false), 'last_row' => 0,
+                ]);
+                ImportQuestionsFromPdf::dispatch($import->id)->afterCommit();
+                Notification::make()->title('File queued')->body('The file is read in the background. Progress appears in Bulk MCQ uploads.')->success()->send();
+            });
+    }
+
     /** @return array<Forms\Components\Component> */
     public static function pdfForm(): array
     {
@@ -57,10 +80,16 @@ class QuestionImportResource extends Resource
                 ->options(fn (Get $get): array => Category::query()->where('exam_id', $get('exam_id'))->orderBy('name')->pluck('name', 'id')->all())
                 ->searchable()->helperText('For a PDF of one subject, e.g. Cardiology past papers.')
                 ->rules(fn (Get $get): array => [Rule::exists('categories', 'id')->where('exam_id', $get('exam_id'))]),
-            Forms\Components\FileUpload::make('path')->label('PDF of MCQs')->disk('local')->directory('question-imports')->visibility('private')
-                ->acceptedFileTypes(['application/pdf'])->maxSize(20480)->rules(['extensions:pdf'])
-                ->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file): string => Str::uuid().'.pdf')->required(),
-            Forms\Components\Toggle::make('publish')->label('Publish the MCQs straight away')->default(false)->helperText('Off: they are saved as drafts to check first.'),
+            Forms\Components\FileUpload::make('path')->label('PDF or HTML quiz file of MCQs')->disk('local')->directory('question-imports')->visibility('private')
+                ->acceptedFileTypes(['application/pdf', 'text/html', 'application/xhtml+xml', 'text/plain'])->maxSize(20480)->rules(['extensions:pdf,html,htm'])
+                ->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file): string => Str::uuid().'.'.(in_array(strtolower($file->getClientOriginalExtension()), ['html', 'htm'], true) ? 'html' : 'pdf'))->required(),
+            Forms\Components\Toggle::make('publish')->label('Publish the MCQs straight away')->default(false)
+                ->helperText('On: students see them at once (a chosen past paper is published too). Off: they are saved as drafts to check first; admins see them either way.'),
+            Forms\Components\Placeholder::make('html')->label('HTML quiz file')->content(new HtmlString(
+                '<p>An interactive quiz page (for example "MRCP Part 1 – Rheumatology (22 MCQs)") is read from its question data, without running it: '
+                .'question text, investigations table, options, answer, explanation, "why the other options are wrong", mnemonic, guideline references, YouTube search topic and specialty (matched to a subject of this exam). '
+                .'Each MCQ keeps the id from the page (e.g. s1-174), so uploading an edited file again updates the same MCQs.</p>'
+            )),
             Forms\Components\Placeholder::make('how')->label('PDF format')->content(new HtmlString(
                 '<p>The PDF is read as text (no AI). Write each MCQ like this:</p>'
                 .'<pre style="margin:.5rem 0;padding:.75rem;border-radius:.5rem;background:rgba(148,163,184,.12);white-space:pre-wrap;font-size:.8rem">'
@@ -84,7 +113,7 @@ Subject: Endocrinology (optional)'
         return $table->columns([
             Tables\Columns\TextColumn::make('id')->label('Upload'),
             Tables\Columns\TextColumn::make('source')->label('Type')->badge()
-                ->formatStateUsing(fn (?string $state): string => $state === 'pdf' ? 'PDF' : 'CSV / XLSX')
+                ->formatStateUsing(fn (?string $state): string => $state === 'pdf' ? 'PDF / HTML' : 'CSV / XLSX')
                 ->color(fn (?string $state): string => $state === 'pdf' ? 'info' : 'gray'),
             Tables\Columns\TextColumn::make('exam.name'),
             Tables\Columns\TextColumn::make('pastPaper.title')->label('Past paper')->placeholder('Main bank'),

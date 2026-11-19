@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureQbankAccess;
 use App\Http\Middleware\EnsureSubscribed;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\ReadOnlyWhileImpersonating;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -22,10 +23,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // Stripe signs its webhook instead (StripeWebhookController).
         $middleware->validateCsrfTokens(except: ['stripe/webhook']);
         $middleware->web(append: [
+            // "View as student" is read-only (App\Support\Impersonation).
+            ReadOnlyWhileImpersonating::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        // Card details typed for PayFast are never flashed back into the session after a validation error.
+        $exceptions->dontFlash(['current_password', 'password', 'password_confirmation', 'card_number', 'cvv', 'expiry_month', 'expiry_year', 'otp']);
     })->create();

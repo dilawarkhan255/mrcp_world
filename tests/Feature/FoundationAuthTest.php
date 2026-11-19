@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\RateLimiter;
 it('registers students and sends a verification notification', function () {
     Notification::fake();
     $this->seed([ExamSeeder::class, PlanSeeder::class]);
-    $this->post('/register', [
+    $this->post('/register', ['immediate_access' => true,
         'name' => 'New Student', 'email' => 'new@example.test',
         'password' => 'secure-password', 'password_confirmation' => 'secure-password',
         'role' => 'admin', 'plan_id' => Plan::value('id'), 'payment_reference' => 'TXN-7',

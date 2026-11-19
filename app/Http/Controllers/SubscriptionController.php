@@ -9,6 +9,7 @@ use App\Models\Subscription;
 use App\Models\User;
 use App\Services\SubscriptionService;
 use App\Support\CurrentExam;
+use App\Support\ImmediateAccessConsent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -87,7 +88,8 @@ class SubscriptionController extends Controller
             'plan_id' => ['required', 'integer', Rule::exists('plans', 'id')->where('is_active', true)->whereNotNull('qbank_id')],
             'payment_reference' => ['required', 'string', 'min:3', 'max:255'],
             'note' => ['nullable', 'string', 'max:1000'],
-        ]);
+            ...ImmediateAccessConsent::rules(),
+        ], ImmediateAccessConsent::messages());
         $plan = Plan::with('qbank')->findOrFail((int) $data['plan_id']);
         abort_if($plan->qbank === null || ! $plan->qbank->is_active, 404);
         /** @var User $user */

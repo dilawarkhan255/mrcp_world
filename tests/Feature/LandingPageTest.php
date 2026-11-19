@@ -122,6 +122,23 @@ it('shows the terms of use with the owner details from the legal config', functi
         ->where('sections.0.body', fn (string $body) => str_contains($body, 'Example Medical Ltd') && ! str_contains($body, ':owner')));
 });
 
+it('shows the refund policy with the owner details and links it from the site', function () {
+    config(['legal.owner' => 'Example Medical Ltd', 'legal.email' => 'help@example.test', 'legal.governing_law' => 'England and Wales']);
+
+    $this->get('/refund-policy')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('Legal/Refunds')
+        ->where('sections.0.title', 'One-off payments, no automatic renewal')
+        ->where('sections', fn ($sections) => collect($sections)->every(fn (array $s) => ! str_contains($s['body'], ':email') && ! str_contains($s['body'], ':owner')))
+        ->where('sections.3.body', fn (string $body) => str_contains($body, 'help@example.test') && str_contains($body, '14 days'))
+        ->where('sections.9.body', fn (string $body) => str_contains($body, 'Example Medical Ltd'))
+        ->has('updated'));
+
+    expect(file_get_contents(resource_path('js/content/public-nav.ts')))->toContain("href: '/refund-policy'")
+        ->and(file_get_contents(resource_path('js/pages/Subscription.vue')))->toContain('href="/refund-policy"')
+        ->and(file_get_contents(resource_path('js/layouts/auth/AuthSimpleLayout.vue')))->toContain("route('legal.refunds')")
+        ->and($this->get('/sitemap.xml')->getContent())->toContain(route('legal.refunds'));
+});
+
 it('shows clear placeholders until the owner details are set', function () {
     config(['legal.owner' => '[OWNER OR COMPANY NAME]']);
     $this->get('/terms')->assertInertia(fn (Assert $page) => $page
@@ -134,7 +151,7 @@ it('links the logo to the home page and the sections from every public page', fu
     expect($topBar)->toContain('<a href="/" class="flex shrink-0 items-center"')->not->toContain('href="#top"')
         ->not->toContain('type="password"')->toContain('href="/login"')->toContain('href="/#pricing"')
         ->and(file_get_contents(resource_path('js/content/public-nav.ts')))
-        ->toContain("href: '/#exams'")->toContain("href: '/#features'")->toContain("href: '/#pricing'")
+        ->toContain("{ label: 'Home', href: '/' }")->not->toContain("label: 'Exams'")->toContain("href: '/#features'")->toContain("href: '/#pricing'")
         ->toContain("href: '/terms'")->toContain("href: '/privacy'")->toContain("href: '/contact'")->toContain("href: '/cookie-settings'");
     // The sections the links point at exist on the landing page.
     $welcome = file_get_contents(resource_path('js/pages/Welcome.vue'));

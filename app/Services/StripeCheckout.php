@@ -48,7 +48,8 @@ class StripeCheckout
         // One unfinished card payment per Qbank: a new attempt reuses it with the plan chosen now.
         $subscription = DB::transaction(function () use ($user, $plan): Subscription {
             Subscription::where('user_id', $user->id)->lockForUpdate()->get(['id']);
-            $attributes = ['plan_id' => $plan->id, 'amount' => $plan->price, 'currency' => $plan->currency, 'payment_provider' => Subscription::PROVIDER_STRIPE];
+            // Every caller has checked the immediate-access consent box (see the Refund policy).
+            $attributes = ['plan_id' => $plan->id, 'amount' => $plan->price, 'currency' => $plan->currency, 'payment_provider' => Subscription::PROVIDER_STRIPE, 'immediate_access_accepted_at' => now()];
             $open = Subscription::where('user_id', $user->id)->where('qbank_id', $plan->qbank_id)->where('status', Subscription::STATUS_CHECKOUT)->first();
             if ($open !== null) {
                 $open->update($attributes);

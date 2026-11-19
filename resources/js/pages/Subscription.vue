@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ImmediateAccessConsent from '@/components/ImmediateAccessConsent.vue';
 import InputError from '@/components/InputError.vue';
 import PaymentMethods from '@/components/PaymentMethods.vue';
 import { Button } from '@/components/ui/button';
@@ -47,29 +48,44 @@ const props = defineProps<{
 const card = computed(() => !!usePage<SharedData>().props.payments?.card);
 const paying = ref<number | null>(null);
 const cardErrors = ref<Record<number, string>>({});
+/** One consent box for the page; card payments and manual requests both send it. */
+const consent = ref(false);
+const consentError = ref('');
 function payByCard(plan: QbankPlan) {
+    // PayFast: the card form is on our own page.
+    if (usePage<SharedData>().props.payments?.provider === 'payfast') {
+        router.visit(`/subscription/payfast/plans/${plan.id}`);
+        return;
+    }
     paying.value = plan.id;
     cardErrors.value = {};
+    consentError.value = '';
     router.post(
         '/subscription/checkout',
-        { plan_id: plan.id },
+        { plan_id: plan.id, immediate_access: consent.value },
         {
-            onError: (errors) => (cardErrors.value = { [plan.id]: errors.plan_id ?? 'The card payment could not be started.' }),
+            onError: (errors) => {
+                consentError.value = errors.immediate_access ?? '';
+                if (errors.plan_id || !errors.immediate_access)
+                    cardErrors.value = { [plan.id]: errors.plan_id ?? 'The card payment could not be started.' };
+            },
             onFinish: () => (paying.value = null),
         },
     );
 }
 
 const requesting = ref<number | null>(null);
-const form = useForm({ plan_id: 0, payment_reference: '', note: '' });
+const form = useForm({ plan_id: 0, payment_reference: '', note: '', immediate_access: false });
 function open(plan: QbankPlan) {
     requesting.value = plan.id;
     form.plan_id = plan.id;
     form.clearErrors();
 }
 function submit() {
-    form.post('/subscription', {
+    consentError.value = '';
+    form.transform((data) => ({ ...data, immediate_access: consent.value })).post('/subscription', {
         preserveScroll: true,
+        onError: (errors) => (consentError.value = errors.immediate_access ?? ''),
         onSuccess: () => {
             requesting.value = null;
             form.reset();
@@ -98,6 +114,13 @@ function date(value: string | null): string {
                 <p class="mt-3 max-w-2xl text-sm text-muted-foreground">
                     Each Qbank includes its main MCQ bank and every past paper MCQ, the extended textbook and the Image Atlas.
                 </p>
+                <p class="mt-2 max-w-2xl text-xs text-muted-foreground">
+                    One-off payment, no automatic renewal. See the
+                    <a href="/refund-policy" class="font-medium underline underline-offset-2 hover:text-foreground">Refund policy</a>.
+                </p>
+                <div v-if="qbanks.length" class="mt-3 max-w-2xl rounded-lg border bg-card p-3">
+                    <ImmediateAccessConsent v-model="consent" :error="consentError" />
+                </div>
                 <div v-if="card" class="mt-3 max-w-2xl rounded-lg border bg-card p-3">
                     <PaymentMethods />
                 </div>
@@ -148,7 +171,7 @@ function date(value: string | null): string {
                                     >
                                 </p>
                                 <div v-if="card" class="flex flex-wrap items-center gap-2">
-                                    <Button size="sm" :disabled="qbank.pending || paying !== null" @click="payByCard(plan)"
+                                    <Button size="sm" :disabled="qbank.pending || paying !== null || !consent" @click="payByCard(plan)"
                                         ><LoaderCircle v-if="paying === plan.id" class="size-4 animate-spin" aria-hidden="true" /><CreditCard
                                             v-else
                                             class="size-4"
@@ -195,7 +218,8 @@ function date(value: string | null): string {
                                     />
                                 </label>
                                 <div class="flex gap-2">
-                                    <Button type="submit" size="sm" :disabled="form.processing">{{
+                                    <p v-if="!consent" class="self-center text-xs text-muted-foreground">Tick the box at the top first.</p>
+                                    <Button type="submit" size="sm" :disabled="form.processing || !consent">{{
                                         form.processing ? 'Sending…' : 'Send request'
                                     }}</Button>
                                     <Button type="button" size="sm" variant="ghost" @click="requesting = null">Cancel</Button>

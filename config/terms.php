@@ -37,7 +37,7 @@ return [
         ],
         [
             'title' => 'Refunds',
-            'body' => 'Because access starts as soon as your subscription is activated, a subscription you have started to use is not refunded, except where the law gives you a right to a refund. If you were charged by mistake, or you paid but could not get access, contact us at :email within 14 days of payment and we will put it right or refund you.',
+            'body' => 'Because access starts as soon as your subscription is activated, a subscription you have started to use is not refunded, except where the law gives you a right to a refund. If you were charged by mistake, or you paid but could not get access, contact us at :email within 14 days of payment and we will put it right or refund you. The Refund policy page explains this in full.',
         ],
         [
             'title' => 'How you may use the content',

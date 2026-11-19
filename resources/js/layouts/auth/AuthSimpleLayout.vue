@@ -89,6 +89,8 @@ const features = [
                     <Link :href="route('legal.terms')" class="hover:text-foreground">Terms</Link>
                     <span class="mx-2">·</span>
                     <Link :href="route('legal.privacy')" class="hover:text-foreground">Privacy</Link>
+                    <span class="mx-2">·</span>
+                    <Link :href="route('legal.refunds')" class="hover:text-foreground">Refunds</Link>
                 </p>
             </div>
         </main>

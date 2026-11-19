@@ -39,6 +39,8 @@ An exam either owns its subjects, papers and questions, or uses another exam's b
 
 Only published MCQs are visible to students. MCQs belonging to a paper also require that paper to be published. A paper is an organised set of MCQs. To turn a PDF into MCQs, use **Bulk MCQ uploads → Upload PDF**: choose the exam (and the past paper, if it is one) and upload a text PDF written in the format shown in the form (numbered question, options A–E, "Answer: B", optional "Explanation:" and "Subject:"). No AI is used. Questions that cannot be read are listed in the upload report.
 
+The same button (**Upload PDF / HTML**, also on the **MCQs** page) accepts an **HTML quiz page**: a page whose questions are a JSON list in `Q.push(...[ … ])` or `const Q = [ … ]`, with `stem`, `lab`, `lead`, `opts`, `ans` (0 = A), `exp`, `mn`, `why`, `refs`, `yt`, `spec`, `src`, `orig` and `id`. The script is never run; the data is read and its HTML is turned into Markdown (tables included). `spec` is matched to a subject of the exam, `why` becomes "Why the other options are wrong" in the explanation, `refs` the guideline references (NICE/WHO detected), the first `yt` topic the YouTube and Google Images search, and `id` the code (`HTML-S1-174`), so uploading an edited file updates the same MCQs. With **Publish** on, the MCQs go live at once and a chosen past paper is published too; with it off they stay drafts that only staff see.
+
 ### File headers
 
 | Header | Required | Meaning |

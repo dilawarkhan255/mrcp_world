@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\QuestionResource\Pages;
 
 use App\Filament\Concerns\UsesYajraTable;
+use App\Filament\Resources\QuestionImportResource;
 use App\Filament\Resources\QuestionResource;
 use Filament\Actions;
 use Filament\Resources\Pages\ManageRecords;
@@ -19,6 +20,7 @@ class ManageQuestions extends ManageRecords
     {
         return [
             Actions\CreateAction::make()->label('New MCQ')->modalWidth(MaxWidth::FiveExtraLarge),
+            QuestionImportResource::uploadFileAction(),
             Actions\Action::make('bulkImport')->label('Bulk upload MCQs')->icon('heroicon-m-arrow-up-tray')->color('gray')->url('/admin/question-imports'),
         ];
     }

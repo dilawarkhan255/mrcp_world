@@ -5,8 +5,9 @@ namespace App\Http\Middleware;
 use App\Http\Controllers\NotificationController;
 use App\Models\Exam;
 use App\Services\AiTutor;
-use App\Services\StripeCheckout;
+use App\Support\CardPayments;
 use App\Support\CurrentExam;
+use App\Support\Impersonation;
 use App\Support\StudentNavigation;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -43,6 +44,8 @@ class HandleInertiaRequests extends Middleware
                 'canManageContent' => $request->user()?->isStaff() ?? false,
                 // Admins see small Delete buttons in the student app.
                 'isAdmin' => (bool) $request->user()?->hasRole('admin'),
+                // The admin viewing the app as this student (read-only), for the banner.
+                'impersonator' => Impersonation::impersonatorName($request),
             ],
             'exams' => $exams,
             'currentExam' => $current?->only(['id', 'name', 'slug']),
@@ -54,8 +57,8 @@ class HandleInertiaRequests extends Middleware
             'flash' => ['status' => fn () => $request->session()->get('status')],
             'protection' => fn () => $this->protection($request),
             'ai' => fn () => ['enabled' => $request->user() !== null && app(AiTutor::class)->enabled()],
-            // Card payments with Stripe Checkout are on when the Stripe keys are set.
-            'payments' => fn () => ['card' => app(StripeCheckout::class)->enabled()],
+            // Card payments are on when Stripe or PayFast keys are set (App\Support\CardPayments picks one).
+            'payments' => fn () => ['card' => CardPayments::provider() !== null, 'provider' => CardPayments::provider()],
             'notifications' => fn () => $request->user() ? ['unread' => NotificationController::unread($request->user())] : null,
             'links' => [
                 'whatsapp' => config('services.community.whatsapp_url') ?: null,

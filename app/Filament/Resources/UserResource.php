@@ -7,6 +7,7 @@ use App\Filament\Resources\UserResource\Pages\ViewUser;
 use App\Filament\Support\CrudActions;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Support\Impersonation;
 use App\Support\RoleGuard;
 use Closure;
 use Filament\Forms;
@@ -234,6 +235,20 @@ class UserResource extends Resource
             CrudActions::viewPage(self::class),
             Tables\Actions\EditAction::make()
                 ->using(fn (User $record, array $data): User => self::saveAccount($record, $data)),
+            // Opens the student app as this student, read-only (App\Support\Impersonation). Admin role only.
+            Tables\Actions\Action::make('viewAsStudent')->iconButton()->label('View as student')->icon('heroicon-o-eye')->color('info')
+                ->visible(fn (User $record): bool => Impersonation::allowed(auth()->user(), $record))
+                ->requiresConfirmation()
+                ->modalHeading(fn (User $record): string => 'View the app as '.$record->name.'?')
+                ->modalDescription('You will see the student app exactly as this student does. Nothing can be changed in their name while you look, and the visit is logged. Use "Return to the admin panel" in the yellow bar to come back.')
+                ->modalSubmitActionLabel('View as student')
+                ->action(function (User $record) {
+                    /** @var User $admin */
+                    $admin = auth()->user();
+                    Impersonation::start(request(), $admin, $record);
+
+                    return redirect('/dashboard');
+                }),
             Tables\Actions\Action::make('removeFromLeaderboard')->iconButton()->label('Remove from leaderboard')->icon('heroicon-o-trophy')->color('gray')
                 ->visible(fn (User $record): bool => $record->leaderboard_opt_in)
                 ->authorize(fn (User $record): bool => auth()->user()?->can('update', $record) ?? false)

@@ -7,9 +7,11 @@ use App\Models\PastPaper;
 use App\Models\Question;
 use App\Models\QuestionImport;
 use App\Models\User;
+use App\Services\HtmlQuizParser;
 use App\Services\PdfImportException;
 use App\Services\PdfQuestionParser;
 use App\Support\Notify;
+use App\Support\QuestionContent;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
@@ -19,11 +21,14 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * Turns an uploaded PDF (question bank or past paper) into MCQs, without AI:
- * the PDF's text is read with smalot/pdfparser and split into questions by
- * App\Services\PdfQuestionParser. Questions are saved as drafts unless the
- * admin chose to publish them. Codes come from the file's hash and the
- * question number, so uploading the same PDF again updates those questions.
+ * Turns an uploaded PDF or HTML quiz page (question bank or past paper) into
+ * MCQs, without AI. A PDF's text is read with smalot/pdfparser and split into
+ * questions by App\Services\PdfQuestionParser; an HTML quiz page's question
+ * data is read by App\Services\HtmlQuizParser (no script is run). Questions
+ * are saved as drafts unless the admin chose to publish them, which also
+ * publishes the chosen past paper. PDF codes come from the file's hash and
+ * the question number, HTML codes from each question's id in the page, so
+ * uploading the same file again updates those questions.
  */
 class ImportQuestionsFromPdf implements ShouldQueue
 {
@@ -46,21 +51,21 @@ class ImportQuestionsFromPdf implements ShouldQueue
         return [(new WithoutOverlapping('question-import-'.$this->importId))->expireAfter(1260)->dontRelease()];
     }
 
-    public function handle(PdfQuestionParser $parser): void
+    public function handle(PdfQuestionParser $parser, HtmlQuizParser $html): void
     {
         $import = QuestionImport::find($this->importId);
         if ($import === null || $import->status === 'completed') {
             return;
         }
         try {
-            $this->process($import, $parser);
+            $this->process($import, $parser, $html);
         } catch (PdfImportException $exception) {
             $import->update(['status' => 'failed', 'failure' => $exception->getMessage()]);
             $this->tell($import, 'PDF upload failed', $exception->getMessage(), 'danger');
         }
     }
 
-    private function process(QuestionImport $import, PdfQuestionParser $parser): void
+    private function process(QuestionImport $import, PdfQuestionParser $parser, HtmlQuizParser $html): void
     {
         if (! User::find($import->user_id)?->can('create', Question::class)) {
             throw new PdfImportException('The uploader no longer has content management permission.');
@@ -73,26 +78,34 @@ class ImportQuestionsFromPdf implements ShouldQueue
             throw new PdfImportException('The PDF is larger than 20 MB. Split it into smaller files.');
         }
         $pdf = (string) $disk->get($import->path);
-        if (! str_starts_with($pdf, '%PDF')) {
-            throw new PdfImportException('This file is not a PDF.');
+        $isHtml = ! str_starts_with($pdf, '%PDF') && $html->looksLikeQuiz($pdf);
+        if (! str_starts_with($pdf, '%PDF') && ! $isHtml) {
+            throw new PdfImportException('This file is not a PDF or an HTML quiz page (questions in Q.push(...[ … ]) or const Q = [ … ]).');
         }
         if ($import->past_paper_id && ! PastPaper::whereKey($import->past_paper_id)->where('exam_id', $import->exam_id)->exists()) {
             throw new PdfImportException('The past paper must belong to the selected exam.');
         }
         $import->update(['status' => 'processing', 'failure' => null]);
 
-        $text = $parser->text($pdf);
-        if (trim($text) === '') {
-            throw new PdfImportException('No text was found in this PDF. A scanned PDF (pictures of pages) cannot be read; use a text PDF, or CSV/XLSX.');
-        }
-        $questions = $parser->parse($text);
-        if ($questions === []) {
-            throw new PdfImportException('No MCQs were found. Check that the PDF follows the format shown in the upload form (numbered questions, A–E options and "Answer: B").');
+        if ($isHtml) {
+            $questions = $html->parse($pdf);
+            if ($questions === []) {
+                throw new PdfImportException('No MCQs were found in this HTML page. The question data must be a JSON list in Q.push(...[ … ]) or const Q = [ … ].');
+            }
+        } else {
+            $text = $parser->text($pdf);
+            if (trim($text) === '') {
+                throw new PdfImportException('No text was found in this PDF. A scanned PDF (pictures of pages) cannot be read; use a text PDF, or CSV/XLSX.');
+            }
+            $questions = $parser->parse($text);
+            if ($questions === []) {
+                throw new PdfImportException('No MCQs were found. Check that the PDF follows the format shown in the upload form (numbered questions, A–E options and "Answer: B").');
+            }
         }
 
         $byName = Category::where('exam_id', $import->exam_id)->pluck('id', 'name')
             ->mapWithKeys(fn (int $id, string $name): array => [Str::lower($name) => $id]);
-        $prefix = 'PDF-'.substr(sha1($pdf), 0, 8).'-';
+        $prefix = $isHtml ? 'HTML-' : 'PDF-'.substr(sha1($pdf), 0, 8).'-';
         $errors = [];
         foreach ($questions as $question) {
             $import->increment('processed');
@@ -108,12 +121,16 @@ class ImportQuestionsFromPdf implements ShouldQueue
 
         $import->update(['status' => 'completed', 'last_row' => count($questions), 'errors' => array_slice($errors, 0, 200)]);
         $import->refresh();
-        $this->tell($import, 'PDF upload finished',
+        // Publishing a past paper's MCQs also publishes the paper, or students would not see them.
+        if ($import->publish && $import->past_paper_id && $import->imported > 0) {
+            PastPaper::whereKey($import->past_paper_id)->update(['is_published' => true]);
+        }
+        $this->tell($import, ($isHtml ? 'HTML' : 'PDF').' upload finished',
             $import->imported.' MCQs saved'.($import->publish ? '' : ' as drafts').', '.$import->rejected.' skipped.', $import->rejected > 0 ? 'warning' : 'success');
     }
 
     /**
-     * @param  array{number: int, stem: string, options: array<string, string>, correct_option: string|null, explanation: string, subject: string, title: string, key_points: string, mnemonics: string}  $mcq
+     * @param  array{number: int, key?: string, stem: string, options: array<string, string>, correct_option: string|null, explanation: string, subject: string, title: string, key_points: string, mnemonics: string, references?: list<array{source: string, title: string}>, image_links?: list<array{label: string, url: string}>, source?: string}  $mcq
      */
     private function save(QuestionImport $import, array $mcq, string $prefix, ?int $categoryId): void
     {
@@ -135,7 +152,8 @@ class ImportQuestionsFromPdf implements ShouldQueue
             $categoryId = $this->unsorted($import->exam_id);
         }
 
-        $question = Question::withTrashed()->firstOrNew(['exam_id' => $import->exam_id, 'code' => $prefix.str_pad((string) $number, 3, '0', STR_PAD_LEFT)]);
+        $code = $prefix.(isset($mcq['key']) ? strtoupper($mcq['key']) : str_pad((string) $number, 3, '0', STR_PAD_LEFT));
+        $question = Question::withTrashed()->firstOrNew(['exam_id' => $import->exam_id, 'code' => $code]);
         $question->fill([
             'category_id' => $categoryId,
             'past_paper_id' => $import->past_paper_id,
@@ -147,7 +165,11 @@ class ImportQuestionsFromPdf implements ShouldQueue
             'mnemonics' => $mcq['mnemonics'] !== '' ? $mcq['mnemonics'] : null,
             // The topic ("Hypertrophic cardiomyopathy") drives the Google Images and YouTube links.
             'image_search' => $mcq['title'] !== '' ? Str::limit($mcq['title'], 200, '') : null,
-            'source_reference' => 'PDF upload #'.$import->id.', question '.$number,
+            'references' => isset($mcq['references']) ? QuestionContent::cleanReferences($mcq['references']) : $question->references,
+            'image_links' => isset($mcq['image_links']) ? QuestionContent::cleanLinks($mcq['image_links']) : $question->image_links,
+            'source_reference' => isset($mcq['source']) && $mcq['source'] !== ''
+                ? Str::limit($mcq['source'], 200, '').' (HTML upload #'.$import->id.')'
+                : 'PDF upload #'.$import->id.', question '.$number,
             'needs_review' => $note !== null,
             'review_note' => $note,
             'is_published' => $import->publish,

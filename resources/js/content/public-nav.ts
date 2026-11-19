@@ -9,7 +9,7 @@ export interface PublicLink {
 }
 
 export const sectionLinks: PublicLink[] = [
-    { label: 'Exams', href: '/#exams' },
+    { label: 'Home', href: '/' },
     { label: 'Features', href: '/#features' },
     { label: 'Pricing', href: '/#pricing' },
 ];
@@ -22,6 +22,7 @@ export const accountLinks: PublicLink[] = [
 export const legalLinks: PublicLink[] = [
     { label: 'Terms of use', href: '/terms' },
     { label: 'Privacy notice', href: '/privacy' },
+    { label: 'Refund policy', href: '/refund-policy' },
     { label: 'Contact', href: '/contact' },
     { label: 'Cookie settings', href: '/cookie-settings' },
 ];

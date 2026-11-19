@@ -5,7 +5,8 @@ const props = defineProps<AvatarFallbackProps>();
 </script>
 
 <template>
-    <AvatarFallback v-bind="props">
+    <!-- Fills the circle and centres the initials both ways (the classes passed in are merged onto this). -->
+    <AvatarFallback v-bind="props" class="flex h-full w-full select-none items-center justify-center text-center uppercase leading-none">
         <slot />
     </AvatarFallback>
 </template>
