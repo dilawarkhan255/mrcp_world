@@ -1,0 +1,18 @@
+# Paths the GitHub deploy (rsync --delete, .github/workflows/deploy.yml) never uploads,
+# overwrites or deletes on the server. Server-only files live here.
+# Note: rsync reads a line starting with "!" as "clear this list", so never use one.
+/.env
+/.env.backup
+/.env.production
+/.git/
+/.github/
+/node_modules/
+/vendor/
+/storage/
+/bootstrap/cache/*.php
+/public/storage
+/public/hot
+/public/css/filament/
+/public/js/filament/
+/tests/
+/.phpunit.result.cache

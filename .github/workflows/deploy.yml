@@ -1,0 +1,71 @@
+name: Deploy to Hostinger
+
+# Runs after "Foundation CI" passes for a push to main (or by hand from the Actions tab):
+# builds the frontend, uploads the code to the server with rsync and runs deploy/release.sh
+# there (Composer, migrations, Filament assets, caches). The server's .env, storage
+# (uploads, logs) and vendor folder are never overwritten or deleted (.deployignore).
+on:
+  workflow_run:
+    workflows: ['Foundation CI']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    env:
+      SSH_HOST: 153.92.6.63
+      SSH_PORT: '65002'
+      SSH_USER: u671243734
+      APP_DIR: mrcpworld
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      # The server has no Node, so the assets are built here and uploaded.
+      - run: npm ci
+      - run: npm run build
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+        run: |
+          test -n "$SSH_KEY" || { echo "Add the HOSTINGER_SSH_KEY secret (Settings > Secrets and variables > Actions)."; exit 1; }
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          # The server's host key (checked against hPanel's ED25519 fingerprint SHA256:apdvvX1Z...l0s).
+          echo '[153.92.6.63]:65002 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIF2gml0vChmXYGhV7C8XjXmpjquPYd1S9jpYR03SudnN' >> ~/.ssh/known_hosts
+
+      - name: Upload the code
+        run: |
+          rsync -az --delete --exclude-from=.deployignore \
+            -e "ssh -i ~/.ssh/deploy_key -p $SSH_PORT -o IdentitiesOnly=yes" \
+            ./ "$SSH_USER@$SSH_HOST:$APP_DIR/"
+
+      - name: Release on the server
+        run: ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o IdentitiesOnly=yes "$SSH_USER@$SSH_HOST" "bash ~/$APP_DIR/deploy/release.sh"
+
+      - name: Check the live site
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 https://mrcpworld.com/up)
+          echo "https://mrcpworld.com/up -> $code"
+          test "$code" = "200"
+
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

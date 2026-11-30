@@ -36,6 +36,13 @@ MRCP World is a question bank (Qbank) for the MRCP Part 1 and MRCP Part 2 Writte
 - **Database caveat:** MariaDB runs with `ONLY_FULL_GROUP_BY`. SQLite tests accept SQL that MariaDB rejects, so check student pages against local MySQL before calling a change done.
 - Seed accounts and passwords are in README.md. Do not copy them elsewhere.
 
+## Production (Hostinger shared hosting, https://mrcpworld.com)
+
+- App in `/home/u671243734/mrcpworld` (outside the web root); `domains/mrcpworld.com/public_html` is a symlink to its `public/`. SSH: port 65002, user `u671243734`.
+- **Deploy:** push to `main` → "Foundation CI" passes → `.github/workflows/deploy.yml` builds the assets (the server has no Node), rsyncs the code (`.deployignore` protects `.env`, `storage/`, `vendor/`, `public/storage`, caches and Filament assets; never use a `!` line there, rsync reads it as "clear the list") and runs `deploy/release.sh` (composer `--no-scripts`, `package:discover`, `filament:assets`, `migrate --force`, `optimize`, `filament:optimize`, `queue:restart`). Needs the `HOSTINGER_SSH_KEY` Actions secret. Can also be run by hand from the Actions tab.
+- PHP there disables `proc_open`, `exec` and `symlink`: no `schedule:run`, no `storage:link`. Cron jobs in hPanel call each artisan command directly (queue worker every minute with `--stop-when-empty`, `stats:refresh` every 10 minutes, `subscriptions:remind` daily). Queue is `database` with `DB_QUEUE_RETRY_AFTER=1260`.
+- The live database holds real data: never run destructive commands there.
+
 ## Verification
 
 Run the checks that match the change before reporting it done:
