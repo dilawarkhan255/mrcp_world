@@ -30,6 +30,7 @@ const props = defineProps<{
 /** With card payments on, the account is created and the student goes straight to Stripe Checkout. */
 const card = computed(() => !!usePage<SharedData>().props.payments?.card);
 const payfast = computed(() => usePage<SharedData>().props.payments?.provider === 'payfast');
+const paddle = computed(() => usePage<SharedData>().props.payments?.provider === 'paddle');
 
 // The account is created together with the subscription request.
 const form = useForm({
@@ -154,7 +155,11 @@ const submit = () => {
                         >3</span
                     >Pay by card<CreditCard class="size-4 text-primary" aria-hidden="true" />
                 </p>
-                <p v-if="payfast" class="text-xs leading-relaxed text-muted-foreground">
+                <p v-if="paddle" class="text-xs leading-relaxed text-muted-foreground">
+                    After you create your account, Paddle's secure checkout opens: card, PayPal, Apple Pay or Google Pay. Your Qbank opens as soon as
+                    the payment is confirmed.
+                </p>
+                <p v-else-if="payfast" class="text-xs leading-relaxed text-muted-foreground">
                     After you create your account you enter your card details on the next page. Your Qbank opens as soon as the payment is confirmed.
                 </p>
                 <p v-else class="text-xs leading-relaxed text-muted-foreground">

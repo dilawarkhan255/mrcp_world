@@ -16,6 +16,13 @@ return [
     'default' => env('QUEUE_CONNECTION', 'database'),
 
     /*
+    | Shared hosting (no Supervisor): the scheduler starts a worker every minute
+    | that stops when the queue is empty (routes/console.php). Leave it off where a
+    | long-running `queue:listen` / Supervisor worker exists.
+    */
+    'worker_via_schedule' => (bool) env('QUEUE_WORKER_VIA_SCHEDULE', false),
+
+    /*
     |--------------------------------------------------------------------------
     | Queue Connections
     |--------------------------------------------------------------------------

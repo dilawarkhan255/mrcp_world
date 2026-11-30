@@ -35,7 +35,7 @@ return [
         ],
         [
             'title' => 'How the refund is paid',
-            'body' => 'If you paid by card, the refund goes back to the same card through our payment provider, Stripe. It usually appears on your statement within 5 to 10 working days, depending on your bank. If you paid another way, we refund you the same way where we can, or agree another method with you.',
+            'body' => ':refund_method If you paid another way, we refund you the same way where we can, or agree another method with you.',
         ],
         [
             'title' => 'Your access after a refund',

@@ -126,9 +126,10 @@ class SubscriptionResource extends Resource
                 ->formatStateUsing(fn (?string $state): string => match ($state) {
                     Subscription::PROVIDER_STRIPE => 'Card (Stripe)',
                     Subscription::PROVIDER_PAYFAST => 'Card (PayFast)',
+                    Subscription::PROVIDER_PADDLE => 'Card (Paddle)',
                     default => 'Manual',
                 })
-                ->color(fn (?string $state): string => in_array($state, [Subscription::PROVIDER_STRIPE, Subscription::PROVIDER_PAYFAST], true) ? 'info' : 'gray')
+                ->color(fn (?string $state): string => in_array($state, [Subscription::PROVIDER_STRIPE, Subscription::PROVIDER_PAYFAST, Subscription::PROVIDER_PADDLE], true) ? 'info' : 'gray')
                 ->description(fn (Subscription $record): ?string => $record->paid_at === null ? null
                     : $record->paid_at->toFormattedDateString().($record->charged_amount !== null ? ' · '.$record->charged_amount.' '.$record->charged_currency : ''))
                 ->placeholder('Manual'),

@@ -20,8 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Every response, including the admin panel, JSON and the webhook.
         $middleware->append(SecurityHeaders::class);
         $middleware->alias(['qbank' => EnsureQbankAccess::class, 'subscribed' => EnsureSubscribed::class]);
-        // Stripe signs its webhook instead (StripeWebhookController).
-        $middleware->validateCsrfTokens(except: ['stripe/webhook']);
+        // Stripe and Paddle sign their webhooks instead (StripeWebhookController, PaddleWebhookController).
+        $middleware->validateCsrfTokens(except: ['stripe/webhook', 'paddle/webhook']);
         $middleware->web(append: [
             // "View as student" is read-only (App\Support\Impersonation).
             ReadOnlyWhileImpersonating::class,

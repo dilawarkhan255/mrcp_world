@@ -56,6 +56,20 @@ return [
         'timeout' => (int) env('PAYFAST_TIMEOUT', 30),
     ],
 
+    /*
+    | Card payments with Paddle Billing (App\Services\PaddleCheckout), Merchant of
+    | Record: Paddle sells on our behalf and handles UK/EU VAT. On when the API key
+    | and the client-side token are set. environment: sandbox or production.
+    */
+    'paddle' => [
+        'api_key' => env('PADDLE_API_KEY'),
+        'client_token' => env('PADDLE_CLIENT_TOKEN'),
+        'webhook_secret' => env('PADDLE_WEBHOOK_SECRET'),
+        'environment' => env('PADDLE_ENVIRONMENT', 'sandbox') === 'production' ? 'production' : 'sandbox',
+        'timeout' => (int) env('PADDLE_TIMEOUT', 20),
+    ],
+
+    // stripe, paddle or payfast, when more than one is configured (App\Support\CardPayments).
     'card_provider' => env('PAYMENT_CARD_PROVIDER'),
 
     'anthropic' => [

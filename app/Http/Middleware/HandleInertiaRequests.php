@@ -75,7 +75,11 @@ class HandleInertiaRequests extends Middleware
     private function protection(Request $request): array
     {
         $user = $request->user();
-        $enabled = (bool) config('student.protection.enabled') && ! ($user?->can('content.questions.view') ?? false);
+        // Off on the subscription and payment pages: they hold no MCQ content, and the
+        // screenshot shield would cover a payment provider's checkout frame the moment
+        // the student clicks into it (focus moves to the frame and the page "blurs").
+        $enabled = (bool) config('student.protection.enabled') && ! ($user?->can('content.questions.view') ?? false)
+            && ! $request->routeIs('subscription.*');
 
         return [
             'enabled' => $enabled,

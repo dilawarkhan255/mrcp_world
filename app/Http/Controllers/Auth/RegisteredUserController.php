@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Exam;
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\PaddleCheckout;
 use App\Services\StripeCheckout;
 use App\Services\SubscriptionService;
 use App\Support\CardPayments;
@@ -92,6 +93,14 @@ class RegisteredUserController extends Controller
         if ($provider === CardPayments::PAYFAST) {
             // PayFast's card form is on our own page.
             return redirect()->route('subscription.payfast.show', $plan)->with('status', 'Your account is ready. Enter your card details to open '.$plan->qbank->name.'.');
+        }
+        if ($provider === CardPayments::PADDLE) {
+            try {
+                // Paddle's checkout opens on our own page.
+                return redirect()->route('subscription.paddle.pay', app(PaddleCheckout::class)->start($user, $plan));
+            } catch (ValidationException $exception) {
+                return redirect()->route('subscription.index')->with('status', 'Your account is ready. '.$exception->getMessage());
+            }
         }
         if ($card) {
             try {

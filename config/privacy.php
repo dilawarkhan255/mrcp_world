@@ -37,8 +37,8 @@ return [
             'body' => 'When you ask the AI tutor a question, we send your question and the MCQ (stem and options; after you have answered, also the correct answer and the explanation) to our AI provider, Anthropic, to generate the reply. For the AI study plan we send your subject names and scores. We do not send your name or email address. Replies are stored for a while so that the same question can be answered again without a new request. Do not type personal or patient details into the AI tutor.',
         ],
         [
-            'title' => 'Card payments',
-            'body' => 'Card payments are handled by Stripe on its own secure payment page. Your card details go to Stripe, not to us; Stripe tells us whether the payment succeeded, and we keep the payment IDs, the amount and the date with your subscription. Stripe processes your payment under its own privacy policy.',
+            'title' => 'Payments',
+            'body' => ':payment_privacy',
         ],
         [
             'title' => 'Watermark and copy protection',

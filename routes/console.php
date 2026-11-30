@@ -49,3 +49,11 @@ Artisan::command('payfast:sync', function (PayfastCheckout $payfast) {
 })->purpose('Confirm PayFast card payments that were still pending');
 
 Schedule::command('payfast:sync')->everyTenMinutes()->withoutOverlapping(10);
+
+// Shared hosting has no Supervisor: each minute the scheduler starts a worker that
+// stops once the queue is empty. withoutOverlapping keeps a long PDF import running
+// alone (its job may take up to 20 minutes). QUEUE_WORKER_VIA_SCHEDULE=true turns it on.
+if (config('queue.worker_via_schedule')) {
+    Schedule::command('queue:work', ['--queue' => 'imports,default', '--stop-when-empty' => true, '--max-time' => 55, '--tries' => 3, '--timeout' => 1200, '--memory' => 256])
+        ->everyMinute()->withoutOverlapping(25)->runInBackground()->name('queue-worker');
+}

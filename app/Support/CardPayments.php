@@ -2,31 +2,32 @@
 
 namespace App\Support;
 
+use App\Services\PaddleCheckout;
 use App\Services\PayfastCheckout;
 use App\Services\StripeCheckout;
 
 /**
- * Which card payment service is on: "stripe", "payfast" or null (manual only).
- * PAYMENT_CARD_PROVIDER picks one when both are configured; otherwise Stripe
- * comes first, then PayFast.
+ * Which card payment service is on: "stripe", "paddle", "payfast" or null (manual
+ * only). PAYMENT_CARD_PROVIDER picks one when more than one is configured;
+ * otherwise Stripe comes first, then Paddle, then PayFast.
  */
 final class CardPayments
 {
     public const STRIPE = 'stripe';
 
+    public const PADDLE = 'paddle';
+
     public const PAYFAST = 'payfast';
 
     public static function provider(): ?string
     {
-        $stripe = app(StripeCheckout::class)->enabled();
-        $payfast = app(PayfastCheckout::class)->enabled();
+        $configured = array_filter([
+            self::STRIPE => app(StripeCheckout::class)->enabled(),
+            self::PADDLE => app(PaddleCheckout::class)->enabled(),
+            self::PAYFAST => app(PayfastCheckout::class)->enabled(),
+        ]);
+        $chosen = config('services.card_provider');
 
-        return match (true) {
-            config('services.card_provider') === self::PAYFAST && $payfast => self::PAYFAST,
-            config('services.card_provider') === self::STRIPE && $stripe => self::STRIPE,
-            $stripe => self::STRIPE,
-            $payfast => self::PAYFAST,
-            default => null,
-        };
+        return is_string($chosen) && isset($configured[$chosen]) ? $chosen : array_key_first($configured);
     }
 }

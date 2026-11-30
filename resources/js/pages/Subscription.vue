@@ -60,8 +60,10 @@ function payByCard(plan: QbankPlan) {
     paying.value = plan.id;
     cardErrors.value = {};
     consentError.value = '';
+    // Paddle's checkout opens on our own page; Stripe's is on Stripe's site.
+    const paddle = usePage<SharedData>().props.payments?.provider === 'paddle';
     router.post(
-        '/subscription/checkout',
+        paddle ? '/subscription/paddle' : '/subscription/checkout',
         { plan_id: plan.id, immediate_access: consent.value },
         {
             onError: (errors) => {

@@ -66,7 +66,7 @@ export interface SharedData {
     /** Copy protection of the student app; watermark is the signed-in student's email and the date. */
     protection?: { enabled: boolean; watermark: string | null };
     /** card: payments by card are on; provider: Stripe Checkout or PayFast (card form on our page). */
-    payments?: { card: boolean; provider?: 'stripe' | 'payfast' | null };
+    payments?: { card: boolean; provider?: 'stripe' | 'paddle' | 'payfast' | null };
     name: string;
     quote: { message: string; author: string };
     auth: Auth;

@@ -18,7 +18,7 @@ class LegalText
     {
         $sections = [];
         foreach ((array) config($key.'.sections') as $section) {
-            $sections[] = ['title' => self::fill((string) ($section['title'] ?? '')), 'body' => self::fill((string) ($section['body'] ?? ''))];
+            $sections[] = ['title' => self::fill((string) ($section['title'] ?? '')), 'body' => trim(self::fill((string) ($section['body'] ?? '')))];
         }
 
         return [
@@ -30,6 +30,14 @@ class LegalText
 
     public static function fill(string $text): string
     {
+        // First the payment wording of the card provider that is on (it may hold :email), then the owner details.
+        $payments = (array) config('legal.payments.'.(CardPayments::provider() ?? 'manual'), (array) config('legal.payments.manual'));
+        $text = strtr($text, [
+            ':payment_terms' => (string) ($payments['terms'] ?? ''),
+            ':payment_privacy' => (string) ($payments['privacy'] ?? ''),
+            ':refund_method' => (string) ($payments['refund'] ?? ''),
+        ]);
+
         return strtr($text, [
             ':service' => (string) config('legal.service'),
             ':owner' => (string) config('legal.owner'),
