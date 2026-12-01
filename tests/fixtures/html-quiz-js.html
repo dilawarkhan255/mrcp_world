@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MRCP Part 1 · Gastroenterology &amp; Hepatology</title>
+</head>
+<body>
+<script>window.__SUBJ='';</script>
+<script>
+function tbl(h, rows) { return '<table>' + h.join('') + rows.length + '</table>'; }
+function callout(t) { return '<p class="note">' + t + '</p>'; }
+const Q=[];
+// Each push holds JavaScript objects: bare keys, `template` explanations with helper calls.
+Q.push( {t:"Hypertriglyceridaemia-induced acute pancreatitis",s:"Pancreas",
+q:"A 36-year-old man with poorly controlled type 2 diabetes presents with severe epigastric pain. His blood sample is lipaemic.",
+o:["Occult biliary microlithiasis","Alcohol-induced pancreatitis","Severe hypertriglyceridaemia","Hypercalcaemia","IgG4-related pancreatitis"],a:2,
+e:`<p>Eruptive xanthomas plus a lipaemic sample indicate <b>severe hypertriglyceridaemia</b>.</p>
+      ${callout("Exam trap: lipaemic serum interferes with the amylase assay.")}
+      <p><b>Causes</b></p>
+      ${tbl(["Letter","Cause"],[["G","Gallstones"],["E","Ethanol"]])}`,
+w:["Microlithiasis is sought after an idiopathic episode.","About 6 units/week is far below harmful intake.","","Adjusted calcium is normal.","IgG4 disease affects older men."],
+m:"<b>GET SMASHED</b>",
+r:["NG104","ATL"]},
+{t:'Achalasia — diagnosis',s:'Oesophagus',q:'A 38-year-old woman has progressive dysphagia to both solids and liquids.',o:['Achalasia','Oesophageal cancer','GORD'],a:0,e:'Manometry is diagnostic.',w:['','Weight loss and age would point to cancer.','Heartburn dominates GORD.'],m:'',r:[]});
+Q.push(...[{"t":"Streptococcus bovis","s":"Colorectal","src":"Sept 2026 recall","q":"A 70-year-old man has endocarditis with Streptococcus gallolyticus.","o":["Colonoscopy","Repeat echo"],"a":0,"e":"Look for colorectal cancer.","w":["","Echo does not find the source."],"m":"","r":"BSG guideline 2019; NICE NG12"}]);
+const store={get(k,d){return d}};
+</script>
+</body>
+</html>

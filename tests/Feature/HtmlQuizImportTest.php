@@ -120,6 +120,57 @@ it('reads the short-key layout: o, a, ex, w, guide, yt and img pairs, topics and
         ->and($saved->image_links)->toHaveCount(1)->and($saved->references)->toHaveCount(2);
 });
 
+it('reads quiz pages written as JavaScript objects pushed one by one, with helper-built explanations', function () {
+    // Regression: Q.push( {t:…, q:…} ) pages imported nothing ("Question 1 has no question text").
+    $html = (string) file_get_contents(base_path('tests/fixtures/html-quiz-js.html'));
+    $parser = new HtmlQuizParser;
+    expect($parser->looksLikeQuiz($html))->toBeTrue();
+
+    $questions = $parser->parse($html);
+    expect($questions)->toHaveCount(3);
+    [$first, $second, $third] = $questions;
+
+    expect($first['subject'])->toBe('Gastroenterology & Hepatology')
+        ->and($first['stem'])->toStartWith('A 36-year-old man')
+        ->and($first['correct_option'])->toBe('C')
+        ->and($first['title'])->toBe('Pancreas: Hypertriglyceridaemia-induced acute pancreatitis')
+        // ${callout(…)} becomes a paragraph and ${tbl(…)} a table; no script text is left.
+        ->and($first['explanation'])->toContain('**severe hypertriglyceridaemia**')->toContain('Exam trap: lipaemic serum interferes')
+        ->toContain('| Letter | Cause |')->toContain('| E | Ethanol |')->not->toContain('${')->not->toContain('callout(')
+        ->toContain('- **D. Hypercalcaemia**: Adjusted calcium is normal.')->not->toContain('- **C.')
+        ->and($first['mnemonics'])->toBe('**GET SMASHED**')
+        ->and($first['references'])->toBe([['source' => 'NICE', 'title' => 'NICE NG104'], ['source' => 'Other', 'title' => 'ATL']]);
+    // Single-quoted strings, and a second object in the same push.
+    expect($second['stem'])->toStartWith('A 38-year-old woman')->and($second['correct_option'])->toBe('A');
+    // The JSON spread push in the same page, with a "; "-separated reference string.
+    expect($third['correct_option'])->toBe('A')
+        ->and($third['references'])->toBe([['source' => 'Other', 'title' => 'BSG guideline 2019'], ['source' => 'NICE', 'title' => 'NICE NG12']]);
+    // Keys are stable fingerprints, different for every question.
+    expect(collect($questions)->pluck('key')->unique())->toHaveCount(3)
+        ->and($parser->parse($html)[0]['key'])->toBe($first['key']);
+
+    Category::create(['exam_id' => $this->exam->id, 'name' => 'Gastroenterology & Hepatology', 'slug' => 'gastroenterology-hepatology']);
+    $import = htmlImport($html, ['publish' => true]);
+    expect($import->imported)->toBe(3)->and($import->rejected)->toBe(0)
+        ->and(Question::where('is_published', true)->count())->toBe(3);
+});
+
+it('reads const QS pages where s is the question and the reasons skip the correct answer', function () {
+    $questions = (new HtmlQuizParser)->parse((string) file_get_contents(base_path('tests/fixtures/html-quiz-qs.html')));
+    expect($questions)->toHaveCount(1);
+    $q = $questions[0];
+
+    expect($q['subject'])->toBe('Neurology')
+        ->and($q['stem'])->toBe('A 27-year-old woman with migraine with aura asks for the combined pill.')
+        ->and($q['correct_option'])->toBe('A')
+        ->and($q['title'])->toBe('migraine with aura contraception UKMEC')
+        ->and($q['source'])->toBe('Headache')
+        // Four reasons for five options: they belong to B–E, not A–D.
+        ->and($q['explanation'])->toContain('- **B. COCP if she stops smoking (UKMEC 3)**: Smoking status is irrelevant')
+        ->toContain('- **E. Low-dose COCP is acceptable**: A lower oestrogen dose does not remove the risk.')->not->toContain('- **A.')
+        ->and(array_column($q['references'], 'source'))->toBe(['Other', 'NICE', 'WHO']);
+});
+
 it('puts MCQs of an unknown specialty in the unsorted subject for review', function () {
     $html = str_replace('"spec": "Rheumatology"', '"spec": "Immunology"', $this->html);
     htmlImport($html, ['publish' => true]);

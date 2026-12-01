@@ -9,19 +9,26 @@ use DOMText;
 use Illuminate\Support\Str;
 
 /**
- * Reads the MCQs of an interactive HTML quiz page: the questions are a JSON
- * array inside the page's script, pushed with Q.push(...[ … ]) or declared
- * as const Q = [ … ]. No script is run; the JSON is only read. Two layouts:
+ * Reads the MCQs of an interactive HTML quiz page: the questions are data inside
+ * the page's script, pushed with Q.push(…) (one or more objects, or ...[ … ]) or
+ * declared as const Q / QS / QUESTIONS = [ … ]. No script is run: the data is read
+ * as JavaScript literals (App\Services\JsLiteral: bare keys, '…' and `…` strings,
+ * ${helper(…)} tables in explanations). Layouts seen so far:
  *
  * - long keys: id, src, orig, spec, stem (list), lab, lead, opts, ans
  *   (0-based), exp, mn, why ({index: text}), refs, yt (search terms);
  * - short keys: src ("Set A · Q25"), t (a topic in the page's const T =
  *   { key: { name, body } }), stem (HTML, the question in <p class="lead">),
  *   o, a, ex, w (a reason per option), mn, guide (references), yt and img
- *   ([label, url] pairs). The subject is the page title's last part
- *   ("MRCP 2 Pastpapers · Rheumatology" gives Rheumatology).
+ *   ([label, url] pairs);
+ * - one-letter keys: t (topic), q (question; s is then a section such as
+ *   "Pancreas") or s (question), o, a, e (explanation, often a template with
+ *   ${tbl(…)} and ${callout(…)}), w, m (mnemonic), r (reference codes such as
+ *   "NG104", or one "…; …" string), k (search keywords), yt, src.
  *
- * The HTML parts are turned into the Markdown that MCQ fields use.
+ * The subject is the item's specialty or the page title's last part ("MRCP 2
+ * Pastpapers · Rheumatology" gives Rheumatology). The HTML parts are turned
+ * into the Markdown that MCQ fields use.
  */
 class HtmlQuizParser
 {
@@ -31,8 +38,11 @@ class HtmlQuizParser
     public function looksLikeQuiz(string $html): bool
     {
         return preg_match('/<html|<!doctype|<script/i', substr($html, 0, 5000)) === 1
-            && preg_match('/Q\.push\(\s*\.\.\.\s*\[|(?:const|let|var)\s+Q\s*=\s*\[/', $html) === 1;
+            && preg_match(self::SOURCES, $html) === 1;
     }
+
+    /** Where the question data starts: Q.push( / QS.push( calls, or const Q / QS / QUESTIONS = [. */
+    private const SOURCES = '/\b(?:Q|QS|QUESTIONS)\.push\s*(?=\()|\b(?:const|let|var)\s+(?:Q|QS|QUESTIONS|questions)\s*=\s*(?=\[)/';
 
     /**
      * @return list<array{number: int, key: string, stem: string, options: array<string, string>, correct_option: string|null, explanation: string, subject: string, title: string, key_points: string, mnemonics: string, references: list<array{source: string, title: string}>, image_links: list<array{label: string, url: string}>, source: string}>
@@ -40,13 +50,11 @@ class HtmlQuizParser
     public function parse(string $html): array
     {
         $items = [];
-        foreach ($this->arrays($html) as $json) {
-            $decoded = json_decode($json, true);
-            if (is_array($decoded)) {
-                foreach ($decoded as $item) {
-                    if (is_array($item)) {
-                        $items[] = $item;
-                    }
+        foreach ($this->sources($html) as $values) {
+            foreach ($values as $item) {
+                // A question has options; anything else pushed (settings, helpers) is skipped.
+                if (is_array($item) && ! array_is_list($item) && is_array($this->pick($item, 'opts', 'o', 'options'))) {
+                    $items[] = $item;
                 }
             }
         }
@@ -93,8 +101,7 @@ class HtmlQuizParser
         if (preg_match('/(?:const|let|var)\s+T\s*=\s*(?=\{)/', $html, $match, PREG_OFFSET_CAPTURE) !== 1) {
             return [];
         }
-        $json = $this->balanced($html, $match[0][1] + strlen($match[0][0]));
-        $decoded = $json === null ? null : json_decode($json, true);
+        $decoded = JsLiteral::valueAt($html, $match[0][1] + strlen($match[0][0]));
         $names = [];
         foreach (is_array($decoded) ? $decoded : [] as $key => $topic) {
             if (is_array($topic) && is_string($topic['name'] ?? null)) {
@@ -143,54 +150,24 @@ class HtmlQuizParser
     }
 
     /**
-     * The JSON arrays in the page: after each "Q.push(...", or "const Q =".
+     * The values of every question source in the page: the arguments of each
+     * Q.push(…) call (spread arrays flattened) and each const Q = [ … ] array.
      *
-     * @return list<string>
+     * @return list<list<mixed>>
      */
-    private function arrays(string $html): array
+    private function sources(string $html): array
     {
-        preg_match_all('/Q\.push\(\s*\.\.\.\s*(?=\[)|(?:const|let|var)\s+Q\s*=\s*(?=\[)/', $html, $matches, PREG_OFFSET_CAPTURE);
-        $arrays = [];
+        preg_match_all(self::SOURCES, $html, $matches, PREG_OFFSET_CAPTURE);
+        $sources = [];
         foreach ($matches[0] as [$match, $offset]) {
-            $json = $this->balanced($html, $offset + strlen($match));
-            if ($json !== null && $json !== '[]') {
-                $arrays[] = $json;
+            $at = $offset + strlen($match);
+            $values = str_contains($match, '.push') ? JsLiteral::argumentsAt($html, $at) : JsLiteral::valueAt($html, $at);
+            if (is_array($values) && array_is_list($values) && $values !== []) {
+                $sources[] = $values;
             }
         }
 
-        return $arrays;
-    }
-
-    /** The text from the "[" at $start to its matching "]", skipping brackets inside strings. */
-    private function balanced(string $text, int $start): ?string
-    {
-        $depth = 0;
-        $quote = null;
-        $length = strlen($text);
-        for ($i = $start; $i < $length; $i++) {
-            $char = $text[$i];
-            if ($quote !== null) {
-                if ($char === '\\') {
-                    $i++;
-                } elseif ($char === $quote) {
-                    $quote = null;
-                }
-
-                continue;
-            }
-            if ($char === '"' || $char === "'") {
-                $quote = $char;
-            } elseif ($char === '[' || $char === '{') {
-                $depth++;
-            } elseif ($char === ']' || $char === '}') {
-                $depth--;
-                if ($depth === 0) {
-                    return substr($text, $start, $i - $start + 1);
-                }
-            }
-        }
-
-        return null;
+        return $sources;
     }
 
     /**
@@ -211,8 +188,17 @@ class HtmlQuizParser
         $correct = $answer !== false && isset(self::LETTERS[$answer], $options[self::LETTERS[$answer]]) ? self::LETTERS[$answer] : null;
 
         // The question: the case, the investigations table, then the question itself.
+        // One-letter layouts keep it in q (s is then a section) or, without q, in s.
+        $section = '';
+        if (array_key_exists('stem', $item)) {
+            $rawStem = $item['stem'];
+        } elseif (is_string($item['q'] ?? null)) {
+            $rawStem = $item['q'];
+            $section = $this->text($this->str($item['s'] ?? ''));
+        } else {
+            $rawStem = is_string($item['s'] ?? null) ? $item['s'] : [];
+        }
         $stem = [];
-        $rawStem = $item['stem'] ?? [];
         foreach (is_array($rawStem) ? $rawStem : [$rawStem] as $paragraph) {
             $stem[] = $this->markdown($this->str($paragraph));
         }
@@ -233,9 +219,15 @@ class HtmlQuizParser
         }
 
         // The explanation, then why each other option is wrong (a map or a list per option).
-        $explanation = $this->markdown($this->str($this->pick($item, 'exp', 'ex', 'explanation')));
+        $explanation = $this->markdown($this->str($this->pick($item, 'exp', 'ex', 'e', 'explanation')));
         $why = [];
         $rawWhy = $this->pick($item, 'why', 'w');
+        // A list one shorter than the options leaves out the correct answer: its
+        // reasons belong, in order, to the other options (not to A, B, C… as listed).
+        if (is_array($rawWhy) && array_is_list($rawWhy) && $correct !== null && count($rawWhy) === count($options) - 1) {
+            $others = array_values(array_diff(array_keys(array_values($options)), [array_search($correct, self::LETTERS, true)]));
+            $rawWhy = array_combine(array_slice($others, 0, count($rawWhy)), $rawWhy);
+        }
         foreach (is_array($rawWhy) ? $rawWhy : [] as $index => $reason) {
             $letter = is_numeric($index) ? (self::LETTERS[(int) $index] ?? null) : null;
             $reason = $this->inline($this->str($reason));
@@ -249,8 +241,16 @@ class HtmlQuizParser
         }
 
         $references = [];
-        foreach ($this->links($this->pick($item, 'refs', 'guide', 'references')) as $reference) {
+        $rawRefs = $this->pick($item, 'refs', 'guide', 'references', 'r');
+        // One "A; B; C" string, or a list (which may hold bare codes such as "NG104").
+        if (is_string($rawRefs)) {
+            $rawRefs = preg_split('/\s*;\s*/', $rawRefs) ?: [];
+        }
+        foreach ($this->links($rawRefs) as $reference) {
             $title = $reference['label'];
+            if (preg_match('/^(NG|CG|QS|TA|PH|NM|DG|IPG)\d+$/i', $title) === 1) {
+                $title = 'NICE '.strtoupper($title);
+            }
             $source = preg_match('/\bNICE\b/', $title) ? 'NICE' : (preg_match('/\bWHO\b/', $title) ? 'WHO' : 'Other');
             $references[] = ['source' => $source, 'title' => $title];
         }
@@ -260,16 +260,31 @@ class HtmlQuizParser
                 $images[] = ['label' => $link['label'], 'url' => $link['url']];
             }
         }
-        $topic = $topics[$this->str($item['t'] ?? '')] ?? '';
+        // t names a topic of the page's T map, or is the topic itself ("Headache").
+        $rawTopic = $this->str($item['t'] ?? '');
+        $topic = $topics[$rawTopic] ?? ($rawTopic !== '' && ! preg_match('/^[a-z0-9_-]{1,12}$/', $rawTopic) ? $this->text($rawTopic) : '');
+        if ($section !== '' && $topic !== '') {
+            $topic = $section.': '.$topic;
+        }
         $search = array_column($this->links($item['yt'] ?? null), 'label');
+        if ($search === [] && is_string($item['k'] ?? null) && trim($item['k']) !== '') {
+            $search = [$this->text($item['k'])];
+        }
         $source = $this->text($this->str($item['src'] ?? ''));
         $original = trim($this->str($item['orig'] ?? ''));
         $subject = $this->text($this->str($item['spec'] ?? '')) ?: $pageSubject;
 
         // A stable key from the page, so uploading the file again updates the same MCQ:
-        // its id ("s1-174"), or the subject and source ("rheumatology-set-a-q25").
+        // its id ("s1-174"), the subject and a numbered source ("rheumatology-set-a-q25"),
+        // or else the subject and a fingerprint of the question text.
         $id = $this->str($item['id'] ?? '');
-        $key = Str::slug($id !== '' ? $id : ($source !== '' ? $subject.' '.$source : (string) $number));
+        $stemText = strtolower(preg_replace('/\W+/u', '', $this->text(implode(' ', $stem))) ?? '');
+        $key = Str::slug(match (true) {
+            $id !== '' => $id,
+            $source !== '' && preg_match('/\bQ\s*\d+/i', $source) === 1 => $subject.' '.$source,
+            $stemText !== '' => Str::limit(Str::slug($subject), 24, '').' '.substr(md5($stemText), 0, 12),
+            default => (string) $number,
+        });
 
         return [
             'number' => $number,
@@ -281,10 +296,10 @@ class HtmlQuizParser
             'subject' => $subject,
             'title' => $search[0] ?? $topic,
             'key_points' => '',
-            'mnemonics' => $this->markdown($this->str($item['mn'] ?? '')),
+            'mnemonics' => $this->markdown($this->str($this->pick($item, 'mn', 'm'))),
             'references' => $references,
             'image_links' => $images,
-            'source' => trim($source.($original !== '' ? ' Q'.$original : '').($topic !== '' ? ' ('.$topic.')' : '')),
+            'source' => trim(($source !== '' ? $source.($original !== '' ? ' Q'.$original : '').($topic !== '' ? ' ('.$topic.')' : '') : $topic)),
         ];
     }
 
@@ -327,6 +342,9 @@ class HtmlQuizParser
             return $this->text($html);
         }
         $markdown = $this->blocks($root);
+
+        // Lines holding only spaces (template indentation) count as blank; at most one blank line in a row.
+        $markdown = preg_replace("/[ \t]+\n/", "\n", $markdown) ?? $markdown;
 
         return trim(preg_replace("/\n{3,}/", "\n\n", $markdown) ?? '');
     }
