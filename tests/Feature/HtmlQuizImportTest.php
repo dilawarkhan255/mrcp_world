@@ -149,10 +149,14 @@ it('reads quiz pages written as JavaScript objects pushed one by one, with helpe
     expect(collect($questions)->pluck('key')->unique())->toHaveCount(3)
         ->and($parser->parse($html)[0]['key'])->toBe($first['key']);
 
-    Category::create(['exam_id' => $this->exam->id, 'name' => 'Gastroenterology & Hepatology', 'slug' => 'gastroenterology-hepatology']);
+    // Regression: the live subject is spelt "… and …" while the file says "… & …"; they still match.
+    $subject = Category::create(['exam_id' => $this->exam->id, 'name' => 'Gastroenterology and Hepatology', 'slug' => 'gastroenterology-and-hepatology']);
     $import = htmlImport($html, ['publish' => true]);
     expect($import->imported)->toBe(3)->and($import->rejected)->toBe(0)
-        ->and(Question::where('is_published', true)->count())->toBe(3);
+        ->and(Question::where('is_published', true)->count())->toBe(3)
+        ->and(Question::where('category_id', $subject->id)->count())->toBe(3)
+        ->and(Category::where('slug', 'unsorted-pdf-import')->exists())->toBeFalse();
+    expect(ImportQuestionsFromPdf::subjectKey('Gastroenterology &amp; Hepatology'))->toBe(ImportQuestionsFromPdf::subjectKey('gastroenterology and  hepatology'));
 });
 
 it('reads const QS pages where s is the question and the reasons skip the correct answer', function () {

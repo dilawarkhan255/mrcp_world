@@ -103,15 +103,16 @@ class ImportQuestionsFromPdf implements ShouldQueue
             }
         }
 
+        // Subjects match loosely: "Gastroenterology & Hepatology" finds "Gastroenterology and Hepatology".
         $byName = Category::where('exam_id', $import->exam_id)->pluck('id', 'name')
-            ->mapWithKeys(fn (int $id, string $name): array => [Str::lower($name) => $id]);
+            ->mapWithKeys(fn (int $id, string $name): array => [self::subjectKey($name) => $id]);
         $prefix = $isHtml ? 'HTML-' : 'PDF-'.substr(sha1($pdf), 0, 8).'-';
         $errors = [];
         foreach ($questions as $question) {
             $import->increment('processed');
             try {
                 // The question's own "Subject:" line first, then the subject chosen for the whole PDF.
-                $this->save($import, $question, $prefix, $byName->get(Str::lower($question['subject'])) ?? $import->category_id);
+                $this->save($import, $question, $prefix, $byName->get(self::subjectKey($question['subject'])) ?? $import->category_id);
                 $import->increment('imported');
             } catch (ValidationException $exception) {
                 $import->increment('rejected');
@@ -176,6 +177,18 @@ class ImportQuestionsFromPdf implements ShouldQueue
         ]);
         $question->deleted_at = null;
         $question->save();
+    }
+
+    /**
+     * A subject name for matching: case, "&" versus "and", HTML entities, spaces and
+     * punctuation do not matter ("Gastroenterology &amp; Hepatology" = "gastroenterology and hepatology").
+     */
+    public static function subjectKey(string $name): string
+    {
+        $name = Str::lower(html_entity_decode($name, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        $name = str_replace('&', ' and ', $name);
+
+        return preg_replace('/[^\p{L}\p{N}]+/u', '', $name) ?? $name;
     }
 
     /** The subject for questions whose subject is missing or unknown. */
