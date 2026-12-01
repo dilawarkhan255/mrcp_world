@@ -10,8 +10,9 @@ class SitemapController extends Controller
     public function index(): Response
     {
         $urls = [
-            ['loc' => route('home'), 'changefreq' => 'weekly', 'priority' => '1.0'],
-            ['loc' => route('home').'#pricing', 'changefreq' => 'monthly', 'priority' => '0.8'],
+            // The home page (pricing is a section of it: a #fragment is not a separate page for search engines).
+            ['loc' => rtrim(route('home'), '/').'/', 'changefreq' => 'weekly', 'priority' => '1.0'],
+            ['loc' => route('register'), 'changefreq' => 'monthly', 'priority' => '0.6'],
         ];
 
         foreach (Exam::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get(['slug']) as $exam) {

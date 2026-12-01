@@ -18,18 +18,10 @@ const props = defineProps<{
     histogram: LandingHistogram;
 }>();
 const demoSlug = computed(() => props.exams[0]?.slug ?? null);
-// Social previews need an absolute URL. (@routes defines Ziggy as a script const, not on window.)
-const ogImage = computed(() => (typeof window === 'undefined' ? '' : window.location.origin) + '/brand/mrcp-world-logo.png');
 </script>
 <template>
-    <Head :title="landingSeo.title">
-        <meta name="description" :content="landingSeo.description" />
-        <meta property="og:title" :content="landingSeo.ogTitle" />
-        <meta property="og:description" :content="landingSeo.ogDescription" />
-        <meta property="og:type" :content="landingSeo.ogType" />
-        <meta property="og:image" :content="ogImage" />
-        <meta name="twitter:card" content="summary_large_image" />
-    </Head>
+    <!-- Description, canonical, social and structured data come from the server (App\Support\Seo in app.blade.php). -->
+    <Head :title="landingSeo.title" />
     <PublicLayout :app-name="appName">
         <Hero :demo-slug="demoSlug" />
         <ExamGrid :exams="exams" />

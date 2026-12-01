@@ -4,8 +4,23 @@
         <meta charset="utf-8">
         <link rel="icon" type="image/png" href="{{ asset('brand/mrcp-world-mark.trim.png') }}">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        @php($seo = \App\Support\Seo::for(request()))
 
-        <title inertia>{{ config('app.name') }}</title>
+        {{-- In the first HTML for search engines and link previews (App\Support\Seo); Inertia's <Head> may refine them. --}}
+        <title inertia>{{ $seo['title'] }}</title>
+        <meta name="description" content="{{ $seo['description'] }}">
+        <meta name="robots" content="{{ $seo['robots'] }}">
+        <link rel="canonical" href="{{ $seo['canonical'] }}">
+        <meta property="og:site_name" content="{{ config('app.name') }}">
+        <meta property="og:type" content="website">
+        <meta property="og:title" content="{{ $seo['title'] }}">
+        <meta property="og:description" content="{{ $seo['description'] }}">
+        <meta property="og:url" content="{{ $seo['canonical'] }}">
+        <meta property="og:image" content="{{ $seo['image'] }}">
+        <meta name="twitter:card" content="summary_large_image">
+        @if ($seo['json_ld'] !== '')
+            <script type="application/ld+json">{!! $seo['json_ld'] !!}</script>
+        @endif
 
         @routes
         @vite(['resources/js/app.ts'])

@@ -75,7 +75,24 @@ it('serves a sitemap that lists the landing page, the exams and the pricing', fu
         ->toContain(route('landing.demo', 'mrcp-part-1'))
         ->toContain(route('legal.terms'))
         ->toContain(route('legal.privacy'))
-        ->toContain('#pricing');
+        // A #fragment is not a page of its own for search engines.
+        ->not->toContain('#pricing');
+});
+
+it('writes search and preview tags into the first HTML and keeps private pages out of search', function () {
+    $home = $this->get('/')->assertOk()->getContent();
+    expect($home)->toContain('<title inertia>MRCP World - MRCP Part 1 &amp; Part 2 Question Bank')
+        ->toContain('<meta name="description" content="Exam-style MCQs for the MRCP Part 1 and MRCP Part 2 written exams')
+        ->toContain('<meta name="robots" content="index, follow">')
+        ->toContain('<link rel="canonical" href="'.rtrim(config('app.url'), '/').'/">')
+        ->toContain('<meta property="og:title"')->toContain('<meta property="og:image"')
+        ->toContain('<script type="application/ld+json">')->toContain('"@type":"Organization"')->toContain('"@type":"WebSite"');
+
+    expect($this->get('/terms')->getContent())->toContain('<title inertia>Terms of use - MRCP World</title>')->toContain('index, follow')
+        ->not->toContain('application/ld+json');
+    expect($this->get('/exams/mrcp-part-1/demo')->getContent())->toContain('<title inertia>Free ')->toContain(' practice questions - MRCP World</title>');
+    expect($this->get('/login')->getContent())->toContain('<meta name="robots" content="noindex, nofollow">');
+    expect(file_get_contents(public_path('robots.txt')))->toContain('Sitemap: https://mrcpworld.com/sitemap.xml')->toContain('Disallow: /admin');
 });
 
 it('shows the demo questions of an exam to guests and hides the rest', function () {

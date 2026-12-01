@@ -1,2 +1,8 @@
 User-agent: *
-Disallow:
+Disallow: /admin
+Disallow: /staff/
+Disallow: /livewire/
+Disallow: /settings/
+Disallow: /subscription
+
+Sitemap: https://mrcpworld.com/sitemap.xml

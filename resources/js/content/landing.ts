@@ -70,7 +70,8 @@ export const landingCopy = {
 } as const;
 
 export const landingSeo = {
-    title: 'Revise smarter. Walk into the exam knowing your score.',
+    // Shown as "<title> - MRCP World": the search keywords first, the brand after.
+    title: 'MRCP Part 1 & Part 2 Question Bank, Past Papers and Mock Exams',
     description:
         'MCQ question bank, past paper MCQs, timed mock exams and an extended textbook for MRCP Part 1 and MRCP Part 2. Detailed explanations with NICE and WHO references where relevant.',
     ogTitle: 'MRCP World — MRCP question bank and mock exams',
