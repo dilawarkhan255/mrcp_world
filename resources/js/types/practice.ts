@@ -23,6 +23,8 @@ export interface QuestionReference {
     title: string;
     url: string | null;
     year: string | null;
+    /** source: the editor's link; nice: the NICE page built from the guidance code; search: a web search for the citation. */
+    link?: 'source' | 'nice' | 'search';
 }
 export interface ImageLink {
     label: string;

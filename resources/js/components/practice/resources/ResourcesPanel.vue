@@ -113,6 +113,10 @@ const videoSearch = computed(() => resources.value?.web.youtube ?? null);
                             >{{ reference.title }}<span class="sr-only"> (opens in a new tab)</span></a
                         ><span v-else>{{ reference.title }}</span>
                         <span v-if="reference.year" class="text-muted-foreground"> ({{ reference.year }})</span>
+                        <!-- No saved link: the citation opens a web search, so say so. -->
+                        <span v-if="reference.link === 'search'" class="block text-[11px] text-muted-foreground"
+                            >Search the web for this guideline</span
+                        >
                     </span>
                 </li>
             </ol>

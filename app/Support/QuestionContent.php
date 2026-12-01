@@ -147,7 +147,7 @@ final class QuestionContent
      * The answer content shown once a question is answered (or a mock closes).
      *
      * @param  array<string, mixed>  $snapshot
-     * @return array{explanation: string|null, explanation_html: string|null, key_points_html: string|null, mnemonics_html: string|null, references: list<array{source: string, title: string, url: string|null, year: string|null}>, youtube_id: string|null, image_links: list<array{label: string, url: string}>, image_search: string|null, image_searches: list<array{site: string, label: string, url: string}>}
+     * @return array{explanation: string|null, explanation_html: string|null, key_points_html: string|null, mnemonics_html: string|null, references: list<array{source: string, title: string, url: string, year: string|null, link: string}>, youtube_id: string|null, image_links: list<array{label: string, url: string}>, image_search: string|null, image_searches: list<array{site: string, label: string, url: string}>}
      */
     public static function reveal(array $snapshot): array
     {
@@ -158,7 +158,7 @@ final class QuestionContent
             'explanation_html' => self::html($explanation),
             'key_points_html' => self::html(isset($snapshot['key_points']) ? (string) $snapshot['key_points'] : null),
             'mnemonics_html' => self::html(isset($snapshot['mnemonics']) ? (string) $snapshot['mnemonics'] : null),
-            'references' => self::cleanReferences(is_array($snapshot['references'] ?? null) ? $snapshot['references'] : null) ?? [],
+            'references' => array_map(self::linkReference(...), self::cleanReferences(is_array($snapshot['references'] ?? null) ? $snapshot['references'] : null) ?? []),
             'youtube_id' => self::youtubeId(isset($snapshot['youtube_url']) ? (string) $snapshot['youtube_url'] : null),
             'image_links' => self::cleanLinks(is_array($snapshot['image_links'] ?? null) ? $snapshot['image_links'] : null) ?? [],
             'image_search' => self::cleanSearchTerm(isset($snapshot['image_search']) ? (string) $snapshot['image_search'] : null),
@@ -167,6 +167,29 @@ final class QuestionContent
                 is_array($snapshot['image_search_sites'] ?? null) ? $snapshot['image_search_sites'] : null,
             ),
         ];
+    }
+
+    /**
+     * Makes every reference clickable for students. A saved link is kept ("source").
+     * A NICE guidance code (NG12, CG184, TA455, QS15…) links to its page on nice.org.uk,
+     * whose address is built from the code ("nice"). Anything else opens a web search for
+     * the citation ("search"), so no address is ever made up.
+     *
+     * @param  array{source: string, title: string, url: string|null, year: string|null}  $reference
+     * @return array{source: string, title: string, url: string, year: string|null, link: string}
+     */
+    public static function linkReference(array $reference): array
+    {
+        if ($reference['url'] !== null) {
+            return [...$reference, 'url' => $reference['url'], 'link' => 'source'];
+        }
+        // Only codes that live under nice.org.uk/guidance/, and only when the citation names NICE.
+        if (preg_match('/\bNICE\b/i', $reference['title']) === 1
+            && preg_match('/\b(NG|CG|QS|TA|PH|DG|IPG|MTG|HTG|HST|SC)\s?(\d{1,4})\b/', $reference['title'], $match) === 1) {
+            return [...$reference, 'url' => 'https://www.nice.org.uk/guidance/'.strtolower($match[1]).$match[2], 'link' => 'nice'];
+        }
+
+        return [...$reference, 'url' => 'https://www.google.com/search?q='.rawurlencode($reference['title']), 'link' => 'search'];
     }
 
     private static function safeUrl(mixed $url): ?string

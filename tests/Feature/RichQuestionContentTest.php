@@ -66,6 +66,28 @@ it('reads YouTube ids and cleans references and image links', function () {
     expect(fn () => richQuestion($this->exam, $this->category, ['youtube_url' => 'https://example.org']))->toThrow(ValidationException::class);
 });
 
+it('makes every revealed reference clickable without inventing addresses', function () {
+    // Regression: imported references had no URL, so "References & guidelines" showed plain text.
+    $revealed = QuestionContent::reveal(['references' => [
+        ['source' => 'NICE', 'title' => 'NICE NG12', 'url' => null],
+        ['source' => 'NICE', 'title' => 'NICE CG184 Dyspepsia and GORD', 'url' => null],
+        ['source' => 'NICE', 'title' => 'Hyponatraemia CKS', 'url' => 'https://cks.nice.org.uk/topics/hyponatraemia/'],
+        ['source' => 'Other', 'title' => 'ASH 2019 Guidelines for ITP', 'url' => null],
+        ['source' => 'Other', 'title' => 'ESC 2023 guidelines', 'url' => null],
+    ]])['references'];
+
+    expect(array_column($revealed, 'url'))->toBe([
+        'https://www.nice.org.uk/guidance/ng12',
+        'https://www.nice.org.uk/guidance/cg184',
+        'https://cks.nice.org.uk/topics/hyponatraemia/',
+        'https://www.google.com/search?q=ASH%202019%20Guidelines%20for%20ITP',
+        'https://www.google.com/search?q=ESC%202023%20guidelines',
+    ])->and(array_column($revealed, 'link'))->toBe(['nice', 'nice', 'source', 'search', 'search']);
+
+    // The stored references stay as they were (no address is saved).
+    expect(QuestionContent::cleanReferences([['source' => 'NICE', 'title' => 'NICE NG12']])[0]['url'])->toBeNull();
+});
+
 it('keeps answer content secret until answered, then reveals it with the labels and time', function () {
     richQuestion($this->exam, $this->category);
     $student = User::factory()->create();
