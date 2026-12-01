@@ -60,10 +60,30 @@ it('adds only subjects with published questions, ordered by name', function () {
     $subjects = array_slice($bank['children'], 1);
 
     expect(array_column($subjects, 'title'))->toBe(['Alpha', 'Zeta'])
-        ->and($subjects[0]['children'])->toBe([
-            ['title' => 'Main MCQ Bank', 'icon' => 'Library', 'href' => '/questions/subjects/alpha'],
-            ['title' => 'Past Paper MCQs', 'icon' => 'FileClock', 'href' => '/questions/subjects/alpha/past-papers', 'locked' => false],
-        ]);
+        ->and($subjects[0])->toBe(['title' => 'Alpha', 'icon' => 'Folder', 'href' => '/questions/subjects/alpha', 'match' => ['/questions/subjects/alpha'], 'locked' => false]);
+});
+
+it('shows "Main MCQ Bank" once, then each subject as a single link', function () {
+    // Regression: every subject repeated "Main MCQ Bank" and "Past Paper MCQs" under itself,
+    // so "Main MCQ Bank" appeared again just above Past Papers.
+    $exam = Exam::factory()->create(['is_active' => true]);
+    navQuestion($exam, Category::factory()->create(['exam_id' => $exam->id, 'name' => 'Neurology', 'slug' => 'neurology']));
+    navQuestion($exam, Category::factory()->create(['exam_id' => $exam->id, 'name' => 'Cardiology', 'slug' => 'cardiology']));
+
+    $titles = [];
+    $walk = function (array $items) use (&$walk, &$titles): void {
+        foreach ($items as $item) {
+            $titles[] = $item['title'];
+            $walk($item['children'] ?? []);
+        }
+    };
+    $walk(StudentNavigation::for($exam));
+    $bank = collect(StudentNavigation::for($exam))->firstWhere('title', 'Question Bank');
+
+    expect(array_count_values($titles)['Main MCQ Bank'])->toBe(1)
+        ->and($titles)->not->toContain('Past Paper MCQs')
+        ->and(array_column($bank['children'], 'title'))->toBe(['Main MCQ Bank', 'Cardiology', 'Neurology'])
+        ->and(collect($bank['children'])->every(fn (array $child): bool => ! isset($child['children'])))->toBeTrue();
 });
 
 it('shares the navigation with signed-in students', function () {

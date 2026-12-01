@@ -30,15 +30,15 @@ final class StudentNavigation
             if (! ($item['subjects'] ?? false)) {
                 continue;
             }
+            // "Main MCQ Bank" appears once, first; each subject below it is one link. The subject's
+            // page has its own Main MCQ Bank / Past Paper MCQs tabs, and both keep it highlighted.
             foreach ($subjects as $subject) {
                 $items[$index]['children'][] = [
                     'title' => $subject->name,
                     'icon' => 'Folder',
-                    'href' => null,
-                    'children' => [
-                        ['title' => 'Main MCQ Bank', 'icon' => 'Library', 'href' => "/questions/subjects/{$subject->slug}"],
-                        ['title' => 'Past Paper MCQs', 'icon' => 'FileClock', 'href' => "/questions/subjects/{$subject->slug}/past-papers", 'locked' => $locked],
-                    ],
+                    'href' => "/questions/subjects/{$subject->slug}",
+                    'match' => ["/questions/subjects/{$subject->slug}"],
+                    'locked' => false,
                 ];
             }
         }
