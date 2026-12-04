@@ -1,0 +1,14 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Image Atlas</title></head><body>
+<div id="grid"></div>
+<script>
+const SETTINGS = {columns: 4, theme: "light"};
+const IMAGES = [
+  {title: "Acute mesenteric ischaemia", dx: "Acute mesenteric ischaemia", subject: "Gastroenterology", s: "axial CT", desc: "Pneumatosis intestinalis and portal venous gas.", src: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC", credit: "Case courtesy of Dr A, Radiopaedia.org", source: "https://radiopaedia.org/cases/1", license: "CC BY-NC-SA 3.0"},
+  {title: "Psoriasis plaques", subject: "Dermatology", src: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNg+M8AAAICAQB7CYF4AAAAAElFTkSuQmCC", license: "CC0"},
+  {title: "Broken picture", subject: "Dermatology", src: "data:image/png;base64,bm90IGFuIGltYWdl"},
+  {title: "Gout tophi", subject: "Rheumatology", src: "https://upload.wikimedia.org/gout.png"}
+];
+function render(list) { return list.map(i => `<img src="${i.src}">`).join(""); }
+</script>
+</body></html>

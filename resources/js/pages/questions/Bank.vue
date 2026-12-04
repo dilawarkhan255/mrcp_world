@@ -17,9 +17,10 @@ defineProps<{
 const page = usePage<SharedData>();
 // The Main MCQ Bank excludes past paper questions.
 const form = useForm<{ count: number; category_id: number | null; source: 'main' }>({ count: 10, category_id: null, source: 'main' });
-function start(category: number | null) {
-    form.category_id = category;
-    form.post('/questions/sessions');
+/** A subject starts with all its MCQs; mixed practice uses the number chosen above. */
+function start(category: { id: number; questions_count: number } | null) {
+    form.category_id = category?.id ?? null;
+    form.transform((data) => ({ ...data, count: category ? category.questions_count : data.count })).post('/questions/sessions');
 }
 </script>
 <template>
@@ -50,9 +51,7 @@ function start(category: number | null) {
                         class="w-36 rounded-md border bg-background px-3 py-2"
                 /></label>
                 <Button :disabled="form.processing || !availableQuestions" @click="start(null)">Start mixed practice</Button>
-                <p class="w-full text-xs text-muted-foreground">
-                    Up to 100 questions per session. If fewer are available, all matching questions are included.
-                </p>
+                <p class="w-full text-xs text-muted-foreground">For mixed practice. "Practise subject" always includes every MCQ of that subject.</p>
                 <InputError :message="form.errors.count || form.errors.category_id" />
             </div>
             <div v-if="!availableQuestions" class="rounded-xl border border-dashed p-8 text-center">
@@ -67,7 +66,7 @@ function start(category: number | null) {
                     <h2 class="font-semibold">{{ category.name }}</h2>
                     <p class="my-3 text-sm text-muted-foreground">{{ category.questions_count }} main bank questions</p>
                     <div class="flex flex-wrap gap-2">
-                        <Button variant="outline" :disabled="form.processing || !category.questions_count" @click="start(category.id)"
+                        <Button variant="outline" :disabled="form.processing || !category.questions_count" @click="start(category)"
                             >Practise subject</Button
                         >
                         <Button variant="ghost" as-child><Link :href="`/questions/subjects/${category.slug}`">Open subject</Link></Button>

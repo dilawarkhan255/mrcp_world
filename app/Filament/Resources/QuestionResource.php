@@ -146,18 +146,23 @@ class QuestionResource extends Resource
                     ->itemLabel(fn (array $state): ?string => trim(($state['source'] ?? '').' · '.($state['title'] ?? ''), ' ·') ?: null)
                     ->helperText('Write the citation exactly as published. Never guess a title, year or link: if unsure, leave it out and flag the MCQ for review.'),
                 Forms\Components\TextInput::make('youtube_url')->label('YouTube video')->url()->maxLength(255)->placeholder('https://www.youtube.com/watch?v=…'),
-                Forms\Components\Grid::make(3)->schema([
-                    Forms\Components\TextInput::make('image_search')->label('Live image search term')->maxLength(150)->placeholder('e.g. erythema nodosum')->columnSpan(1)
-                        ->helperText('Students get search links for this term on the sites you tick.'),
-                    Forms\Components\CheckboxList::make('image_search_sites')->label('Search on')->columnSpan(2)->columns(2)
-                        ->options(fn (): array => collect((array) config('student.image_search'))->map(fn (array $provider): string => $provider['label'])->all())
-                        ->default(array_keys((array) config('student.image_search')))
-                        ->formatStateUsing(fn (?array $state): array => $state ?? array_keys((array) config('student.image_search'))),
-                ]),
-                Forms\Components\Repeater::make('image_links')->label('Searchable image links')->schema([
+                Forms\Components\Repeater::make('youtube_links')->label('YouTube links')->schema([
+                    Forms\Components\TextInput::make('label')->maxLength(160)->placeholder('e.g. Thalassaemia explained (Osmosis)'),
+                    Forms\Components\TextInput::make('url')->url()->required()->maxLength(2048)->placeholder('https://www.youtube.com/…'),
+                ])->columns(2)->maxItems(20)->defaultItems(0)->addActionLabel('Add YouTube link')
+                    ->helperText('Every link is shown to students. Without any, one YouTube search for the topic below is shown.'),
+                Forms\Components\TextInput::make('image_search')->label('Topic / search term')->maxLength(150)->placeholder('e.g. erythema nodosum')
+                    ->helperText('Finds matching Image Atlas pictures, and the YouTube search when there are no YouTube links.'),
+                Forms\Components\Repeater::make('image_links')->label('Image links')->schema([
                     Forms\Components\TextInput::make('label')->maxLength(120)->placeholder('e.g. Erythema nodosum'),
-                    Forms\Components\TextInput::make('url')->url()->required()->maxLength(2048)->placeholder('https://…'),
-                ])->columns(2)->maxItems(20)->defaultItems(0)->addActionLabel('Add image link'),
+                    Forms\Components\TextInput::make('url')->required()->maxLength(2048)->placeholder('https://… or /image-atlas?q=…')
+                        ->rule(fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail): void {
+                            if (QuestionContent::cleanLinks([['url' => $value]]) === null) {
+                                $fail('Enter a full https:// link, or an Image Atlas link such as /image-atlas?q=sarcoidosis.');
+                            }
+                        }),
+                ])->columns(2)->maxItems(20)->defaultItems(0)->addActionLabel('Add image link')
+                    ->helperText('Only these links are shown to students under "Image links".'),
             ]),
             Forms\Components\Section::make('Learning resources (right sidebar)')->icon('heroicon-o-book-open')->collapsible()
                 ->description('Shown next to the MCQ once it is answered. Without a chapter, the subject\'s chapters are shown; without an image, atlas images matching the search term above.')
@@ -225,6 +230,10 @@ class QuestionResource extends Resource
                 Infolists\Components\TextEntry::make('image_search')->label('Image and video search term')->placeholder('—'),
                 Infolists\Components\TextEntry::make('youtube_url')->label('YouTube video')->url(fn (Question $record): ?string => $record->youtube_url)
                     ->openUrlInNewTab()->placeholder('—'),
+                Infolists\Components\TextEntry::make('youtube_links')->label('YouTube links')->listWithLineBreaks()
+                    ->state(fn (Question $record): array => array_map(fn (array $link): string => $link['label'], $record->youtube_links ?? []))->placeholder('—'),
+                Infolists\Components\TextEntry::make('image_links')->label('Image links')->listWithLineBreaks()
+                    ->state(fn (Question $record): array => array_map(fn (array $link): string => $link['label'], $record->image_links ?? []))->placeholder('—'),
             ]),
             Infolists\Components\Section::make('Students')->icon('heroicon-o-chart-bar')->columns(3)->schema([
                 Infolists\Components\TextEntry::make('stats_attempts')->label('Answers so far')
@@ -298,7 +307,7 @@ class QuestionResource extends Resource
         ])->actions([
             CrudActions::viewPage(self::class),
             Tables\Actions\EditAction::make()->modalWidth(MaxWidth::FiveExtraLarge)
-                ->mutateRecordDataUsing(fn (array $data, Question $record): array => [...$data, ...$record->only(['correct_option', 'explanation', 'key_points', 'mnemonics', 'references', 'youtube_url', 'image_links', 'image_search', 'image_search_sites', 'review_note'])]),
+                ->mutateRecordDataUsing(fn (array $data, Question $record): array => [...$data, ...$record->only(['correct_option', 'explanation', 'key_points', 'mnemonics', 'references', 'youtube_url', 'youtube_links', 'image_links', 'image_search', 'image_search_sites', 'review_note'])]),
             Tables\Actions\Action::make('resolveReview')->iconButton()->label('Mark reviewed')->icon('heroicon-o-check')->color('success')
                 ->visible(fn (Question $record): bool => $record->needs_review)
                 ->authorize(fn (Question $record): bool => auth()->user()?->can('update', $record) ?? false)

@@ -48,9 +48,12 @@ export interface QuestionResult {
     mnemonics_html?: string | null;
     references?: QuestionReference[];
     youtube_id?: string | null;
+    /** Every YouTube link uploaded or added for the MCQ. */
+    youtube_links?: { label: string; url: string }[];
+    /** Uploaded image links: web addresses or Image Atlas searches (/image-atlas?q=…). */
     image_links?: ImageLink[];
     image_search?: string | null;
-    /** Live search links on Radiopaedia, DermNet, LITFL and EyeWiki for the search term. */
+    /** Live search links for the search term (no longer shown in the sidebar). */
     image_searches?: { site: string; label: string; url: string }[];
     time_seconds?: number | null;
     candidates?: CandidateStats | null;

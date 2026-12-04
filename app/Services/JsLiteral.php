@@ -164,11 +164,17 @@ final class JsLiteral
         $this->pos++;
         $out = '';
         while ($this->pos < $this->length) {
-            $char = $this->src[$this->pos++];
-            if ($char === $quote) {
+            // Copy up to the next quote or backslash at once: long strings (pictures as data: addresses) stay fast.
+            $span = strcspn($this->src, $quote.'\\', $this->pos);
+            $out .= substr($this->src, $this->pos, $span);
+            $this->pos += $span;
+            if ($this->pos >= $this->length) {
+                break;
+            }
+            if ($this->src[$this->pos++] === $quote) {
                 return $out;
             }
-            $out .= $char === '\\' ? $this->escape() : $char;
+            $out .= $this->escape();
         }
         throw new \RuntimeException('Unclosed string');
     }

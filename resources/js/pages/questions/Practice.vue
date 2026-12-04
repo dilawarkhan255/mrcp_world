@@ -5,7 +5,6 @@ import AnswerReveal from '@/components/practice/AnswerReveal.vue';
 import AskAi from '@/components/practice/AskAi.vue';
 import PrivateNote from '@/components/practice/PrivateNote.vue';
 import QuestionComments from '@/components/practice/QuestionComments.vue';
-import QuestionGrid from '@/components/practice/QuestionGrid.vue';
 import QuestionLabels from '@/components/practice/QuestionLabels.vue';
 import ReportMcqDialog from '@/components/practice/ReportMcqDialog.vue';
 import ResourcesPanel from '@/components/practice/resources/ResourcesPanel.vue';
@@ -21,6 +20,7 @@ const page = usePage<SharedData>();
 const props = defineProps<{
     session: SessionSummary;
     question: PracticeQuestion;
+    /** Sent by the server; the grid box is no longer shown (the number is in the header). */
     navigator: NavigatorItem[];
     maxQuestions?: number;
     /** Null until the question is answered: a discussion can give the answer away. */
@@ -141,7 +141,7 @@ function toggleBookmark() {
                 </p>
             </section>
 
-            <!-- MCQ and explanation on the left (70%); the navigator and the learning resources on the right (30%). -->
+            <!-- MCQ and explanation on the left (70%); the learning resources on the right (30%). The MCQ number is in the header. -->
             <div class="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
                 <div class="min-w-0 space-y-6">
                     <form class="space-y-6 rounded-xl border bg-card p-5 md:p-8" @submit.prevent="submit">
@@ -210,7 +210,6 @@ function toggleBookmark() {
 
                 <!-- Scrolls on its own on desktop, below the 80px navbar. -->
                 <aside class="mw-sidebar-scroll space-y-4 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
-                    <QuestionGrid :items="navigator" :current="question.position" :base-url="baseUrl" />
                     <AskAi
                         v-if="page.props.ai?.enabled && question.question_id"
                         :session-id="session.id"

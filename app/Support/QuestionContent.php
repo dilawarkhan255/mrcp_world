@@ -74,7 +74,8 @@ final class QuestionContent
     }
 
     /**
-     * Keep searchable image links with a valid http(s) address.
+     * Keep image links with a valid http(s) address, or a search of this site's
+     * Image Atlas ("/image-atlas?q=…"), which is how uploaded quiz pages link images.
      *
      * @param  array<int|string, mixed>|null  $links
      * @return list<array{label: string, url: string}>|null
@@ -86,7 +87,7 @@ final class QuestionContent
             if (! is_array($link)) {
                 continue;
             }
-            $url = self::safeUrl($link['url'] ?? null);
+            $url = self::atlasUrl($link['url'] ?? null) ?? self::safeUrl($link['url'] ?? null);
             if ($url === null) {
                 continue;
             }
@@ -144,10 +145,32 @@ final class QuestionContent
     }
 
     /**
+     * Keep YouTube links (youtube.com or youtu.be over https) with a label.
+     *
+     * @param  array<int|string, mixed>|null  $links
+     * @return list<array{label: string, url: string}>|null
+     */
+    public static function cleanYoutubeLinks(?array $links): ?array
+    {
+        $clean = [];
+        foreach ($links ?? [] as $link) {
+            $url = is_array($link) ? self::safeUrl($link['url'] ?? null) : null;
+            $host = strtolower((string) parse_url((string) $url, PHP_URL_HOST));
+            if ($url === null || ! str_starts_with($url, 'https://') || ! in_array($host, ['www.youtube.com', 'youtube.com', 'm.youtube.com', 'youtu.be'], true)) {
+                continue;
+            }
+            $label = trim((string) ($link['label'] ?? ''));
+            $clean[$url] = ['label' => Str::limit($label !== '' ? $label : 'YouTube', 160, ''), 'url' => $url];
+        }
+
+        return $clean === [] ? null : array_slice(array_values($clean), 0, 20);
+    }
+
+    /**
      * The answer content shown once a question is answered (or a mock closes).
      *
      * @param  array<string, mixed>  $snapshot
-     * @return array{explanation: string|null, explanation_html: string|null, key_points_html: string|null, mnemonics_html: string|null, references: list<array{source: string, title: string, url: string, year: string|null, link: string}>, youtube_id: string|null, image_links: list<array{label: string, url: string}>, image_search: string|null, image_searches: list<array{site: string, label: string, url: string}>}
+     * @return array{explanation: string|null, explanation_html: string|null, key_points_html: string|null, mnemonics_html: string|null, references: list<array{source: string, title: string, url: string, year: string|null, link: string}>, youtube_id: string|null, youtube_links: list<array{label: string, url: string}>, image_links: list<array{label: string, url: string}>, image_search: string|null, image_searches: list<array{site: string, label: string, url: string}>}
      */
     public static function reveal(array $snapshot): array
     {
@@ -160,6 +183,7 @@ final class QuestionContent
             'mnemonics_html' => self::html(isset($snapshot['mnemonics']) ? (string) $snapshot['mnemonics'] : null),
             'references' => array_map(self::linkReference(...), self::cleanReferences(is_array($snapshot['references'] ?? null) ? $snapshot['references'] : null) ?? []),
             'youtube_id' => self::youtubeId(isset($snapshot['youtube_url']) ? (string) $snapshot['youtube_url'] : null),
+            'youtube_links' => self::cleanYoutubeLinks(is_array($snapshot['youtube_links'] ?? null) ? $snapshot['youtube_links'] : null) ?? [],
             'image_links' => self::cleanLinks(is_array($snapshot['image_links'] ?? null) ? $snapshot['image_links'] : null) ?? [],
             'image_search' => self::cleanSearchTerm(isset($snapshot['image_search']) ? (string) $snapshot['image_search'] : null),
             'image_searches' => self::searchLinks(
@@ -189,7 +213,68 @@ final class QuestionContent
             return [...$reference, 'url' => 'https://www.nice.org.uk/guidance/'.strtolower($match[1]).$match[2], 'link' => 'nice'];
         }
 
-        return [...$reference, 'url' => 'https://www.google.com/search?q='.rawurlencode($reference['title']), 'link' => 'search'];
+        return [...$reference, 'url' => 'https://www.google.com/search?q='.rawurlencode(self::searchQuery($reference['title'])), 'link' => 'search'];
+    }
+
+    /**
+     * Guideline bodies cited by their initials. A web search for the initials alone
+     * can land on an unrelated organisation ("BASH 2019" is not a medical body to a
+     * search engine), so the search adds the full name. Only well-known bodies.
+     */
+    private const GUIDELINE_BODIES = [
+        'AASLD' => 'American Association for the Study of Liver Diseases',
+        'ABN' => 'Association of British Neurologists',
+        'ACR' => 'American College of Rheumatology',
+        'ATS' => 'American Thoracic Society',
+        'BAD' => 'British Association of Dermatologists',
+        'BASH' => 'British Association for the Study of Headache',
+        'BASHH' => 'British Association for Sexual Health and HIV',
+        'BASL' => 'British Association for the Study of the Liver',
+        'BCSH' => 'British Committee for Standards in Haematology',
+        'BHIVA' => 'British HIV Association',
+        'BSG' => 'British Society of Gastroenterology',
+        'BSH' => 'British Society for Haematology',
+        'BSR' => 'British Society for Rheumatology',
+        'BTS' => 'British Thoracic Society',
+        'EASL' => 'European Association for the Study of the Liver',
+        'ERS' => 'European Respiratory Society',
+        'ESC' => 'European Society of Cardiology',
+        'ESMO' => 'European Society for Medical Oncology',
+        'EULAR' => 'European Alliance of Associations for Rheumatology',
+        'FSRH' => 'Faculty of Sexual and Reproductive Healthcare',
+        'GINA' => 'Global Initiative for Asthma',
+        'GOLD' => 'Global Initiative for Chronic Obstructive Lung Disease',
+        'IHS' => 'International Headache Society',
+        'RCP' => 'Royal College of Physicians',
+        'SIGN' => 'Scottish Intercollegiate Guidelines Network',
+    ];
+
+    /** The web search for a citation: its text, plus the full name of any body it cites by initials. */
+    public static function searchQuery(string $title): string
+    {
+        $names = [];
+        foreach (self::GUIDELINE_BODIES as $initials => $name) {
+            if (preg_match('/(?<![A-Za-z])'.$initials.'(?![A-Za-z])/', $title) === 1 && stripos($title, $name) === false) {
+                $names[] = $name;
+            }
+        }
+
+        if ($names === []) {
+            return $title;
+        }
+
+        return $title.' '.implode(' ', $names).(stripos($title, 'guideline') === false ? ' guideline' : '');
+    }
+
+    /** A search of this site's Image Atlas, kept as a path so it works on any domain. */
+    private static function atlasUrl(mixed $url): ?string
+    {
+        if (! is_string($url) || ! str_starts_with(trim($url), '/image-atlas')) {
+            return null;
+        }
+        $url = trim($url);
+
+        return strlen($url) <= 2048 && preg_match('#^/image-atlas(\?[^\s<>"]*)?$#', $url) === 1 ? $url : null;
     }
 
     private static function safeUrl(mixed $url): ?string

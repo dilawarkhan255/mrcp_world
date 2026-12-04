@@ -14,6 +14,7 @@ use Illuminate\Validation\ValidationException;
  * @property array<string, string|null> $options
  * @property list<array{source: string, title: string, url?: string|null, year?: string|null}>|null $references
  * @property list<array{label: string, url: string}>|null $image_links
+ * @property list<array{label: string, url: string}>|null $youtube_links
  */
 class Question extends Model
 {
@@ -22,7 +23,7 @@ class Question extends Model
     /** @var list<string> */
     protected $fillable = [
         'exam_id', 'category_id', 'past_paper_id', 'code', 'body', 'options', 'correct_option', 'explanation',
-        'key_points', 'mnemonics', 'references', 'youtube_url', 'image_links', 'image_search', 'image_search_sites', 'system', 'repeat_count', 'source_reference',
+        'key_points', 'mnemonics', 'references', 'youtube_url', 'youtube_links', 'image_links', 'image_search', 'image_search_sites', 'system', 'repeat_count', 'source_reference',
         'needs_review', 'review_note', 'is_published', 'is_demo', 'is_sample', 'difficulty',
     ];
 
@@ -35,13 +36,13 @@ class Question extends Model
      *
      * @var list<string>
      */
-    protected $hidden = ['correct_option', 'explanation', 'key_points', 'mnemonics', 'references', 'youtube_url', 'image_links', 'image_search', 'image_search_sites', 'review_note'];
+    protected $hidden = ['correct_option', 'explanation', 'key_points', 'mnemonics', 'references', 'youtube_url', 'youtube_links', 'image_links', 'image_search', 'image_search_sites', 'review_note'];
 
     /** @return array<string, string> */
     protected function casts(): array
     {
         return [
-            'options' => 'array', 'references' => 'array', 'image_links' => 'array', 'image_search_sites' => 'array',
+            'options' => 'array', 'references' => 'array', 'image_links' => 'array', 'youtube_links' => 'array', 'image_search_sites' => 'array',
             'is_published' => 'boolean', 'is_demo' => 'boolean', 'is_sample' => 'boolean', 'needs_review' => 'boolean',
             'difficulty' => 'integer', 'repeat_count' => 'integer',
         ];
@@ -66,6 +67,7 @@ class Question extends Model
             }
             $question->references = QuestionContent::cleanReferences($question->references);
             $question->image_links = QuestionContent::cleanLinks($question->image_links);
+            $question->youtube_links = QuestionContent::cleanYoutubeLinks($question->youtube_links);
             $question->image_search = QuestionContent::cleanSearchTerm($question->image_search);
             $question->image_search_sites = QuestionContent::cleanSearchSites($question->image_search_sites);
         });

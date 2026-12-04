@@ -131,7 +131,7 @@ class ImportQuestionsFromPdf implements ShouldQueue
     }
 
     /**
-     * @param  array{number: int, key?: string, stem: string, options: array<string, string>, correct_option: string|null, explanation: string, subject: string, title: string, key_points: string, mnemonics: string, references?: list<array{source: string, title: string}>, image_links?: list<array{label: string, url: string}>, source?: string}  $mcq
+     * @param  array{number: int, key?: string, stem: string, options: array<string, string>, correct_option: string|null, explanation: string, subject: string, title: string, key_points: string, mnemonics: string, references?: list<array{source: string, title: string}>, image_links?: list<array{label: string, url: string}>, youtube_links?: list<array{label: string, url: string}>, source?: string}  $mcq
      */
     private function save(QuestionImport $import, array $mcq, string $prefix, ?int $categoryId): void
     {
@@ -168,6 +168,7 @@ class ImportQuestionsFromPdf implements ShouldQueue
             'image_search' => $mcq['title'] !== '' ? Str::limit($mcq['title'], 200, '') : null,
             'references' => isset($mcq['references']) ? QuestionContent::cleanReferences($mcq['references']) : $question->references,
             'image_links' => isset($mcq['image_links']) ? QuestionContent::cleanLinks($mcq['image_links']) : $question->image_links,
+            'youtube_links' => isset($mcq['youtube_links']) ? QuestionContent::cleanYoutubeLinks($mcq['youtube_links']) : $question->youtube_links,
             'source_reference' => isset($mcq['source']) && $mcq['source'] !== ''
                 ? Str::limit($mcq['source'], 200, '').' (HTML upload #'.$import->id.')'
                 : 'PDF upload #'.$import->id.', question '.$number,

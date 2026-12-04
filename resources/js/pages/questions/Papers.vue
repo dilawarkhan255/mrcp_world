@@ -25,16 +25,19 @@ const form = useForm<{ count: number; category_id: number | null; past_paper_id:
     past_paper_id: null,
     source: null,
 });
-function start(id: number) {
+// A paper or a subject starts with all its MCQs.
+function start(id: number, count: number) {
     form.past_paper_id = id;
     form.category_id = null;
     form.source = null;
+    form.count = count;
     form.post('/questions/sessions');
 }
-function startSubject(categoryId: number) {
+function startSubject(categoryId: number, count: number) {
     form.category_id = categoryId;
     form.past_paper_id = null;
     form.source = 'past';
+    form.count = count;
     form.post('/questions/sessions');
 }
 </script>
@@ -47,16 +50,7 @@ function startSubject(categoryId: number) {
                 <h1 class="mt-2 text-3xl font-semibold">Past papers</h1>
                 <p class="mt-3 text-sm text-muted-foreground">Practise published questions organised by paper.</p>
             </div>
-            <label class="flex items-center gap-3 text-sm"
-                >Questions per session<input
-                    placeholder="e.g. 50"
-                    required
-                    v-model.number="form.count"
-                    type="number"
-                    min="1"
-                    max="100"
-                    class="w-24 rounded-md border bg-card px-3 py-2" /></label
-            ><InputError :message="form.errors.count || form.errors.category_id || form.errors.past_paper_id || form.errors.source" />
+            <InputError :message="form.errors.count || form.errors.category_id || form.errors.past_paper_id || form.errors.source" />
 
             <section class="space-y-4">
                 <div>
@@ -71,7 +65,10 @@ function startSubject(categoryId: number) {
                         <h3 class="font-semibold">{{ subject.name }}</h3>
                         <p class="my-3 text-sm text-muted-foreground">{{ subject.questions_count }} past paper questions</p>
                         <div class="flex flex-wrap gap-2">
-                            <Button variant="outline" :disabled="form.processing || !subject.questions_count" @click="startSubject(subject.id)"
+                            <Button
+                                variant="outline"
+                                :disabled="form.processing || !subject.questions_count"
+                                @click="startSubject(subject.id, subject.questions_count)"
                                 >Practise subject</Button
                             >
                             <Button variant="ghost" as-child
@@ -111,7 +108,10 @@ function startSubject(categoryId: number) {
                             <p class="mb-4 mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
                                 <ListChecks class="size-4" aria-hidden="true" />{{ paper.questions_count }} published questions
                             </p>
-                            <Button class="mt-auto w-fit" :disabled="form.processing || !paper.questions_count" @click="start(paper.id)"
+                            <Button
+                                class="mt-auto w-fit"
+                                :disabled="form.processing || !paper.questions_count"
+                                @click="start(paper.id, paper.questions_count)"
                                 ><Play class="size-4" aria-hidden="true" />Start paper practice</Button
                             >
                         </div>

@@ -81,7 +81,8 @@ it('makes every revealed reference clickable without inventing addresses', funct
         'https://www.nice.org.uk/guidance/cg184',
         'https://cks.nice.org.uk/topics/hyponatraemia/',
         'https://www.google.com/search?q=ASH%202019%20Guidelines%20for%20ITP',
-        'https://www.google.com/search?q=ESC%202023%20guidelines',
+        // Initials alone find the wrong body (BASH, a Baloch association): the full name goes in the search.
+        'https://www.google.com/search?q=ESC%202023%20guidelines%20European%20Society%20of%20Cardiology',
     ])->and(array_column($revealed, 'link'))->toBe(['nice', 'nice', 'source', 'search', 'search']);
 
     // The stored references stay as they were (no address is saved).

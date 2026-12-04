@@ -2,20 +2,18 @@
 
 namespace App\Services;
 
-use DOMDocument;
-use DOMElement;
-use DOMNode;
-use DOMText;
+use App\Support\HtmlToMarkdown;
 use Illuminate\Support\Str;
 
 /**
  * Reads the MCQs of an interactive HTML quiz page: the questions are data inside
- * the page's script, pushed with Q.push(…) (one or more objects, or ...[ … ]) or
- * declared as const Q / QS / QUESTIONS = [ … ]. No script is run: the data is read
- * as JavaScript literals (App\Services\JsLiteral: bare keys, '…' and `…` strings,
+ * the page's script, pushed with Q.push(…) (one or more objects, or ...[ … ]),
+ * declared as const Q / QS / QUESTIONS = [ … ], or kept in a
+ * <script type="application/json"> block. No script is run: the data is read as
+ * JavaScript literals (App\Services\JsLiteral: bare keys, '…' and `…` strings,
  * ${helper(…)} tables in explanations). Layouts seen so far:
  *
- * - long keys: id, src, orig, spec, stem (list), lab, lead, opts, ans
+ * - long keys: id, src, orig, spec, stem (list or HTML), lab, lead, opts, ans
  *   (0-based), exp, mn, why ({index: text}), refs, yt (search terms);
  * - short keys: src ("Set A · Q25"), t (a topic in the page's const T =
  *   { key: { name, body } }), stem (HTML, the question in <p class="lead">),
@@ -24,33 +22,62 @@ use Illuminate\Support\Str;
  * - one-letter keys: t (topic), q (question; s is then a section such as
  *   "Pancreas") or s (question), o, a, e (explanation, often a template with
  *   ${tbl(…)} and ${callout(…)}), w, m (mnemonic), r (reference codes such as
- *   "NG104", or one "…; …" string), k (search keywords), yt, src.
+ *   "NG104" explained by the page's const REF = { code: [title, url] }, or one
+ *   "…; …" string), k (topic keywords), yt ({label, url} or [label, url]) or
+ *   y (search terms), tb (a summary table in const T or a diagram in const D),
+ *   tbh (the table itself), src;
+ * - topic maps: const TOPICS = { code: { title, card, mn, ref, yt } } gives a
+ *   question (t: code) its table, mnemonic, references and videos;
+ * - JSON blocks: topic, stem, lead, opts, ans, sec ([{h, html}]: explanation,
+ *   memory hook, why the others are wrong…), refs and yt ([{t, u}]), at (the
+ *   atlas search) and img ([{t, q, s}]: Image Atlas searches).
  *
  * The subject is the item's specialty or the page title's last part ("MRCP 2
  * Pastpapers · Rheumatology" gives Rheumatology). The HTML parts are turned
- * into the Markdown that MCQ fields use.
+ * into the Markdown that MCQ fields use; SVG diagrams are saved as images.
  */
 class HtmlQuizParser
 {
     private const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
+    /** Where the question data starts: Q.push( / QS.push( calls, or const Q / QS / QUESTIONS = [. */
+    private const SOURCES = '/\b(?:Q|QS|QUESTIONS)\.push\s*(?=\()|\b(?:const|let|var)\s+(?:Q|QS|QUESTIONS|questions)\s*=\s*(?=\[)/';
+
+    /** A <script type="application/json"> block holding the questions. */
+    private const JSON_BLOCK = '/<script\b[^>]*type\s*=\s*["\']application\/json["\'][^>]*>(.*?)<\/script>/is';
+
+    /** Links in an explanation that point at pictures, shown as the MCQ's image links. */
+    private const IMAGE_SITES = '/(radiopaedia|dermnet|litfl\.com\/.*ecg|ecgwaves|tbm=isch|udm=2|images\.google|wikimedia|webeye|eyewiki)/i';
+
+    /**
+     * The page's lookup maps: topics (name, table, mnemonic, references, videos),
+     * tables and diagrams by key, and references by code.
+     *
+     * @var array{topics: array<string, array<string, mixed>>, tables: array<string, string>, refs: array<string, array{title: string, url: string|null}>}
+     */
+    private array $context = ['topics' => [], 'tables' => [], 'refs' => []];
+
+    private readonly HtmlToMarkdown $html;
+
+    public function __construct(?HtmlToMarkdown $html = null)
+    {
+        $this->html = $html ?? new HtmlToMarkdown;
+    }
+
     /** Whether the file looks like such a quiz page. */
     public function looksLikeQuiz(string $html): bool
     {
         return preg_match('/<html|<!doctype|<script/i', substr($html, 0, 5000)) === 1
-            && preg_match(self::SOURCES, $html) === 1;
+            && (preg_match(self::SOURCES, $html) === 1 || $this->jsonSources($html) !== []);
     }
 
-    /** Where the question data starts: Q.push( / QS.push( calls, or const Q / QS / QUESTIONS = [. */
-    private const SOURCES = '/\b(?:Q|QS|QUESTIONS)\.push\s*(?=\()|\b(?:const|let|var)\s+(?:Q|QS|QUESTIONS|questions)\s*=\s*(?=\[)/';
-
     /**
-     * @return list<array{number: int, key: string, stem: string, options: array<string, string>, correct_option: string|null, explanation: string, subject: string, title: string, key_points: string, mnemonics: string, references: list<array{source: string, title: string}>, image_links: list<array{label: string, url: string}>, source: string}>
+     * @return list<array{number: int, key: string, stem: string, options: array<string, string>, correct_option: string|null, explanation: string, subject: string, title: string, key_points: string, mnemonics: string, references: list<array{source: string, title: string, url?: string}>, image_links: list<array{label: string, url: string}>, youtube_links: list<array{label: string, url: string}>, source: string}>
      */
     public function parse(string $html): array
     {
         $items = [];
-        foreach ($this->sources($html) as $values) {
+        foreach ([...$this->sources($html), ...$this->jsonSources($html)] as $values) {
             foreach ($values as $item) {
                 // A question has options; anything else pushed (settings, helpers) is skipped.
                 if (is_array($item) && ! array_is_list($item) && is_array($this->pick($item, 'opts', 'o', 'options'))) {
@@ -60,11 +87,11 @@ class HtmlQuizParser
         }
 
         $subject = $this->pageSubject($html);
-        $topics = $this->topics($html);
+        $this->context = $this->context($html);
         $questions = [];
         $keys = [];
         foreach ($items as $index => $item) {
-            $question = $this->question($item, $index + 1, $subject, $topics);
+            $question = $this->question($item, $index + 1, $subject);
             // Two items with the same key would overwrite each other: keep the later one apart.
             if (isset($keys[$question['key']])) {
                 $question['key'] = Str::limit($question['key'], 34, '').'-'.($index + 1);
@@ -76,7 +103,10 @@ class HtmlQuizParser
         return $questions;
     }
 
-    /** The subject named by the page title: "MRCP 2 Pastpapers · Rheumatology" or "MRCP Part 1 – Rheumatology (22 MCQs)". */
+    /**
+     * The subject named by the page title: "MRCP 2 Pastpapers · Rheumatology",
+     * "MRCP Part 1 – Rheumatology (22 MCQs)" or "MRCP Part 1 Gastroenterology & Hepatology pastpapers".
+     */
     private function pageSubject(string $html): string
     {
         if (preg_match('/<title[^>]*>(.*?)<\/title>/is', $html, $match) !== 1) {
@@ -85,31 +115,46 @@ class HtmlQuizParser
         $title = $this->text($match[1]);
         $parts = preg_split('/\s+[·–—|-]\s+/u', $title) ?: [];
         if (count($parts) < 2) {
-            return '';
+            // No separator: drop the exam in front and "past papers" behind.
+            $bare = preg_replace(['/^\s*MRCP\s*(\(UK\)\s*)?(Part\s*)?[12]\b\s*/i', '/\s*\bpast\s*papers?\b\s*$/i'], '', $title) ?? '';
+
+            return $bare !== $title ? trim($bare) : '';
         }
 
         return trim(preg_replace('/\s*\(\d+\s*(MCQs?|questions?)\)\s*$/i', '', (string) end($parts)) ?? '');
     }
 
     /**
-     * Topic names from the page's const T = { key: { name, … } }.
+     * The page's maps: const T / D (tables and diagrams by key, or topics with a
+     * name), const TOPICS (topics with a table, mnemonic, references and videos)
+     * and const REF / REFS (references by code).
      *
-     * @return array<string, string>
+     * @return array{topics: array<string, array<string, mixed>>, tables: array<string, string>, refs: array<string, array{title: string, url: string|null}>}
      */
-    private function topics(string $html): array
+    private function context(string $html): array
     {
-        if (preg_match('/(?:const|let|var)\s+T\s*=\s*(?=\{)/', $html, $match, PREG_OFFSET_CAPTURE) !== 1) {
-            return [];
-        }
-        $decoded = JsLiteral::valueAt($html, $match[0][1] + strlen($match[0][0]));
-        $names = [];
-        foreach (is_array($decoded) ? $decoded : [] as $key => $topic) {
-            if (is_array($topic) && is_string($topic['name'] ?? null)) {
-                $names[(string) $key] = $this->text($topic['name']);
+        $context = ['topics' => [], 'tables' => [], 'refs' => []];
+        foreach (['T', 'D', 'TOPICS', 'REF', 'REFS'] as $name) {
+            if (preg_match('/(?:const|let|var)\s+'.$name.'\s*=\s*(?=\{)/', $html, $match, PREG_OFFSET_CAPTURE) !== 1) {
+                continue;
+            }
+            $map = JsLiteral::valueAt($html, $match[0][1] + strlen($match[0][0]));
+            foreach (is_array($map) ? $map : [] as $key => $value) {
+                $key = (string) $key;
+                if (in_array($name, ['REF', 'REFS'], true)) {
+                    $link = $this->links([$value])[0] ?? null;
+                    if ($link !== null) {
+                        $context['refs'][$key] = ['title' => $link['label'], 'url' => $link['url']];
+                    }
+                } elseif (is_string($value)) {
+                    $context['tables'][$key] ??= $value;
+                } elseif (is_array($value) && ! array_is_list($value)) {
+                    $context['topics'][$key] = $value;
+                }
             }
         }
 
-        return $names;
+        return $context;
     }
 
     /**
@@ -120,7 +165,7 @@ class HtmlQuizParser
     private function pick(array $item, string ...$keys): mixed
     {
         foreach ($keys as $key) {
-            if (array_key_exists($key, $item)) {
+            if (array_key_exists($key, $item) && $item[$key] !== null && $item[$key] !== '' && $item[$key] !== []) {
                 return $item[$key];
             }
         }
@@ -129,7 +174,7 @@ class HtmlQuizParser
     }
 
     /**
-     * Label and URL pairs from [label, url], {label|title|name, url} or a plain label.
+     * Label and URL pairs from [label, url], {label|title|name|t, url|href|u} or a plain label.
      *
      * @return list<array{label: string, url: string|null}>
      */
@@ -140,9 +185,9 @@ class HtmlQuizParser
             if (is_string($entry)) {
                 $links[] = ['label' => $this->text($entry), 'url' => null];
             } elseif (is_array($entry)) {
-                $label = $entry['label'] ?? $entry['title'] ?? $entry['name'] ?? $entry[0] ?? '';
-                $url = $entry['url'] ?? $entry['href'] ?? $entry[1] ?? null;
-                $links[] = ['label' => $this->text(is_scalar($label) ? (string) $label : ''), 'url' => is_string($url) ? $url : null];
+                $label = $entry['label'] ?? $entry['title'] ?? $entry['name'] ?? $entry['t'] ?? $entry[0] ?? '';
+                $url = $entry['url'] ?? $entry['href'] ?? $entry['u'] ?? $entry[1] ?? null;
+                $links[] = ['label' => $this->text(is_scalar($label) ? (string) $label : ''), 'url' => is_string($url) && $url !== '' ? $url : null];
             }
         }
 
@@ -171,11 +216,29 @@ class HtmlQuizParser
     }
 
     /**
-     * @param  array<mixed>  $item
-     * @param  array<string, string>  $topics
-     * @return array{number: int, key: string, stem: string, options: array<string, string>, correct_option: string|null, explanation: string, subject: string, title: string, key_points: string, mnemonics: string, references: list<array{source: string, title: string}>, image_links: list<array{label: string, url: string}>, source: string}
+     * Lists of questions kept in <script type="application/json"> blocks.
+     *
+     * @return list<list<mixed>>
      */
-    private function question(array $item, int $number, string $pageSubject, array $topics): array
+    private function jsonSources(string $html): array
+    {
+        preg_match_all(self::JSON_BLOCK, $html, $matches);
+        $sources = [];
+        foreach ($matches[1] as $json) {
+            $values = json_decode(trim($json), true);
+            if (is_array($values) && array_is_list($values) && is_array($values[0] ?? null) && is_array($this->pick($values[0], 'opts', 'o', 'options'))) {
+                $sources[] = $values;
+            }
+        }
+
+        return $sources;
+    }
+
+    /**
+     * @param  array<mixed>  $item
+     * @return array{number: int, key: string, stem: string, options: array<string, string>, correct_option: string|null, explanation: string, subject: string, title: string, key_points: string, mnemonics: string, references: list<array{source: string, title: string, url?: string}>, image_links: list<array{label: string, url: string}>, youtube_links: list<array{label: string, url: string}>, source: string}
+     */
+    private function question(array $item, int $number, string $pageSubject): array
     {
         $options = [];
         $rawOptions = $this->pick($item, 'opts', 'o', 'options');
@@ -186,6 +249,11 @@ class HtmlQuizParser
         }
         $answer = filter_var($this->pick($item, 'ans', 'a', 'answer'), FILTER_VALIDATE_INT);
         $correct = $answer !== false && isset(self::LETTERS[$answer], $options[self::LETTERS[$answer]]) ? self::LETTERS[$answer] : null;
+
+        // t names a topic of the page's T / TOPICS map, or is the topic itself ("Headache").
+        $rawTopic = $this->str($item['t'] ?? '');
+        $topicData = $this->context['topics'][$rawTopic] ?? [];
+        $topicName = $this->str($topicData['name'] ?? $topicData['title'] ?? '');
 
         // The question: the case, the investigations table, then the question itself.
         // One-letter layouts keep it in q (s is then a section) or, without q, in s.
@@ -218,8 +286,29 @@ class HtmlQuizParser
             $stem[] = '**'.$this->inline($this->str($item['lead'])).'**';
         }
 
-        // The explanation, then why each other option is wrong (a map or a list per option).
-        $explanation = $this->markdown($this->str($this->pick($item, 'exp', 'ex', 'e', 'explanation')));
+        // The explanation: one field, or the page's sections (explanation, memory hook, why the others are wrong…).
+        $rawExplanation = $this->str($this->pick($item, 'exp', 'ex', 'e', 'explanation'));
+        $explanationHtml = $rawExplanation;
+        $explanation = $this->markdown($rawExplanation);
+        $mnemonic = $this->str($this->pick($item, 'mn', 'm') ?? $topicData['mn'] ?? '');
+        $extra = [];
+        foreach (is_array($item['sec'] ?? null) ? $item['sec'] : [] as $part) {
+            $heading = $this->text($this->str(is_array($part) ? ($part['h'] ?? '') : ''));
+            $body = $this->str(is_array($part) ? ($part['html'] ?? $part['b'] ?? '') : '');
+            if (trim($body) === '') {
+                continue;
+            }
+            $explanationHtml .= $body;
+            if (preg_match('/^explanation$/i', $heading) === 1 && $explanation === '') {
+                $explanation = $this->markdown($body);
+            } elseif (preg_match('/memory|mnemonic/i', $heading) === 1 && $mnemonic === '') {
+                $mnemonic = $body;
+            } else {
+                $extra[] = ($heading !== '' ? '**'.$heading."**\n\n" : '').$this->markdown($body);
+            }
+        }
+
+        // Why each other option is wrong (a map or a list per option).
         $why = [];
         $rawWhy = $this->pick($item, 'why', 'w');
         // A list one shorter than the options leaves out the correct answer: its
@@ -240,36 +329,29 @@ class HtmlQuizParser
             $explanation = trim($explanation."\n\n**Why the other options are wrong**\n\n".implode("\n", $why));
         }
 
-        $references = [];
-        $rawRefs = $this->pick($item, 'refs', 'guide', 'references', 'r');
-        // One "A; B; C" string, or a list (which may hold bare codes such as "NG104").
-        if (is_string($rawRefs)) {
-            $rawRefs = preg_split('/\s*;\s*/', $rawRefs) ?: [];
+        // The summary table or diagram: tbh itself, tb naming one in const T / D, or the topic's card.
+        $tableKey = is_string($item['tb'] ?? null) ? $item['tb'] : '';
+        $table = $this->str($item['tbh'] ?? '') ?: ($this->context['tables'][$tableKey] ?? '') ?: $this->str($item['card'] ?? $topicData['card'] ?? '');
+        if (trim($table) !== '') {
+            $explanationHtml .= $table;
+            $heading = stripos($table, '<table') === false && stripos($table, '<svg') !== false ? 'Diagram' : 'Summary table';
+            $extra[] = '**'.$heading."**\n\n".$this->markdown($table);
         }
-        foreach ($this->links($rawRefs) as $reference) {
-            $title = $reference['label'];
-            if (preg_match('/^(NG|CG|QS|TA|PH|NM|DG|IPG)\d+$/i', $title) === 1) {
-                $title = 'NICE '.strtoupper($title);
-            }
-            $source = preg_match('/\bNICE\b/', $title) ? 'NICE' : (preg_match('/\bWHO\b/', $title) ? 'WHO' : 'Other');
-            $references[] = ['source' => $source, 'title' => $title];
+        if ($extra !== []) {
+            $explanation = trim($explanation."\n\n".implode("\n\n", $extra));
         }
-        $images = [];
-        foreach ($this->links($item['img'] ?? null) as $link) {
-            if ($link['url'] !== null && preg_match('#^https?://#i', $link['url']) === 1) {
-                $images[] = ['label' => $link['label'], 'url' => $link['url']];
-            }
-        }
-        // t names a topic of the page's T map, or is the topic itself ("Headache").
-        $rawTopic = $this->str($item['t'] ?? '');
-        $topic = $topics[$rawTopic] ?? ($rawTopic !== '' && ! preg_match('/^[a-z0-9_-]{1,12}$/', $rawTopic) ? $this->text($rawTopic) : '');
+
+        $references = $this->references($item, $topicData);
+        $images = $this->images($item, $explanationHtml);
+
+        $topic = $topicName !== '' ? $this->text($topicName)
+            : ($rawTopic !== '' && ! preg_match('/^[a-z0-9_-]{1,12}$/', $rawTopic) ? $this->text($rawTopic) : $this->text($this->str($item['topic'] ?? '')));
         if ($section !== '' && $topic !== '') {
             $topic = $section.': '.$topic;
         }
-        $search = array_column($this->links($item['yt'] ?? null), 'label');
-        if ($search === [] && is_string($item['k'] ?? null) && trim($item['k']) !== '') {
-            $search = [$this->text($item['k'])];
-        }
+        $keywords = $this->text($this->str($this->pick($item, 'at', 'k') ?? ''));
+        $ownVideos = $this->pick($item, 'yt', 'y') !== null || ! empty($topicData['yt']);
+        $videos = $this->videos($item, $topicData, $keywords !== '' ? $keywords : ($topicName !== '' ? $this->text($topicName) : $topic));
         $source = $this->text($this->str($item['src'] ?? ''));
         $original = trim($this->str($item['orig'] ?? ''));
         $subject = $this->text($this->str($item['spec'] ?? '')) ?: $pageSubject;
@@ -294,13 +376,138 @@ class HtmlQuizParser
             'correct_option' => $correct,
             'explanation' => $explanation,
             'subject' => $subject,
-            'title' => $search[0] ?? $topic,
+            // The search term (atlas matches): the page's keywords, else the first video it names, else the topic.
+            'title' => $keywords !== '' ? $keywords : (! empty($topicData['yt']) && $topicName !== '' ? $this->text($topicName) : ($ownVideos ? ($videos[0]['label'] ?? $topic) : $topic)),
             'key_points' => '',
-            'mnemonics' => $this->markdown($this->str($this->pick($item, 'mn', 'm'))),
+            'mnemonics' => $this->markdown($mnemonic),
             'references' => $references,
             'image_links' => $images,
+            'youtube_links' => array_values(array_filter($videos, fn (array $video): bool => $video['url'] !== null)),
             'source' => trim(($source !== '' ? $source.($original !== '' ? ' Q'.$original : '').($topic !== '' ? ' ('.$topic.')' : '') : $topic)),
         ];
+    }
+
+    /**
+     * The references: one "A; B. BSH …" string, a list of titles or codes (a code
+     * such as "NG104" or one explained by the page's REF map), or {t, u} pairs.
+     *
+     * @param  array<mixed>  $item
+     * @param  array<string, mixed>  $topic
+     * @return list<array{source: string, title: string, url?: string}>
+     */
+    private function references(array $item, array $topic): array
+    {
+        $raw = $this->pick($item, 'refs', 'guide', 'references', 'r', 'ref') ?? ($topic['ref'] ?? null);
+        if (is_string($raw)) {
+            $raw = $this->splitReferences($this->text($raw));
+        }
+        $references = [];
+        foreach ($this->links($raw) as $reference) {
+            $title = $reference['label'];
+            $url = $reference['url'];
+            if (isset($this->context['refs'][$title])) {
+                ['title' => $title, 'url' => $url] = $this->context['refs'][$title];
+            } elseif (preg_match('/^(NG|CG|QS|TA|PH|NM|DG|IPG)\d+$/i', $title) === 1) {
+                $title = 'NICE '.strtoupper($title);
+            }
+            $source = preg_match('/\bNICE\b/', $title) ? 'NICE' : (preg_match('/\bWHO\b/', $title) ? 'WHO' : 'Other');
+            $references[] = ['source' => $source, 'title' => $title] + ($url !== null && preg_match('#^https?://#i', $url) === 1 ? ['url' => $url] : []);
+        }
+
+        return $references;
+    }
+
+    /**
+     * Splits a reference line the way the quiz pages do: at "; " (not inside
+     * brackets, not before a number) and at ". " followed by a body's initials
+     * ("… 2017. BSG guideline …").
+     *
+     * @return list<string>
+     */
+    private function splitReferences(string $text): array
+    {
+        $parts = [];
+        $buffer = '';
+        $depth = 0;
+        $length = mb_strlen($text);
+        for ($i = 0; $i < $length; $i++) {
+            $char = mb_substr($text, $i, 1);
+            $rest = mb_substr($text, $i, 40);
+            if ($char === '(' || $char === '[') {
+                $depth++;
+            } elseif (($char === ')' || $char === ']') && $depth > 0) {
+                $depth--;
+            }
+            $split = $depth === 0 && (
+                ($char === ';' && preg_match('/^;\s*\d/u', $rest) !== 1)
+                || ($char === '.' && preg_match('/^\.\s+[A-Z]{2,}[\s:\/-]/u', $rest) === 1 && preg_match('/(\bal|\bed|\bch|\bvol|\bNo|\b[A-Z])$/u', $buffer) !== 1)
+            );
+            if ($split) {
+                $parts[] = $buffer;
+                $buffer = '';
+
+                continue;
+            }
+            $buffer .= $char;
+        }
+        $parts[] = $buffer;
+
+        return array_values(array_filter(array_map('trim', $parts), fn (string $part): bool => preg_match('/\pL{2}/u', $part) === 1));
+    }
+
+    /**
+     * The videos: {label, url} / [label, url] / {t, u} links, search terms (y, or the
+     * topic's yt), or else the searches the quiz pages build from the topic.
+     *
+     * @param  array<mixed>  $item
+     * @param  array<string, mixed>  $topic
+     * @return list<array{label: string, url: string|null}>
+     */
+    private function videos(array $item, array $topic, string $keywords): array
+    {
+        $links = $this->links($this->pick($item, 'yt', 'y') ?? ($topic['yt'] ?? null));
+        if ($links === [] && $keywords !== '') {
+            $links = array_map(fn (string $suffix): array => ['label' => $keywords.$suffix, 'url' => null], [' MRCP Part 1', ' Ninja Nerd', ' Osmosis', ' Zero to Finals']);
+        }
+
+        return array_map(fn (array $link): array => [
+            'label' => $link['label'],
+            'url' => $link['url'] ?? 'https://www.youtube.com/results?search_query='.rawurlencode($link['label']),
+        ], $links);
+    }
+
+    /**
+     * The image links: img pairs with a web address, Image Atlas searches ({t, q, s}),
+     * and links in the explanation that point at picture sites.
+     *
+     * @param  array<mixed>  $item
+     * @return list<array{label: string, url: string}>
+     */
+    private function images(array $item, string $explanationHtml): array
+    {
+        $images = [];
+        foreach (is_array($item['img'] ?? null) ? $item['img'] : [] as $entry) {
+            if (is_array($entry) && is_string($entry['q'] ?? null) && ! isset($entry['url']) && ! isset($entry[1])) {
+                $label = $this->text($this->str($entry['t'] ?? $entry['q']));
+                $kind = $this->text($this->str($entry['s'] ?? ''));
+                $images[] = ['label' => $label.($kind !== '' && stripos($label, $kind) === false ? ' ('.$kind.')' : ''), 'url' => '/image-atlas?q='.rawurlencode($this->text($entry['q']))];
+            }
+        }
+        foreach ($this->links($item['img'] ?? null) as $link) {
+            if ($link['url'] !== null && preg_match('#^https?://#i', $link['url']) === 1) {
+                $images[] = ['label' => $link['label'], 'url' => $link['url']];
+            }
+        }
+        if (preg_match_all('/<a\b[^>]*href\s*=\s*["\']([^"\']+)["\'][^>]*>(.*?)<\/a>/is', $explanationHtml, $anchors, PREG_SET_ORDER) > 0) {
+            foreach ($anchors as [, $href, $label]) {
+                $href = html_entity_decode($href, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                if (preg_match('#^https?://#i', $href) === 1 && preg_match(self::IMAGE_SITES, $href) === 1) {
+                    $images[] = ['label' => $this->text($label) ?: (string) parse_url($href, PHP_URL_HOST), 'url' => $href];
+                }
+            }
+        }
+
+        return array_values(array_column($images, null, 'url'));
     }
 
     /** A JSON value as text; lists and objects give an empty string. */
@@ -312,153 +519,21 @@ class HtmlQuizParser
     /** Plain text of an HTML fragment. */
     private function text(string $html): string
     {
-        return trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? '');
+        return $this->html->text($html);
     }
 
-    /** One line of Markdown (bold, italic, sub/superscript kept as text). */
     private function inline(string $html): string
     {
-        return trim(preg_replace('/\s+/u', ' ', $this->markdown($html)) ?? '');
+        return $this->html->inline($html);
     }
 
     private function cell(string $html): string
     {
-        return str_replace('|', '\|', $this->inline($html));
+        return $this->html->cell($html);
     }
 
-    /** An HTML fragment as Markdown: paragraphs, bold, italic, lists and tables. */
     private function markdown(string $html): string
     {
-        if (trim($html) === '') {
-            return '';
-        }
-        $document = new DOMDocument;
-        $previous = libxml_use_internal_errors(true);
-        $document->loadHTML('<?xml encoding="UTF-8"><div id="root">'.$html.'</div>', LIBXML_NOERROR | LIBXML_NOWARNING);
-        libxml_clear_errors();
-        libxml_use_internal_errors($previous);
-        $root = $document->getElementById('root');
-        if ($root === null) {
-            return $this->text($html);
-        }
-        $markdown = $this->blocks($root);
-
-        // Lines holding only spaces (template indentation) count as blank; at most one blank line in a row.
-        $markdown = preg_replace("/[ \t]+\n/", "\n", $markdown) ?? $markdown;
-
-        return trim(preg_replace("/\n{3,}/", "\n\n", $markdown) ?? '');
-    }
-
-    private function blocks(DOMNode $node): string
-    {
-        $out = '';
-        foreach ($node->childNodes as $child) {
-            if (! $child instanceof DOMElement) {
-                $out .= $this->inlineNode($child);
-
-                continue;
-            }
-            $tag = strtolower($child->tagName);
-            $out .= match ($tag) {
-                // The question itself (<p class="lead">) is shown in bold.
-                'p' => "\n\n".(preg_match('/\blead\b/', $child->getAttribute('class')) === 1 && trim($this->inlineChildren($child)) !== ''
-                    ? $this->wrap(trim($this->inlineChildren($child)), '**')
-                    : trim($this->inlineChildren($child)))."\n\n",
-                'div', 'section', 'article' => "\n\n".$this->blocks($child)."\n\n",
-                'h1', 'h2', 'h3', 'h4', 'h5', 'h6' => "\n\n**".trim($this->inlineChildren($child))."**\n\n",
-                'ul', 'ol' => "\n\n".$this->listItems($child, $tag === 'ol')."\n\n",
-                'table' => "\n\n".$this->table($child)."\n\n",
-                default => $this->inlineNode($child),
-            };
-        }
-
-        return $out;
-    }
-
-    private function inlineChildren(DOMNode $node): string
-    {
-        $out = '';
-        foreach ($node->childNodes as $child) {
-            $out .= $this->inlineNode($child);
-        }
-
-        return $out;
-    }
-
-    private function inlineNode(DOMNode $node): string
-    {
-        if ($node instanceof DOMText) {
-            return $this->escape(preg_replace('/\s+/u', ' ', $node->wholeText) ?? '');
-        }
-        if (! $node instanceof DOMElement) {
-            return '';
-        }
-        $inner = $this->inlineChildren($node);
-
-        return match (strtolower($node->tagName)) {
-            'b', 'strong' => trim($inner) === '' ? $inner : $this->wrap($inner, '**'),
-            'i', 'em' => trim($inner) === '' ? $inner : $this->wrap($inner, '*'),
-            'br' => "\n",
-            'sub', 'sup', 'a' => $inner,
-            'p', 'div', 'ul', 'ol', 'table' => ' '.trim(preg_replace('/\s+/u', ' ', $this->blocks($node)) ?? '').' ',
-            default => $inner,
-        };
-    }
-
-    /** Wraps text in ** or *, keeping the spaces around it outside the markers. */
-    private function wrap(string $text, string $marker): string
-    {
-        preg_match('/^(\s*)(.*?)(\s*)$/su', $text, $parts);
-
-        return ($parts[1] ?? '').$marker.($parts[2] ?? $text).$marker.($parts[3] ?? '');
-    }
-
-    private function listItems(DOMElement $list, bool $ordered): string
-    {
-        $lines = [];
-        $number = 1;
-        foreach ($list->childNodes as $child) {
-            if ($child instanceof DOMElement && strtolower($child->tagName) === 'li') {
-                $lines[] = ($ordered ? ($number++).'. ' : '- ').trim(preg_replace('/\s+/u', ' ', $this->inlineChildren($child)) ?? '');
-            }
-        }
-
-        return implode("\n", $lines);
-    }
-
-    private function table(DOMElement $table): string
-    {
-        $rows = [];
-        foreach ($table->getElementsByTagName('tr') as $tr) {
-            $cells = [];
-            foreach ($tr->childNodes as $cell) {
-                if ($cell instanceof DOMElement && in_array(strtolower($cell->tagName), ['td', 'th'], true)) {
-                    $cells[] = str_replace('|', '\|', trim(preg_replace('/\s+/u', ' ', $this->inlineChildren($cell)) ?? ''));
-                }
-            }
-            if ($cells !== []) {
-                $rows[] = $cells;
-            }
-        }
-        if ($rows === []) {
-            return '';
-        }
-        $width = max(array_map('count', $rows));
-        $lines = [];
-        foreach ($rows as $index => $cells) {
-            $cells = array_pad($cells, $width, '');
-            $lines[] = '| '.implode(' | ', array_map(fn (string $c): string => $c === '' ? ' ' : $c, $cells)).' |';
-            if ($index === 0) {
-                $lines[] = '|'.str_repeat(' --- |', $width);
-            }
-        }
-
-        return implode("\n", $lines);
-    }
-
-    /** Escapes the characters that would start Markdown formatting by accident. */
-    private function escape(string $text): string
-    {
-        return preg_replace('/([*_`\\\\])/', '\\\\$1', $text) ?? $text;
+        return $this->html->markdown($html);
     }
 }

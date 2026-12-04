@@ -15,7 +15,8 @@ use Illuminate\Validation\ValidationException;
 class PracticeService
 {
     /** Largest practice session; the question grid shows up to this many numbers. */
-    public const MAX_QUESTIONS = 250;
+    /** A whole subject or paper fits in one session. */
+    public const MAX_QUESTIONS = 1000;
 
     /** Longest time recorded for one answer, so a tab left open does not skew averages. */
     public const MAX_ANSWER_SECONDS = 3600;
@@ -92,7 +93,10 @@ class PracticeService
                     'snapshot' => json_encode($this->snapshot($question), JSON_THROW_ON_ERROR),
                 ];
             }
-            DB::table('practice_items')->insert($items);
+            // In chunks: each row carries a snapshot, and one huge INSERT can pass the server's packet limit.
+            foreach (array_chunk($items, 50) as $chunk) {
+                DB::table('practice_items')->insert($chunk);
+            }
 
             return $session;
         }, 3);
@@ -133,7 +137,7 @@ class PracticeService
             'body' => $question->body, 'options' => $question->options, 'correct_option' => $question->correct_option,
             'explanation' => $question->explanation, 'code' => $question->code,
             'key_points' => $question->key_points, 'mnemonics' => $question->mnemonics, 'references' => $question->references,
-            'youtube_url' => $question->youtube_url, 'image_links' => $question->image_links,
+            'youtube_url' => $question->youtube_url, 'youtube_links' => $question->youtube_links, 'image_links' => $question->image_links,
             'image_search' => $question->image_search, 'image_search_sites' => $question->image_search_sites,
             'labels' => [
                 'subject' => $question->category?->name, 'system' => $question->system,

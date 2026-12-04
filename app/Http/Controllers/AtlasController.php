@@ -20,7 +20,7 @@ class AtlasController extends Controller
     public function index(Request $request): Response
     {
         $data = $request->validate([
-            'q' => ['nullable', 'string', 'max:100'],
+            'q' => ['nullable', 'string', 'max:200'],
             'subject' => ['nullable', 'string', 'max:100'],
         ]);
         $term = trim((string) ($data['q'] ?? ''));
@@ -32,9 +32,14 @@ class AtlasController extends Controller
 
         $images = (clone $base)
             ->when($subject !== '', fn (Builder $query) => $query->where('subject', $subject))
+            // Every word of the search must appear (in any order) in the title, diagnosis or description,
+            // so a search from an MCQ ("Acute mesenteric ischaemia axial") finds "Acute mesenteric ischaemia (axial CT)".
             ->when($term !== '', function (Builder $query) use ($term) {
-                $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term).'%';
-                $query->where(fn (Builder $query) => $query->whereRaw("title LIKE ? ESCAPE '!'", [$like])->orWhereRaw("diagnosis LIKE ? ESCAPE '!'", [$like]));
+                foreach (self::words($term) as $word) {
+                    $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $word).'%';
+                    $query->where(fn (Builder $query) => $query->whereRaw("title LIKE ? ESCAPE '!'", [$like])
+                        ->orWhereRaw("diagnosis LIKE ? ESCAPE '!'", [$like])->orWhereRaw("description LIKE ? ESCAPE '!'", [$like]));
+                }
             })
             ->orderBy('subject')->orderBy('title')->orderBy('id')
             ->simplePaginate(self::PAGE_SIZE, ['id', 'title', 'diagnosis', 'subject', 'system', 'description', 'image_path', 'source_name', 'source_url', 'license', 'attribution'])
@@ -62,5 +67,18 @@ class AtlasController extends Controller
                 'next_page_url' => $images->nextPageUrl(),
             ],
         ]);
+    }
+
+    /**
+     * The words of a search, without small joining words; at most ten.
+     *
+     * @return list<string>
+     */
+    public static function words(string $term): array
+    {
+        $words = preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($term), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $words = array_filter($words, fn (string $word): bool => mb_strlen($word) > 1 && ! in_array($word, ['the', 'of', 'and', 'in', 'on', 'with', 'for', 'to', 'an', 'or', 'at', 'by'], true));
+
+        return array_slice(array_values(array_unique($words)), 0, 10);
     }
 }

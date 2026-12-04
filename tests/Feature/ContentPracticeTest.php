@@ -118,7 +118,7 @@ it('shows published content only and rejects cross-exam session filters', functi
     $this->get('/questions/past-papers')->assertInertia(fn (Assert $page) => $page->has('papers.data', 0));
     $otherCategory = Category::factory()->create();
     $this->post('/questions/sessions', ['count' => 10, 'category_id' => $otherCategory->id])->assertSessionHasErrors('category_id');
-    $this->post('/questions/sessions', ['count' => 251])->assertSessionHasErrors('count');
+    $this->post('/questions/sessions', ['count' => PracticeService::MAX_QUESTIONS + 1])->assertSessionHasErrors('count');
 });
 
 it('persists sessions, hides answers until submission, and scores idempotently', function () {
@@ -181,4 +181,16 @@ it('resumes the next unanswered question and restricts paper sessions to publish
     expect($session->fresh()->completed_at)->toBeNull();
     $this->post('/questions/sessions/'.$session->id.'/answer/2', ['option' => 'B'])->assertRedirect();
     expect($session->fresh()->answered_count)->toBe(2)->and($session->fresh()->correct_count)->toBe(1)->and($session->fresh()->completed_at)->not->toBeNull();
+});
+
+it('puts every MCQ of a subject in one session, not only twenty', function () {
+    // Regression: a subject session stopped at 20 (at most 100) MCQs.
+    $owner = User::factory()->create();
+    foreach (range(1, 130) as $n) {
+        contentQuestion($this->exam, $this->category, ['youtube_links' => [['label' => 'Video '.$n, 'url' => 'https://www.youtube.com/results?search_query=v'.$n]]]);
+    }
+    $session = app(PracticeService::class)->start($owner, $this->exam, 130, $this->category->id, null);
+    expect($session->total_questions)->toBe(130)
+        ->and(DB::table('practice_items')->where('practice_session_id', $session->id)->distinct()->count('question_id'))->toBe(130);
+    expect(PracticeService::MAX_QUESTIONS)->toBeGreaterThanOrEqual(1000);
 });

@@ -204,3 +204,82 @@ it('offers the PDF / HTML upload on the MCQs page too', function () {
     expect($import->publish)->toBeTrue()->and($import->past_paper_id)->toBeNull();
     Queue::assertPushed(ImportQuestionsFromPdf::class, fn (ImportQuestionsFromPdf $job): bool => $job->importId === $import->id);
 });
+
+it('reads the tables, diagrams, topics, reference codes and every video of a page', function () {
+    // Regression: summary tables (const T), diagrams (const D), topic cards (const TOPICS) and
+    // reference codes (const REF) were dropped, and only the first of three YouTube links was kept.
+    Storage::fake('public');
+    $questions = (new HtmlQuizParser)->parse((string) file_get_contents(base_path('tests/fixtures/html-quiz-maps.html')));
+    expect($questions)->toHaveCount(4);
+    [$migraine, $ino, $a1at, $pancreas] = $questions;
+
+    expect($migraine['explanation'])->toContain('**Summary table**')->toContain('| Triptan | Acute migraine |')
+        ->and($migraine['title'])->toBe('migraine with aura')
+        // "A; B. BASH …" is three references, as the page shows them.
+        ->and(array_column($migraine['references'], 'title'))->toBe(['ICHD-3 (IHS 2018)', 'NICE CG150 Headaches in over 12s (updated 2021)', 'BASH 2019 guidance on migraine.'])
+        ->and(array_column($migraine['youtube_links'], 'label'))->toBe(['Migraine explained Osmosis', 'Migraine MRCP', 'Not a video site'])
+        // A picture link in the explanation becomes an image link.
+        ->and($migraine['image_links'])->toBe([['label' => 'Radiopaedia: migraine', 'url' => 'https://radiopaedia.org/articles/migraine']]);
+    // Only YouTube addresses are kept.
+    expect(QuestionContent::cleanYoutubeLinks($migraine['youtube_links']))->toHaveCount(2);
+
+    // The diagram is saved as a clean SVG and shown as an image.
+    expect($ino['explanation'])->toContain('**Diagram**')->toMatch('#!\[Diagram\]\(/storage/question-diagrams/[0-9a-f]{40}\.svg\)#');
+    $svg = (string) Storage::disk('public')->get(Storage::disk('public')->files('question-diagrams')[0]);
+    expect($svg)->toContain('viewBox="0 0 200 100"')->toContain('width="200"')->toContain('<text')
+        ->not->toContain('onclick')->not->toContain('<script')->not->toContain('alert');
+    // Without videos of its own, the searches the page builds from the keywords.
+    expect(array_column($ino['youtube_links'], 'label'))->toBe([
+        'internuclear ophthalmoplegia MRCP Part 1', 'internuclear ophthalmoplegia Ninja Nerd', 'internuclear ophthalmoplegia Osmosis', 'internuclear ophthalmoplegia Zero to Finals',
+    ]);
+
+    // TOPICS gives the table, mnemonic, references and videos of a question that names its topic by code.
+    expect($a1at['explanation'])->toContain('| PiZZ | 10–15% |')
+        ->and($a1at['mnemonics'])->toBe('**Z is the Zero-ish one**')
+        ->and($a1at['title'])->toBe('Alpha-1 antitrypsin deficiency')
+        ->and($a1at['references'])->toHaveCount(2)
+        ->and($a1at['youtube_links'])->toHaveCount(2);
+
+    // REF codes become the full citation with its link; y holds search terms.
+    expect(array_column($pancreas['references'], 'title'))->toBe(['NICE NG104 — Pancreatitis (2018)', 'Banks PA et al. Revised Atlanta classification. Gut 2013', 'OXF'])
+        ->and($pancreas['references'][0]['url'] ?? null)->toBe('https://www.nice.org.uk/guidance/ng104')
+        ->and(array_column($pancreas['youtube_links'], 'label'))->toBe(['acute pancreatitis severity CRP', 'Glasgow score pancreatitis']);
+});
+
+it('imports past paper pages that keep their questions in a JSON block, with atlas image links', function () {
+    // Regression: such a page failed with "not a PDF or an HTML quiz page".
+    Storage::fake('public');
+    $html = (string) file_get_contents(base_path('tests/fixtures/html-quiz-json.html'));
+    $parser = new HtmlQuizParser;
+    expect($parser->looksLikeQuiz($html))->toBeTrue();
+    $q = $parser->parse($html)[0];
+
+    expect($q['subject'])->toBe('Gastroenterology & Hepatology')
+        ->and($q['stem'])->toContain('| Lactate | 6.8 mmol/L |')->toContain('What is the most likely diagnosis?')
+        ->and($q['correct_option'])->toBe('C')
+        ->and($q['explanation'])->toContain('**acute mesenteric ischaemia**')->toContain('Suspect AMI → IV heparin → CT angiography')
+        ->toContain('Why the other options are wrong')->toContain('Epigastric pain to the back.')
+        ->and($q['mnemonics'])->toContain('Pain ≫ signs = gut ischaemia')
+        ->and($q['title'])->toBe('Acute mesenteric ischaemia')
+        ->and($q['references'][0]['url'] ?? null)->toBe('https://www.nice.org.uk/guidance/cg100')
+        ->and($q['youtube_links'])->toHaveCount(2)
+        ->and(array_column($q['image_links'], 'url'))->toBe(['/image-atlas?q=Acute%20mesenteric%20ischaemia%20axial', '/image-atlas?q=Mesenteric%20thrombus']);
+
+    $subject = Category::create(['exam_id' => $this->exam->id, 'name' => 'Gastroenterology and Hepatology', 'slug' => 'gastro']);
+    $import = htmlImport($html, ['past_paper_id' => $this->paper->id, 'publish' => true]);
+    expect($import->status)->toBe('completed')->and($import->imported)->toBe(1);
+    $saved = Question::where('past_paper_id', $this->paper->id)->firstOrFail();
+    expect($saved->category_id)->toBe($subject->id)
+        ->and($saved->youtube_links)->toHaveCount(2)
+        ->and($saved->image_links)->toHaveCount(2)
+        ->and($saved->references)->toHaveCount(2);
+});
+
+it('searches references by the full name of a body cited by its initials', function () {
+    // Regression: "BASH 2019" opened a search that found an unrelated association.
+    expect(QuestionContent::searchQuery('BASH 2019'))->toContain('British Association for the Study of Headache')
+        ->and(QuestionContent::searchQuery('ICHD-3 (2018)'))->toBe('ICHD-3 (2018)');
+    // Image links may be web pages or searches of our own Image Atlas, nothing else.
+    expect(QuestionContent::cleanLinks([['label' => 'CT', 'url' => '/image-atlas?q=ct'], ['label' => 'x', 'url' => '/admin'], ['label' => 'y', 'url' => 'javascript:alert(1)']]))
+        ->toBe([['label' => 'CT', 'url' => '/image-atlas?q=ct']]);
+});

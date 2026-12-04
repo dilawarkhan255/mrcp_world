@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>MRCP Part 1 · Neurology</title></head>
+<body>
+<main id="app"></main>
+<script>
+const T={"migrx":"<table><tr><th>Drug</th><th>Use</th></tr><tr><td>Triptan</td><td>Acute migraine</td></tr></table>"};
+const D={"inoph":"<svg viewBox=\"0 0 200 100\" class=\"dg\" role=\"img\" aria-label=\"MLF\"><g fill=\"none\" stroke=\"currentColor\"><rect x=\"10\" y=\"10\" width=\"80\" height=\"40\" onclick=\"alert(1)\"/></g><script>alert(2)</script><text x=\"20\" y=\"35\">MLF</text></svg>"};
+const TOPICS={"a1at":{"title":"Alpha-1 antitrypsin deficiency","ref":"NICE NG115 COPD in over 16s (2018); ERS statement on A1AT deficiency (2017)","mn":"<b>Z is the Zero-ish one</b>","card":"<table><tr><th>Phenotype</th><th>Level</th></tr><tr><td>PiZZ</td><td>10–15%</td></tr></table>","yt":["alpha 1 antitrypsin deficiency Osmosis","alpha 1 antitrypsin deficiency MRCP"]}};
+const REF={NG104:["NICE NG104 — Pancreatitis (2018)","https://www.nice.org.uk/guidance/ng104"],ATL:["Banks PA et al. Revised Atlanta classification. Gut 2013","https://gut.bmj.com/content/62/1/102"]};
+const QS=[{"t":"Headache","k":"migraine with aura","s":"A 27-year-old woman has migraine with aura. Which acute treatment is first line?","o":["A triptan with an NSAID","Oral morphine","Ergotamine","Codeine","Pethidine"],"a":0,"e":"<p>Offer a <b>triptan with an NSAID</b>.</p><p>See <a href=\"https://radiopaedia.org/articles/migraine\">Radiopaedia: migraine</a>.</p>","w":["Opioids worsen headache.","Ergots are not advised.","Codeine causes overuse headache.","Pethidine is not advised."],"tb":"migrx","m":"<b>T+N</b>","r":"ICHD-3 (IHS 2018); NICE CG150 Headaches in over 12s (updated 2021). BASH 2019 guidance on migraine.","yt":[{"label":"Migraine explained Osmosis","url":"https://www.youtube.com/results?search_query=Migraine%20explained%20Osmosis"},{"label":"Migraine MRCP","url":"https://www.youtube.com/results?search_query=Migraine%20MRCP"},{"label":"Not a video site","url":"https://example.com/video"}]},
+{"t":"Eye movements","k":"internuclear ophthalmoplegia","s":"A 30-year-old woman cannot adduct her left eye on right gaze. Where is the lesion?","o":["Left MLF","Right MLF","Left CN III","Right PPRF","Right CN VI"],"a":0,"e":"<p>The <b>left MLF</b>.</p>","w":["Right MLF affects the right eye.","CN III affects convergence.","PPRF gives a gaze palsy.","CN VI gives abduction failure."],"tb":"inoph","m":"MLF","r":"NICE CKS Multiple sclerosis"}];
+</script>
+<script>
+const QUESTIONS=[{"id":4,"t":"a1at","s":"A 33-year-old never-smoker has early-onset emphysema. Which statement is correct?","o":["Apical emphysema","Co-dominant inheritance on chromosome 14","Recessive, chromosome 7","Falls during infection","IV augmentation for all"],"a":1,"e":"SERPINA1 is on chromosome 14.","w":["Basal, not apical.","","That is CFTR.","It rises.","Not recommended by NICE."]}];
+</script>
+<script>
+const Q=[];Q.push({t:"Markers of severity",s:"Pancreas",q:"Which test at 48 hours best predicts severe acute pancreatitis?",o:["Amylase","Lipase","White cells","CRP above 150 mg/L","Trypsinogen"],a:3,e:"<p>CRP above 150 at 48 hours.</p>",w:["No.","No.","No.","","No."],m:"CRP 48 150",r:["NG104","ATL","OXF"],y:["acute pancreatitis severity CRP","Glasgow score pancreatitis"]});
+</script>
+</body>
+</html>

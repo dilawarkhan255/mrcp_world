@@ -151,3 +151,24 @@ it('removes the links when a question is deleted for good', function () {
     $question->forceDelete();
     expect(DB::table('atlas_image_question')->count())->toBe(0);
 });
+
+it('sends every uploaded YouTube link and image link only after the answer', function () {
+    // Regression: only one YouTube link was shown out of the three uploaded.
+    $question = resourceQuestion($this->exam, $this->category, [
+        'youtube_links' => [
+            ['label' => 'Osmosis: psoriasis', 'url' => 'https://www.youtube.com/results?search_query=osmosis%20psoriasis'],
+            ['label' => 'Zero to Finals: psoriasis', 'url' => 'https://www.youtube.com/results?search_query=zero%20to%20finals%20psoriasis'],
+            ['label' => 'Not YouTube', 'url' => 'https://example.com/v'],
+        ],
+        'image_links' => [['label' => 'Plaque psoriasis', 'url' => '/image-atlas?q=plaque%20psoriasis']],
+    ]);
+    expect($question->fresh()->youtube_links)->toHaveCount(2);
+
+    $url = practiseOnly($question, $this->student, $this->exam);
+    expect(json_encode($this->get($url)->viewData('page')))->not->toContain('osmosis')->not->toContain('plaque%20psoriasis');
+    $this->post($url.'/answer/1', ['option' => 'B']);
+    $this->get($url)->assertInertia(fn (Assert $page) => $page
+        ->has('question.result.youtube_links', 2)
+        ->where('question.result.youtube_links.1.label', 'Zero to Finals: psoriasis')
+        ->where('question.result.image_links.0.url', '/image-atlas?q=plaque%20psoriasis'));
+});

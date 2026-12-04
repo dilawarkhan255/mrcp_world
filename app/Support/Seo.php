@@ -44,7 +44,7 @@ final class Seo
             'description' => $description,
             'canonical' => $canonical,
             'robots' => in_array($route, self::INDEXED, true) ? 'index, follow' : 'noindex, nofollow',
-            'image' => asset('brand/mrcp-world-logo-full.png'),
+            'image' => asset('brand/mrcp-world-logo-full.light.png'),
             'json_ld' => $route === 'home' ? self::structuredData($name, $url) : '',
         ];
     }
@@ -69,7 +69,8 @@ final class Seo
                     '@id' => $url.'/#organization',
                     'name' => $name,
                     'url' => $url.'/',
-                    'logo' => asset('brand/mrcp-world-mark.png'),
+                    // On white: Google shows this logo on a light background.
+                    'logo' => asset('brand/mrcp-world-mark.light.png'),
                     ...(! str_starts_with($owner, '[') && $owner !== '' ? ['legalName' => explode(',', $owner)[0]] : []),
                 ],
                 [

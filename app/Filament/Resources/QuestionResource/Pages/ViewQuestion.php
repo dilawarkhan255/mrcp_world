@@ -21,7 +21,7 @@ class ViewQuestion extends ViewRecord
             CrudActions::backToList(QuestionResource::class),
             Actions\EditAction::make()->modalWidth(MaxWidth::FiveExtraLarge)
                 // The answer fields are hidden from arrays (answer secrecy), so the form gets them explicitly.
-                ->mutateRecordDataUsing(fn (array $data, Question $record): array => [...$data, ...$record->only(['correct_option', 'explanation', 'key_points', 'mnemonics', 'references', 'youtube_url', 'image_links', 'image_search', 'image_search_sites', 'review_note'])]),
+                ->mutateRecordDataUsing(fn (array $data, Question $record): array => [...$data, ...$record->only(['correct_option', 'explanation', 'key_points', 'mnemonics', 'references', 'youtube_url', 'youtube_links', 'image_links', 'image_search', 'image_search_sites', 'review_note'])]),
         ];
     }
 }

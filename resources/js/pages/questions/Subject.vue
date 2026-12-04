@@ -40,8 +40,9 @@ const pastUrl = computed(() => `/questions/subjects/${props.subject.slug}/past-p
 const available = computed(() => (props.source === 'main' ? props.counts.main : props.counts.past));
 const sourceLabel = computed(() => (props.source === 'main' ? 'Main MCQ Bank' : 'Past Paper MCQs'));
 
+// Every MCQ of the subject by default; the student may choose fewer.
 const form = useForm<{ count: number; category_id: number; source: 'main' | 'past' }>({
-    count: 20,
+    count: props.source === 'main' ? props.counts.main : props.counts.past,
     category_id: props.subject.id,
     source: props.source,
 });
@@ -91,17 +92,16 @@ function start() {
             <div v-else class="flex flex-wrap items-end gap-4 rounded-xl border bg-card p-5">
                 <label class="grid gap-2 text-sm font-medium"
                     >Questions per session<input
-                        placeholder="e.g. 20"
                         required
                         v-model.number="form.count"
                         type="number"
                         min="1"
-                        max="100"
+                        :max="available"
                         class="w-36 rounded-md border bg-background px-3 py-2"
                 /></label>
                 <Button :disabled="form.processing" @click="start">Start practice</Button>
                 <p class="w-full text-xs text-muted-foreground">
-                    Up to 100 questions per session. If fewer are available, all matching questions are included.
+                    All {{ available }} MCQs of this subject are included. Enter a smaller number for a shorter session.
                 </p>
                 <InputError :message="form.errors.count || form.errors.category_id || form.errors.source" />
             </div>

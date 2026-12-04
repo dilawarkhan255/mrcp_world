@@ -22,20 +22,19 @@ const lockMessage = computed(() => props.lockedText ?? 'Answer the question to s
 const textbook = computed(() => resources.value?.textbook.items ?? []);
 const atlas = computed(() => resources.value?.atlas.items ?? []);
 const references = computed(() => props.result?.references ?? []);
-/** Curated image links first, then the live searches (Google Images, Radiopaedia, DermNet…). */
-const imageLinks = computed(() => {
-    const links: { url: string; label: string; hint: string | null }[] = (props.result?.image_links ?? []).map((link) => ({
+/** Only the image links uploaded with the MCQ (web pages, or searches of our Image Atlas); no generated searches. */
+const imageLinks = computed(() =>
+    (props.result?.image_links ?? []).map((link) => ({
         url: link.url,
         label: link.label,
-        hint: null,
-    }));
-    const term = resources.value?.web.term ?? props.result?.image_search ?? null;
-    if (resources.value?.web.google_images) links.push({ url: resources.value.web.google_images, label: 'Google Images', hint: term });
-    for (const search of props.result?.image_searches ?? []) links.push({ url: search.url, label: search.label, hint: term });
-    return links;
-});
+        hint: link.url.startsWith('/image-atlas') ? 'Image Atlas' : null,
+    })),
+);
 const videoUrl = computed(() => (props.result?.youtube_id ? 'https://www.youtube.com/watch?v=' + props.result.youtube_id : null));
-const videoSearch = computed(() => resources.value?.web.youtube ?? null);
+const videoLinks = computed(() => props.result?.youtube_links ?? []);
+/** One YouTube search for the topic, only when the MCQ has no video links of its own. */
+const videoSearch = computed(() => (videoLinks.value.length ? null : (resources.value?.web.youtube ?? null)));
+const videoCount = computed(() => (videoUrl.value ? 1 : 0) + videoLinks.value.length + (videoSearch.value ? 1 : 0));
 </script>
 
 <template>
@@ -133,12 +132,13 @@ const videoSearch = computed(() => resources.value?.web.youtube ?? null);
             <p v-else class="text-xs text-muted-foreground">No image links for this question yet.</p>
         </ResourceCard>
 
-        <ResourceCard title="YouTube videos" :icon="Youtube" :count="(videoUrl ? 1 : 0) + (videoSearch ? 1 : 0) || undefined">
+        <ResourceCard title="YouTube videos" :icon="Youtube" :count="videoCount || undefined">
             <p v-if="locked" class="flex items-center gap-2 text-xs text-muted-foreground">
                 <Lock class="size-3.5" aria-hidden="true" />{{ lockMessage }}
             </p>
-            <ul v-else-if="videoUrl || videoSearch" class="-mx-2 space-y-0.5">
+            <ul v-else-if="videoCount" class="-mx-2 space-y-0.5">
                 <li v-if="videoUrl"><ExternalLinkItem :href="videoUrl" label="Watch the explanation video" hint="Chosen by the editor" /></li>
+                <li v-for="video in videoLinks" :key="video.url"><ExternalLinkItem :href="video.url" :label="video.label" hint="YouTube" /></li>
                 <li v-if="videoSearch">
                     <ExternalLinkItem
                         :href="videoSearch"
