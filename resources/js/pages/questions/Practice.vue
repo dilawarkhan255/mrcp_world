@@ -137,7 +137,7 @@ function toggleBookmark() {
                 <p class="mt-2 text-sm">
                     {{ session.correct_count }} of {{ session.total_questions }} correct ({{
                         Math.round((session.correct_count / session.total_questions) * 100)
-                    }}%). Use the question grid to review each saved answer.
+                    }}%). Use Previous and Next to review each saved answer.
                 </p>
             </section>
 
