@@ -20,7 +20,7 @@ import { ACTIVE_CLASS } from '@/lib/nav-classes';
 import { navIcon } from '@/lib/nav-icons';
 import type { SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/vue3';
-import { Lock, MessageCircle, Minus, Plus, Shield, Smartphone } from 'lucide-vue-next';
+import { Lock, MessageCircle, Minus, Plus, Smartphone } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 /**
@@ -129,14 +129,6 @@ const closeMobile = () => setOpenMobile(false);
                         <a :href="link.href" target="_blank" rel="noopener noreferrer" @click="closeMobile"
                             ><component :is="link.icon" /><span class="group-data-[collapsible=icon]:hidden">{{ link.title }}</span></a
                         >
-                    </SidebarMenuButton>
-                </SidebarMenuItem>
-            </SidebarMenu>
-
-            <SidebarMenu v-if="page.props.auth.canManageContent" class="mt-3 border-t border-sidebar-border pt-3">
-                <SidebarMenuItem>
-                    <SidebarMenuButton as-child tooltip="Admin panel">
-                        <a href="/admin" @click="closeMobile"><Shield /><span class="group-data-[collapsible=icon]:hidden">Admin panel</span></a>
                     </SidebarMenuButton>
                 </SidebarMenuItem>
             </SidebarMenu>

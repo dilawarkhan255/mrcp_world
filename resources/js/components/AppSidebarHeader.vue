@@ -5,16 +5,20 @@ import SidebarToggle from '@/components/SidebarToggle.vue';
 import ThemeToggle from '@/components/ThemeToggle.vue';
 import TopbarUser from '@/components/TopbarUser.vue';
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
-import type { BreadcrumbItemType } from '@/types';
+import { Button } from '@/components/ui/button';
+import type { BreadcrumbItemType, SharedData } from '@/types';
+import { usePage } from '@inertiajs/vue3';
+import { Shield } from 'lucide-vue-next';
 
 /**
  * Top bar of the student app: sidebar toggle and breadcrumbs on the left;
- * search, notifications, Day/Dark and the account menu on the right. Its
+ * the Admin panel button (staff only), search, notifications, Day/Dark and the account menu on the right. Its
  * height matches the sidebar's logo row, so their bottom borders line up.
  */
 defineProps<{
     breadcrumbs?: BreadcrumbItemType[];
 }>();
+const page = usePage<SharedData>();
 </script>
 
 <template>
@@ -36,6 +40,12 @@ defineProps<{
             </Breadcrumb>
         </nav>
         <div class="ml-auto flex items-center gap-2">
+            <!-- Staff reach the admin panel from every page; the label shows from the sm breakpoint, icon only below. -->
+            <Button v-if="page.props.auth.canManageContent" as-child variant="outline" class="h-9 gap-2 px-3">
+                <a href="/admin" title="Open the admin panel" aria-label="Admin panel"
+                    ><Shield class="size-4" aria-hidden="true" /><span class="hidden sm:inline">Admin panel</span></a
+                >
+            </Button>
             <GlobalSearch />
             <NotificationBell />
             <ThemeToggle />

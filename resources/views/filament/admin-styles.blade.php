@@ -135,4 +135,20 @@
     .mw-workflow__body { flex: 1; font-size: 0.85rem; line-height: 1.45; opacity: 0.8; }
     .dark .mw-workflow__step { border-color: rgba(27, 184, 214, 0.22); background: rgba(27, 184, 214, 0.06); }
     .dark .mw-workflow__icon { color: #1BB8D6; }
+
+    /* ---- The bell opens a dropdown under the top bar, as in the student app, not a panel from the side.
+       Filament draws it as a slide-over modal (id database-notifications); only that modal is restyled. ---- */
+    [data-fi-modal-id="database-notifications"] .fi-modal-close-overlay { background: transparent !important; }
+    [data-fi-modal-id="database-notifications"] .fi-modal-slide-over-window {
+        position: fixed; top: 4.5rem; right: 1rem; left: auto;
+        width: min(calc(100vw - 1rem), 24rem); max-width: 24rem;
+        height: auto !important; max-height: min(75vh, 36rem);
+        border-radius: 0.875rem; border: 1px solid #dde4ef;
+        box-shadow: 0 18px 40px -16px rgba(11, 42, 111, 0.35) !important;
+        transform: none !important; transition: opacity 150ms ease !important;
+    }
+    .dark [data-fi-modal-id="database-notifications"] .fi-modal-slide-over-window { border-color: #26304a; box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.6) !important; }
+    @media (max-width: 640px) {
+        [data-fi-modal-id="database-notifications"] .fi-modal-slide-over-window { right: 0.5rem; }
+    }
 </style>
