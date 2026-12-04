@@ -53,7 +53,8 @@ class ImportTextbookHtml implements ShouldQueue
         ini_set('memory_limit', '1536M');
 
         $categories = Category::where('exam_id', $import->exam_id)->pluck('name', 'id')
-            ->map(fn (string $name): string => ImportQuestionsFromPdf::subjectKey($name))->all();
+            // A numbered subject ("1-Gastroenterology and Hepatology") matches its name without the number.
+            ->map(fn (string $name): string => ImportQuestionsFromPdf::subjectKey(preg_replace('/^\s*\d+\s*[-.):]\s*/u', '', $name) ?? $name))->all();
         $forced = $import->option('category_id') !== null ? (int) $import->option('category_id') : null;
         $publish = (bool) $import->option('publish', false);
         $errors = [];

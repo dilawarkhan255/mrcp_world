@@ -37,8 +37,17 @@ final class TextbookHtmlParser
     public function parse(string $html): array
     {
         // Diagrams are saved before the HTML parser sees them, because it lower-cases viewBox.
-        $html = preg_replace_callback('/<svg\b.*?<\/svg>/is', function (array $match): string {
-            $url = QuestionDiagram::store($match[0]);
+        // As images they lose the page's CSS, so their var(--…) colours are written in first,
+        // from the page's own stylesheet (the first value: the light theme) and the
+        // style="--x: …" of the part around them.
+        $variables = $this->cssVariables($html);
+        $html = preg_replace_callback('/<svg\b.*?<\/svg>|\sstyle\s*=\s*"([^"]*--[^"]*)"/is', function (array $match) use (&$variables): string {
+            if (isset($match[1])) {
+                $variables = array_merge($variables, $this->declarations(html_entity_decode($match[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'), true));
+
+                return $match[0];
+            }
+            $url = QuestionDiagram::store($this->resolveVariables($match[0], $variables));
 
             return $url === null ? '' : '<img src="'.$url.'" alt="Diagram">';
         }, $html) ?? $html;
@@ -50,6 +59,10 @@ final class TextbookHtmlParser
         libxml_use_internal_errors($previous);
         $xpath = new DOMXPath($document);
         foreach (iterator_to_array($xpath->query('//'.implode(' | //', self::CHROME)) ?: []) as $node) {
+            // A part banner is often a <header id="part-…">: it names the subject, so it stays.
+            if ($node instanceof DOMElement && preg_match('/^(part|chapter)[-_]/i', $node->getAttribute('id')) === 1) {
+                continue;
+            }
             $node->parentNode?->removeChild($node);
         }
 
@@ -96,7 +109,7 @@ final class TextbookHtmlParser
         $chapters = [];
         foreach ($containers as $container) {
             $heading = $this->firstHeading($container);
-            $title = $heading !== null ? $this->text($heading->textContent) : '';
+            $title = $heading !== null ? $this->headingText($heading) : '';
             $heading?->parentNode?->removeChild($heading);
             $chapters[] = $this->chapter($container->getAttribute('id'), $title, $this->parts[spl_object_id($container)] ?? '', $this->html([$container]), $markdown);
         }
@@ -124,7 +137,7 @@ final class TextbookHtmlParser
                 }
                 $nodes[] = $node;
             }
-            $chapters[] = $this->chapter($heading->getAttribute('id'), $this->text($heading->textContent), $this->parts[spl_object_id($heading)] ?? '', $this->html($nodes), $markdown);
+            $chapters[] = $this->chapter($heading->getAttribute('id'), $this->headingText($heading), $this->parts[spl_object_id($heading)] ?? '', $this->html($nodes), $markdown);
         }
 
         return array_values(array_filter($chapters));
@@ -248,6 +261,69 @@ final class TextbookHtmlParser
         }
 
         return $html;
+    }
+
+    /**
+     * The CSS custom properties of the page's stylesheets; the first value of each wins
+     * (a dark theme is normally declared after the light one).
+     *
+     * @return array<string, string>
+     */
+    private function cssVariables(string $html): array
+    {
+        $variables = [];
+        preg_match_all('/<style\b[^>]*>(.*?)<\/style>/is', $html, $styles);
+        foreach ($styles[1] as $css) {
+            $variables += $this->declarations($css, false);
+        }
+
+        return $variables;
+    }
+
+    /**
+     * "--a: #fff; --b: var(--a)" → ['--a' => '#fff', '--b' => 'var(--a)'].
+     *
+     * @return array<string, string>
+     */
+    private function declarations(string $css, bool $lastWins): array
+    {
+        $found = [];
+        preg_match_all('/(--[\w-]+)\s*:\s*([^;{}]+)/', $css, $matches, PREG_SET_ORDER);
+        foreach ($matches as [, $name, $value]) {
+            if ($lastWins || ! isset($found[$name])) {
+                $found[$name] = trim($value);
+            }
+        }
+
+        return $found;
+    }
+
+    /** @param  array<string, string>  $variables */
+    private function resolveVariables(string $svg, array $variables, int $depth = 0): string
+    {
+        if ($depth > 5 || ! str_contains($svg, 'var(')) {
+            return $svg;
+        }
+        // Unknown and without a fallback: the drawing's own colour (dark on white).
+        $resolved = preg_replace_callback(
+            '/var\(\s*(--[\w-]+)\s*(?:,\s*([^()]*))?\)/',
+            fn (array $match): string => $variables[$match[1]] ?? (isset($match[2]) && trim($match[2]) !== '' ? trim($match[2]) : 'currentColor'),
+            $svg,
+        ) ?? $svg;
+
+        return $this->resolveVariables($resolved, $variables, $depth + 1);
+    }
+
+    /** A heading's text with its parts kept apart ("<span>Chapter 1</span><span>ACS</span>" → "Chapter 1: ACS"). */
+    private function headingText(DOMElement $heading): string
+    {
+        $parts = [];
+        foreach ($heading->ownerDocument !== null ? (new DOMXPath($heading->ownerDocument))->query('.//text()', $heading) ?: [] : [] as $node) {
+            $parts[] = $node->textContent;
+        }
+        $text = $this->text(implode(' ', $parts));
+
+        return preg_replace('/^(chapter\s+\d+)\s+(?=[^\s:.\-–—])/iu', '$1: ', $text) ?? $text;
     }
 
     private function text(string $text): string

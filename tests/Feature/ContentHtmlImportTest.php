@@ -81,7 +81,8 @@ it('turns an Extended Textbook HTML file into chapters with their subjects', fun
 });
 
 it('reads textbook files whose chapters are only headings, and can put every chapter in one subject', function () {
-    $gastro = Category::create(['exam_id' => $this->exam->id, 'name' => 'Gastroenterology and Hepatology', 'slug' => 'gastro']);
+    // Numbered like the live subjects: the number is ignored when matching a part.
+    $gastro = Category::create(['exam_id' => $this->exam->id, 'name' => '1-Gastroenterology and Hepatology', 'slug' => 'gastro']);
     $rheum = Category::create(['exam_id' => $this->exam->id, 'name' => 'Rheumatology', 'slug' => 'rheumatology']);
 
     $import = contentImport(ContentImport::TEXTBOOK, 'textbook-headings.html');
@@ -186,4 +187,40 @@ it('finds atlas images by every word of an MCQ search, in any order', function (
     $this->get('/image-atlas?q='.rawurlencode('Acute mesenteric ischaemia axial'))->assertInertia(fn (Assert $page) => $page
         ->has('images.data', 1)->where('images.data.0.title', 'Acute mesenteric ischaemia (axial CT)'));
     $this->get('/image-atlas?q='.rawurlencode('axial CT of the acute'))->assertInertia(fn (Assert $page) => $page->has('images.data', 2));
+});
+
+it('reads textbook part banners, two-part chapter headings and the page colours of its diagrams', function () {
+    $chapters = (new TextbookHtmlParser)->parse((string) file_get_contents(base_path('tests/fixtures/textbook-part-banners.html')));
+
+    expect(array_column($chapters, 'title'))->toBe(['Chapter 1: Acute coronary syndromes', 'Chapter 2: Atrial fibrillation', 'Chapter 3: Eczema'])
+        // The <header id="part-…"> banner names the part, though other headers are dropped.
+        ->and(array_column($chapters, 'part'))->toBe(['Cardiology', 'Cardiology', 'Dermatology'])
+        ->and($chapters[0]['body'])->not->toContain('SHOULD NOT APPEAR')->not->toContain('Search the textbook');
+
+    $diagrams = Storage::disk('public')->files('question-diagrams');
+    expect($diagrams)->toHaveCount(1);
+    // Saved as an image, the diagram keeps the colours of the page's light theme and of its part.
+    expect(Storage::disk('public')->get($diagrams[0]))->not->toContain('var(')
+        ->toContain('fill="#1B2233"')->toContain('fill="#C1263F"')->toContain('stroke="#D32F2F"')->toContain('stroke="#123456"');
+});
+
+it('reads an atlas whose pictures are kept in separate blocks next to a list of their details', function () {
+    $import = contentImport(ContentImport::ATLAS, 'atlas-blocks.html', ['qbank_id' => $this->qbank->id, 'license' => 'own']);
+    // The third entry has no picture block, so it is not a picture.
+    expect($import->status)->toBe('completed')->and($import->total)->toBe(2)->and($import->imported)->toBe(2);
+
+    $block = AtlasImage::where('diagnosis', 'Bifascicular block: RBBB + left anterior fascicular block')->firstOrFail();
+    expect($block->title)->toBe('Bifascicular block: RBBB + left anterior fascicular block')
+        // The section key "ecg" is named by the page's section list.
+        ->and($block->subject)->toBe('ECG')
+        ->and($block->description)->toBe("• Broad QRS with RSR′ in V1\n• Left axis deviation\n\nExam pearl: RBBB + LAFB + 1st-degree AV block is called 'trifascicular'.")
+        ->and($block->image_path)->toStartWith('atlas/');
+    Storage::disk('public')->assertExists($block->image_path);
+    expect(AtlasImage::where('diagnosis', 'Constrictive pericarditis (chest X-ray)')->value('description'))
+        ->toBe("• Pericardial calcification\n\nSource correction: Calcification is not clearly visible on this PA film.")
+        ->and(AtlasImage::where('subject', 'X-ray')->count())->toBe(1);
+
+    // Uploading again updates the same pictures.
+    contentImport(ContentImport::ATLAS, 'atlas-blocks.html', ['qbank_id' => $this->qbank->id]);
+    expect(AtlasImage::count())->toBe(2);
 });

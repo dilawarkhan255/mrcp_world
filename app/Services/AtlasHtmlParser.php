@@ -86,6 +86,15 @@ final class AtlasHtmlParser
             $value = json_decode(trim(substr($html, $start, $end === false ? null : $end - $start)), true);
             $lists[] = is_array($value) ? $value : [];
         }
+        // Pictures kept apart from their details, one <script type="text/plain" id="i12"> each:
+        // the picture of the list's 13th entry (or of the entry whose id is "i12").
+        $pictures = $this->pictureBlocks($html);
+        if ($pictures !== []) {
+            $sections = $this->sections($lists);
+            foreach ($lists as $index => $list) {
+                $lists[$index] = $this->withPictures($list, $pictures, $sections);
+            }
+        }
         preg_match_all('/\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=\s*(?=[\[{])/', $html, $declarations, PREG_OFFSET_CAPTURE);
         foreach ($declarations[0] as [$match, $offset]) {
             $at = $offset + strlen($match);
@@ -111,6 +120,119 @@ final class AtlasHtmlParser
         }
 
         return $best;
+    }
+
+    /**
+     * Pictures written into their own non-script blocks (<script type="text/plain" id="i0">…base64…</script>),
+     * by id and by number.
+     *
+     * @return array<array-key, string>
+     */
+    private function pictureBlocks(string $html): array
+    {
+        $pictures = [];
+        preg_match_all('/<script\b(?=[^>]*\btype\s*=\s*["\']text\/plain["\'])[^>]*\bid\s*=\s*["\']([\w-]*?)(\d+)["\'][^>]*>\s*([A-Za-z0-9+\/=\s]{100,}|data:image\/[^<]{100,})\s*<\/script>/i', $html, $matches, PREG_SET_ORDER);
+        foreach ($matches as [, $prefix, $number, $content]) {
+            $uri = $this->dataUri($content);
+            if ($uri !== null) {
+                $pictures[$prefix.$number] = $uri;
+                $pictures[$number] ??= $uri;
+            }
+        }
+
+        return $pictures;
+    }
+
+    /** A picture as a data: address: kept if it is one, else plain base64 recognised by its first bytes. */
+    private function dataUri(string $content): ?string
+    {
+        $content = preg_replace('/\s+/', '', $content) ?? $content;
+        if (str_starts_with(strtolower($content), 'data:image/')) {
+            return $content;
+        }
+        foreach (['UklGR' => 'webp', '/9j/' => 'jpeg', 'iVBORw0KGgo' => 'png', 'R0lGOD' => 'gif'] as $start => $type) {
+            if (str_starts_with($content, $start)) {
+                return 'data:image/'.$type.';base64,'.$content;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Section names by key, from a list such as [{"k": "ecg", "name": "ECG"}, …].
+     *
+     * @param  list<array<mixed>>  $lists
+     * @return array<string, string>
+     */
+    private function sections(array $lists): array
+    {
+        foreach ($lists as $list) {
+            if ($list === [] || ! array_is_list($list)) {
+                continue;
+            }
+            $names = [];
+            foreach ($list as $row) {
+                if (! is_array($row) || ! is_scalar($row['k'] ?? $row['key'] ?? null) || ! is_string($row['name'] ?? null)) {
+                    continue 2;
+                }
+                $names[(string) ($row['k'] ?? $row['key'])] = $this->text($row['name']);
+            }
+
+            return $names;
+        }
+
+        return [];
+    }
+
+    /**
+     * Gives each entry of a list of picture details its picture from a separate block; the details
+     * of this layout (d diagnosis, f findings, p exam pearl, n source correction, s section key) are
+     * named so that item() reads them.
+     *
+     * @param  array<mixed>  $list
+     * @param  array<array-key, string>  $pictures
+     * @param  array<string, string>  $sections
+     * @return array<mixed>
+     */
+    private function withPictures(array $list, array $pictures, array $sections): array
+    {
+        if ($list === [] || ! array_is_list($list)) {
+            return $list;
+        }
+        foreach ($list as $index => $row) {
+            if (! is_array($row) || array_is_list($row)) {
+                return $list;
+            }
+            $picture = $pictures[is_scalar($row['id'] ?? null) ? (string) $row['id'] : ''] ?? $pictures[$index] ?? null;
+            if ($picture === null) {
+                continue;
+            }
+            $lines = [];
+            foreach (is_array($row['f'] ?? null) ? $row['f'] : [] as $finding) {
+                if (is_string($finding) && ($finding = $this->text($finding)) !== '') {
+                    $lines[] = '• '.$finding;
+                }
+            }
+            foreach (['p' => 'Exam pearl: ', 'n' => 'Source correction: '] as $key => $label) {
+                if (is_string($row[$key] ?? null) && ($text = $this->text($row[$key])) !== '') {
+                    $lines[] = ($lines === [] ? '' : "\n").$label.$text;
+                }
+            }
+            $section = is_scalar($row['s'] ?? null) ? (string) $row['s'] : '';
+            $list[$index] = array_filter([
+                'src' => $picture,
+                'diagnosis' => is_string($row['d'] ?? null) ? $row['d'] : ($row['diagnosis'] ?? null),
+                'title' => $row['title'] ?? null,
+                'subject' => $sections[$section] ?? ($row['subject'] ?? ($section !== '' ? Str::headline($section) : null)),
+                'description' => $lines !== [] ? implode("\n", $lines) : ($row['description'] ?? null),
+                'credit' => $row['credit'] ?? null,
+                'source' => $row['source'] ?? null,
+                'license' => $row['license'] ?? null,
+            ], fn (mixed $value): bool => $value !== null && $value !== '');
+        }
+
+        return $list;
     }
 
     /**
@@ -160,7 +282,7 @@ final class AtlasHtmlParser
             'diagnosis' => $diagnosis,
             'subject' => $this->first($data, self::SUBJECT_KEYS) ?: $subject,
             'modality' => $this->first($data, self::MODALITY_KEYS),
-            'description' => $this->first($data, self::DESCRIPTION_KEYS),
+            'description' => $this->first($data, self::DESCRIPTION_KEYS, lines: true),
             'src' => $src,
             'credit' => $this->first($data, self::CREDIT_KEYS),
             'source' => $this->first($data, self::SOURCE_KEYS),
@@ -277,11 +399,11 @@ final class AtlasHtmlParser
      * @param  array<mixed>  $data
      * @param  list<string>  $keys
      */
-    private function first(array $data, array $keys): string
+    private function first(array $data, array $keys, bool $lines = false): string
     {
         foreach ($keys as $key) {
             $value = $data[$key] ?? null;
-            if (is_scalar($value) && ! is_bool($value) && ($text = $this->text((string) $value)) !== '' && ! str_starts_with(strtolower($text), 'data:')) {
+            if (is_scalar($value) && ! is_bool($value) && ($text = $lines ? $this->paragraphs((string) $value) : $this->text((string) $value)) !== '' && ! str_starts_with(strtolower($text), 'data:')) {
                 return $text;
             }
         }
@@ -298,6 +420,14 @@ final class AtlasHtmlParser
         $name = pathinfo((string) parse_url($src, PHP_URL_PATH), PATHINFO_FILENAME);
 
         return Str::of(rawurldecode($name))->replace(['_', '-'], ' ')->squish()->ucfirst()->toString();
+    }
+
+    /** Like text(), but line breaks stay (at most one empty line in a row). */
+    private function paragraphs(string $text): string
+    {
+        $lines = array_map(fn (string $line): string => $this->text($line), preg_split('/\R/u', $text) ?: []);
+
+        return trim(preg_replace('/\n{3,}/', "\n\n", implode("\n", $lines)) ?? '');
     }
 
     private function text(string $text): string
