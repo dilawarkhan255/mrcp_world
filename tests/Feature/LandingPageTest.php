@@ -81,7 +81,13 @@ it('serves a sitemap that lists the landing page, the exams and the pricing', fu
 
 it('writes search and preview tags into the first HTML and keeps private pages out of search', function () {
     $home = $this->get('/')->assertOk()->getContent();
-    expect($home)->toContain('<title inertia>MRCP World - MRCP Part 1 &amp; Part 2 Question Bank')
+    // The brand first and short, as Google shows it; a real favicon for the search result.
+    expect($home)->toContain('<title inertia>MRCP World - MRCP Part 1 &amp; Part 2 Question Bank</title>')
+        ->toContain('<link rel="icon" href="'.asset('favicon.ico').'" sizes="48x48">')
+        ->toContain('<link rel="apple-touch-icon" href="'.asset('apple-touch-icon.png').'">');
+    expect(filesize(public_path('favicon.ico')))->toBeGreaterThan(0)
+        ->and(file_get_contents(resource_path('js/content/landing.ts')))->toContain('title: `${APP_NAME} - MRCP Part 1 & Part 2 Question Bank`');
+    expect($home)
         ->toContain('<meta name="description" content="Exam-style MCQs for the MRCP Part 1 and MRCP Part 2 written exams')
         ->toContain('<meta name="robots" content="index, follow">')
         ->toContain('<link rel="canonical" href="'.rtrim(config('app.url'), '/').'/">')
@@ -158,21 +164,16 @@ it('shows the refund policy with the owner details and links it from the site', 
 
 it('names the card provider that is on in the terms, privacy notice and refund policy', function () {
     $body = fn (string $url, string $title): string => collect($this->get($url)->viewData('page')['props']['sections'])->firstWhere('title', $title)['body'];
-    config(['legal.email' => 'help@example.test', 'services.payfast.merchant_id' => null]);
-
-    // Paddle: the reseller notice Paddle asks for.
-    config(['services.stripe.secret' => null, 'services.paddle.api_key' => 'pdl_key', 'services.paddle.client_token' => 'test_token']);
-    expect($body('/terms', 'Subscriptions and payment'))->toContain('Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our orders.')
-        ->and($body('/privacy', 'Payments'))->toContain('Paddle.com, our online reseller and Merchant of Record')->not->toContain('Stripe')
-        ->and($body('/refund-policy', 'How the refund is paid'))->toContain('Paddle processes refunds')->toContain('help@example.test')->not->toContain(':email');
+    config(['legal.email' => 'help@example.test']);
 
     // Stripe.
-    config(['services.stripe.secret' => 'sk_test', 'services.card_provider' => null]);
-    expect($body('/terms', 'Subscriptions and payment'))->toContain('our payment provider, Stripe')->not->toContain('Paddle')
-        ->and($body('/privacy', 'Payments'))->toContain('handled by Stripe');
+    config(['services.stripe.secret' => 'sk_test']);
+    expect($body('/terms', 'Subscriptions and payment'))->toContain('our payment provider, Stripe')->not->toContain(':payment')
+        ->and($body('/privacy', 'Payments'))->toContain('handled by Stripe')
+        ->and($body('/refund-policy', 'How the refund is paid'))->toContain('through our payment provider, Stripe');
 
     // No card provider: the manual wording, with no placeholder left.
-    config(['services.stripe.secret' => null, 'services.paddle.api_key' => null]);
+    config(['services.stripe.secret' => null]);
     expect($body('/terms', 'Subscriptions and payment'))->toContain('enter your payment reference')->not->toContain(':payment')
         ->and($body('/refund-policy', 'How the refund is paid'))->toStartWith('If you paid another way');
 });

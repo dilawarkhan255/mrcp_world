@@ -2,7 +2,10 @@
 <html data-app-name="{{ config('app.name') }}" lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
-        <link rel="icon" type="image/png" href="{{ asset('brand/mrcp-world-mark.trim.png') }}">
+        {{-- Google shows the favicon next to the site name in search results. --}}
+        <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
+        <link rel="icon" type="image/png" sizes="256x256" href="{{ asset('brand/mrcp-world-mark.trim.png') }}">
+        <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         @php($seo = \App\Support\Seo::for(request()))
 

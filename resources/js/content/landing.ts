@@ -4,6 +4,8 @@
  * Keep every claim true to what the app does: no pass rates, question counts
  * or guideline titles that are not in the product.
  */
+import { APP_NAME } from '@/lib/brand';
+
 export const landingCopy = {
     hero: {
         badge: 'For MRCP Part 1 and MRCP Part 2',
@@ -70,8 +72,8 @@ export const landingCopy = {
 } as const;
 
 export const landingSeo = {
-    // Shown as "<title> - MRCP World": the search keywords first, the brand after.
-    title: 'MRCP Part 1 & Part 2 Question Bank, Past Papers and Mock Exams',
+    // The brand first, as Google shows it above the link; short enough not to be cut. Same as App\Support\Seo.
+    title: `${APP_NAME} - MRCP Part 1 & Part 2 Question Bank`,
     description:
         'MCQ question bank, past paper MCQs, timed mock exams and an extended textbook for MRCP Part 1 and MRCP Part 2. Detailed explanations with NICE and WHO references where relevant.',
     ogTitle: 'MRCP World — MRCP question bank and mock exams',

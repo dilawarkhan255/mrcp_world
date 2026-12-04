@@ -20,7 +20,8 @@ import { APP_NAME } from './lib/brand';
 import { watchRequiredLabels } from './lib/required-labels';
 
 createInertiaApp({
-    title: (title) => `${title} - ${APP_NAME}`,
+    // A title that already starts with the brand (the home page) is used as it is.
+    title: (title) => (title.startsWith(APP_NAME) ? title : `${title} - ${APP_NAME}`),
     resolve: (name) => resolvePageComponent(`./pages/${name}.vue`, import.meta.glob<DefineComponent>('./pages/**/*.vue')),
     setup({ el, App, props, plugin }) {
         // ContentProtection sits next to the page, so copy protection and the watermark cover every page.

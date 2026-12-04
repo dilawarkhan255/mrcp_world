@@ -26,7 +26,7 @@ final class Seo
         $default = 'Exam-style MCQs for the MRCP Part 1 and MRCP Part 2 written exams, with detailed explanations citing NICE and WHO guidance, past paper MCQs, timed mock exams, an extended textbook and an AI tutor.';
 
         [$title, $description] = match ($route) {
-            'home' => [$name.' - MRCP Part 1 & Part 2 Question Bank, Past Papers and Mock Exams', $default],
+            'home' => [$name.' - MRCP Part 1 & Part 2 Question Bank', $default],
             'landing.demo' => self::demo($request, $name),
             'legal.terms' => ['Terms of use - '.$name, 'The terms that apply when you use '.$name.', the MRCP Part 1 and Part 2 question bank.'],
             'legal.privacy' => ['Privacy notice - '.$name, 'How '.$name.' collects, uses and protects your personal data.'],
