@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Exam;
 use App\Models\Plan;
 use App\Models\User;
-use App\Services\PaddleCheckout;
 use App\Services\StripeCheckout;
 use App\Services\SubscriptionService;
 use App\Support\CardPayments;
@@ -50,9 +49,8 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request, SubscriptionService $subscriptions, StripeCheckout $checkout): SymfonyResponse
     {
-        // Paying by card needs no payment reference: Stripe or PayFast confirms the payment.
-        $provider = CardPayments::provider();
-        $card = $provider !== null;
+        // Paying by card needs no payment reference: Stripe confirms the payment.
+        $card = CardPayments::provider() !== null;
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
@@ -90,18 +88,6 @@ class RegisteredUserController extends Controller
         Auth::login($user);
         $request->session()->forget('url.intended');
 
-        if ($provider === CardPayments::PAYFAST) {
-            // PayFast's card form is on our own page.
-            return redirect()->route('subscription.payfast.show', $plan)->with('status', 'Your account is ready. Enter your card details to open '.$plan->qbank->name.'.');
-        }
-        if ($provider === CardPayments::PADDLE) {
-            try {
-                // Paddle's checkout opens on our own page.
-                return redirect()->route('subscription.paddle.pay', app(PaddleCheckout::class)->start($user, $plan));
-            } catch (ValidationException $exception) {
-                return redirect()->route('subscription.index')->with('status', 'Your account is ready. '.$exception->getMessage());
-            }
-        }
         if ($card) {
             try {
                 // Straight to Stripe Checkout; the student comes back logged in.

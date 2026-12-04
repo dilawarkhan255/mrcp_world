@@ -10,7 +10,7 @@ abstract class TestCase extends BaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        // No test may reach a real service (Paddle, PayFast…): an HTTP call without a fake fails the test.
+        // No test may reach a real service (Stripe, Anthropic…): an HTTP call without a fake fails the test.
         Http::preventStrayRequests();
     }
 }

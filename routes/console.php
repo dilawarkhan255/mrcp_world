@@ -1,14 +1,11 @@
 <?php
 
-use App\Models\Subscription;
 use App\Services\CandidateStatsService;
 use App\Services\KnowledgeTutorService;
-use App\Services\PayfastCheckout;
 use App\Services\SubscriptionService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
-use Illuminate\Validation\ValidationException;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -29,26 +26,6 @@ Artisan::command('subscriptions:remind {--days=7 : Remind when access ends withi
 })->purpose('Notify students whose subscription ends soon');
 
 Schedule::command('subscriptions:remind')->dailyAt('09:00')->withoutOverlapping();
-
-Artisan::command('payfast:sync', function (PayfastCheckout $payfast) {
-    if (! $payfast->enabled()) {
-        return;
-    }
-    $opened = 0;
-    // PayFast card payments still waiting (status "pending" at PayFast) from the last two days.
-    Subscription::where('payment_provider', Subscription::PROVIDER_PAYFAST)->where('status', Subscription::STATUS_CHECKOUT)
-        ->whereNotNull('payfast_transaction_id')->where('updated_at', '>=', now()->subDays(2))
-        ->each(function (Subscription $subscription) use ($payfast, &$opened): void {
-            try {
-                $opened += $payfast->confirm($subscription) === 'paid' ? 1 : 0;
-            } catch (ValidationException) {
-                // PayFast unreachable: try again on the next run.
-            }
-        });
-    $this->info("Opened {$opened} PayFast payments.");
-})->purpose('Confirm PayFast card payments that were still pending');
-
-Schedule::command('payfast:sync')->everyTenMinutes()->withoutOverlapping(10);
 
 // Shared hosting has no Supervisor: each minute the scheduler starts a worker that
 // stops once the queue is empty. withoutOverlapping keeps a long PDF import running

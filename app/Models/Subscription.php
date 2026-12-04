@@ -25,12 +25,6 @@ class Subscription extends Model
 
     public const PROVIDER_STRIPE = 'stripe';
 
-    /** Card payment through PayFast Pakistan's direct API (App\Services\PayfastCheckout). */
-    public const PROVIDER_PAYFAST = 'payfast';
-
-    /** Card payment through Paddle Billing, Merchant of Record (App\Services\PaddleCheckout). */
-    public const PROVIDER_PADDLE = 'paddle';
-
     /** @var array<string, string> */
     public const STATUSES = [
         self::STATUS_PENDING => 'Waiting for activation',
@@ -44,7 +38,6 @@ class Subscription extends Model
         'user_id', 'qbank_id', 'plan_id', 'status', 'amount', 'currency', 'payment_reference', 'student_note', 'admin_note',
         'starts_at', 'ends_at', 'activated_by', 'activated_at', 'reminded_at',
         'payment_provider', 'stripe_session_id', 'stripe_payment_intent', 'paid_at', 'immediate_access_accepted_at',
-        'payfast_basket_id', 'payfast_transaction_id', 'charged_amount', 'charged_currency', 'paddle_transaction_id',
     ];
 
     /** @return array<string, string> */
@@ -53,7 +46,6 @@ class Subscription extends Model
         return [
             'amount' => 'decimal:2', 'starts_at' => 'datetime', 'ends_at' => 'datetime', 'activated_at' => 'datetime',
             'reminded_at' => 'datetime', 'paid_at' => 'datetime', 'immediate_access_accepted_at' => 'datetime',
-            'charged_amount' => 'decimal:2',
         ];
     }
 

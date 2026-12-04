@@ -16,9 +16,6 @@ use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LeaderboardController;
 use App\Http\Controllers\MockExamController;
 use App\Http\Controllers\NotificationController;
-use App\Http\Controllers\PaddleCheckoutController;
-use App\Http\Controllers\PaddleWebhookController;
-use App\Http\Controllers\PayfastCheckoutController;
 use App\Http\Controllers\PerformanceController;
 use App\Http\Controllers\PracticeController;
 use App\Http\Controllers\QuestionTemplateController;
@@ -35,13 +32,8 @@ use App\Http\Controllers\SubscriptionCheckoutController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\TextbookController;
 use App\Http\Controllers\TutorChatController;
-use App\Http\Middleware\HandleInertiaRequests;
 use App\Support\LegalText;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
-use Illuminate\Session\Middleware\AuthenticateSession;
-use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
-use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Inertia\Inertia;
 
 Route::get('/', [LandingController::class, 'index'])->name('home');
@@ -68,16 +60,6 @@ Route::middleware('auth')->group(function () {
     Route::post('/subscription', [SubscriptionController::class, 'store'])->middleware('throttle:5,1')->name('subscription.store');
     Route::post('/subscription/checkout', [SubscriptionCheckoutController::class, 'store'])->middleware('throttle:10,1')->name('subscription.checkout');
     Route::get('/subscription/checkout/success', [SubscriptionCheckoutController::class, 'success'])->name('subscription.checkout.success');
-    // Card payments through Paddle, Merchant of Record (App\Services\PaddleCheckout).
-    Route::post('/subscription/paddle', [PaddleCheckoutController::class, 'store'])->middleware('throttle:10,1')->name('subscription.paddle.store');
-    Route::get('/subscription/paddle/{subscription}/pay', [PaddleCheckoutController::class, 'pay'])->name('subscription.paddle.pay');
-    Route::get('/subscription/paddle/{subscription}/success', [PaddleCheckoutController::class, 'success'])->name('subscription.paddle.success');
-    // Card payments through PayFast Pakistan (App\Services\PayfastCheckout).
-    Route::get('/subscription/payfast/plans/{plan}', [PayfastCheckoutController::class, 'show'])->name('subscription.payfast.show');
-    Route::post('/subscription/payfast', [PayfastCheckoutController::class, 'store'])->middleware('throttle:6,1')->name('subscription.payfast.store');
-    Route::get('/subscription/payfast/{subscription}/secure', [PayfastCheckoutController::class, 'secure'])->name('subscription.payfast.secure');
-    Route::post('/subscription/payfast/{subscription}/otp', [PayfastCheckoutController::class, 'otp'])->middleware('throttle:6,1')->name('subscription.payfast.otp');
-    Route::get('/subscription/payfast/{subscription}/result', [PayfastCheckoutController::class, 'showResult'])->name('subscription.payfast.result');
     // Ends an admin's "View as student" visit (started in the admin panel's Users list).
     Route::post('/impersonation/stop', [ImpersonationController::class, 'stop'])->name('impersonation.stop');
     // The bell works before a package is bought too (it says when the subscription is active).
@@ -94,15 +76,6 @@ Route::get('/stripe/webhook', fn () => response(
     .'<p>To test payments, buy a plan with a Stripe test card, or run <code>stripe listen --forward-to '.e(url('/stripe/webhook')).'</code>.</p>'
     .'<p><a href="'.e(url('/')).'">Back to the home page</a></p></body>',
 ))->name('stripe.webhook.info');
-// The bank's 3-D Secure page posts back here from another site, so the request has no
-// login session: the URL is signed instead, and the session and CSRF middleware are
-// left out (starting a session here would replace the student's login cookie).
-Route::match(['get', 'post'], '/subscription/payfast/{subscription}/callback', [PayfastCheckoutController::class, 'callback'])
-    ->middleware(['signed', 'throttle:30,1'])
-    ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, ValidateCsrfToken::class, HandleInertiaRequests::class, AuthenticateSession::class])
-    ->name('subscription.payfast.callback');
-// Signed by Paddle (checked in the controller); exempt from CSRF in bootstrap/app.php.
-Route::post('/paddle/webhook', PaddleWebhookController::class)->middleware('throttle:120,1')->name('paddle.webhook');
 // Signed by Stripe (checked in the controller); exempt from CSRF in bootstrap/app.php.
 Route::post('/stripe/webhook', StripeWebhookController::class)->middleware('throttle:120,1')->name('stripe.webhook');
 // The student app: logged in, email verified and a package bought (staff always get in).

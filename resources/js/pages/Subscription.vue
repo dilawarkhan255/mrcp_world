@@ -52,18 +52,12 @@ const cardErrors = ref<Record<number, string>>({});
 const consent = ref(false);
 const consentError = ref('');
 function payByCard(plan: QbankPlan) {
-    // PayFast: the card form is on our own page.
-    if (usePage<SharedData>().props.payments?.provider === 'payfast') {
-        router.visit(`/subscription/payfast/plans/${plan.id}`);
-        return;
-    }
     paying.value = plan.id;
     cardErrors.value = {};
     consentError.value = '';
-    // Paddle's checkout opens on our own page; Stripe's is on Stripe's site.
-    const paddle = usePage<SharedData>().props.payments?.provider === 'paddle';
+    // The server answers with a redirect to Stripe Checkout.
     router.post(
-        paddle ? '/subscription/paddle' : '/subscription/checkout',
+        '/subscription/checkout',
         { plan_id: plan.id, immediate_access: consent.value },
         {
             onError: (errors) => {

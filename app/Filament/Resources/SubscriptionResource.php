@@ -7,7 +7,6 @@ use App\Filament\Support\CrudActions;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\User;
-use App\Services\PayfastCheckout;
 use App\Services\SubscriptionService;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -19,7 +18,6 @@ use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Manual subscriptions: students send a request with a payment reference,
@@ -125,13 +123,10 @@ class SubscriptionResource extends Resource
             Tables\Columns\TextColumn::make('payment_provider')->label('Paid by')->badge()
                 ->formatStateUsing(fn (?string $state): string => match ($state) {
                     Subscription::PROVIDER_STRIPE => 'Card (Stripe)',
-                    Subscription::PROVIDER_PAYFAST => 'Card (PayFast)',
-                    Subscription::PROVIDER_PADDLE => 'Card (Paddle)',
                     default => 'Manual',
                 })
-                ->color(fn (?string $state): string => in_array($state, [Subscription::PROVIDER_STRIPE, Subscription::PROVIDER_PAYFAST, Subscription::PROVIDER_PADDLE], true) ? 'info' : 'gray')
-                ->description(fn (Subscription $record): ?string => $record->paid_at === null ? null
-                    : $record->paid_at->toFormattedDateString().($record->charged_amount !== null ? ' · '.$record->charged_amount.' '.$record->charged_currency : ''))
+                ->color(fn (?string $state): string => $state === Subscription::PROVIDER_STRIPE ? 'info' : 'gray')
+                ->description(fn (Subscription $record): ?string => $record->paid_at?->toFormattedDateString())
                 ->placeholder('Manual'),
             Tables\Columns\TextColumn::make('payment_reference')->label('Payment ref.')->searchable()->limit(24)->toggleable(),
             Tables\Columns\TextColumn::make('starts_at')->label('From')->date()->sortable(),
@@ -161,22 +156,6 @@ class SubscriptionResource extends Resource
                     $admin = auth()->user();
                     $active = app(SubscriptionService::class)->activate($record, $admin, (int) $data['days']);
                     Notification::make()->success()->title('Access open until '.$active->ends_at?->toFormattedDateString())->send();
-                }),
-            // A PayFast card payment is refunded through PayFast's API, which also closes the access.
-            Tables\Actions\Action::make('payfastRefund')->iconButton()->label('Refund (PayFast)')->icon('heroicon-o-receipt-refund')->color('warning')
-                ->visible(fn (Subscription $record): bool => $record->payment_provider === Subscription::PROVIDER_PAYFAST && $record->paid_at !== null
-                    && $record->status !== Subscription::STATUS_CANCELLED)
-                ->authorize(fn (Subscription $record): bool => auth()->user()?->can('update', $record) ?? false)
-                ->requiresConfirmation()
-                ->modalDescription(fn (Subscription $record): string => 'Refunds '.$record->charged_amount.' '.$record->charged_currency.' to the student\'s card through PayFast and closes their access to this Qbank.')
-                ->form([Forms\Components\TextInput::make('reason')->label('Reason')->required()->maxLength(200)])
-                ->action(function (Subscription $record, array $data): void {
-                    try {
-                        app(PayfastCheckout::class)->refund($record, (string) $data['reason'], (string) request()->ip());
-                        Notification::make()->success()->title('Refunded through PayFast; access closed.')->send();
-                    } catch (ValidationException $exception) {
-                        Notification::make()->danger()->title((string) (collect($exception->errors())->flatten()->first() ?? 'The refund failed.'))->send();
-                    }
                 }),
             Tables\Actions\Action::make('cancel')->iconButton()->label('Deactivate')->icon('heroicon-o-x-circle')->color('danger')
                 ->visible(fn (Subscription $record): bool => $record->status !== Subscription::STATUS_CANCELLED)

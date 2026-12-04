@@ -57,7 +57,7 @@ class HandleInertiaRequests extends Middleware
             'flash' => ['status' => fn () => $request->session()->get('status')],
             'protection' => fn () => $this->protection($request),
             'ai' => fn () => ['enabled' => $request->user() !== null && app(AiTutor::class)->enabled()],
-            // Card payments are on when Stripe or PayFast keys are set (App\Support\CardPayments picks one).
+            // Card payments are on when the Stripe key is set (App\Support\CardPayments).
             'payments' => fn () => ['card' => CardPayments::provider() !== null, 'provider' => CardPayments::provider()],
             'notifications' => fn () => $request->user() ? ['unread' => NotificationController::unread($request->user())] : null,
             'links' => [
