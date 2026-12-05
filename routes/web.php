@@ -92,15 +92,15 @@ Route::middleware(['auth', 'verified', 'subscribed'])->group(function () {
     // Yajra data tables (registered before the {session} routes, so "data" is not read as a session id).
     Route::get('/questions/sessions/data', [StudentTableController::class, 'sessions'])->middleware('throttle:120,1')->name('tables.sessions');
     Route::get('/questions/mocks/data', [StudentTableController::class, 'mocks'])->middleware(['qbank', 'throttle:120,1'])->name('tables.mocks');
-    Route::get('/questions/sessions/{session}', [PracticeController::class, 'show'])->name('practice.show');
+    Route::get('/questions/sessions/{session}', [PracticeController::class, 'show'])->middleware('throttle:content')->name('practice.show');
     Route::post('/questions/sessions/{session}/answer/{position}', [PracticeController::class, 'answer'])->middleware('throttle:120,1')->whereNumber('position')->name('practice.answer');
     Route::post('/questions/sessions/{session}/read/{position}', [PracticeController::class, 'read'])->middleware('throttle:120,1')->whereNumber('position')->name('practice.read');
     Route::get('/questions/mocks', [MockExamController::class, 'index'])->middleware('qbank')->name('mocks.index');
     Route::post('/questions/mocks', [MockExamController::class, 'store'])->middleware('throttle:10,1')->middleware('qbank')->name('mocks.store');
-    Route::get('/questions/mocks/{session}', [MockExamController::class, 'show'])->middleware('qbank')->name('mocks.show');
+    Route::get('/questions/mocks/{session}', [MockExamController::class, 'show'])->middleware(['qbank', 'throttle:content'])->name('mocks.show');
     Route::post('/questions/mocks/{session}/answer/{position}', [MockExamController::class, 'answer'])->middleware('throttle:120,1')->whereNumber('position')->middleware('qbank')->name('mocks.answer');
     Route::post('/questions/mocks/{session}/finish', [MockExamController::class, 'finish'])->middleware('qbank')->name('mocks.finish');
-    Route::get('/questions/review', [ReviewController::class, 'index'])->middleware('qbank')->name('review.index');
+    Route::get('/questions/review', [ReviewController::class, 'index'])->middleware(['qbank', 'throttle:content'])->name('review.index');
     Route::post('/questions/review/practice', [ReviewController::class, 'store'])->middleware('throttle:10,1')->middleware('qbank')->name('review.store');
     Route::get('/questions/performance', [PerformanceController::class, 'index'])->name('performance.index');
     Route::get('/leaderboard', [LeaderboardController::class, 'index'])->middleware(['qbank', 'throttle:60,1'])->name('leaderboard.index');
@@ -113,8 +113,8 @@ Route::middleware(['auth', 'verified', 'subscribed'])->group(function () {
     Route::post('/questions/comments/{comment}/moderate', [CommentController::class, 'moderate'])->middleware('throttle:30,1')->name('comments.moderate');
     Route::get('/questions/search', [SearchController::class, 'index'])->middleware('throttle:60,1')->middleware('qbank')->name('search.index');
     Route::post('/questions/search/practice', [SearchController::class, 'practice'])->middleware('throttle:10,1')->middleware('qbank')->name('search.practice');
-    Route::get('/revision/notes', [BookmarkController::class, 'notes'])->middleware('qbank')->name('bookmarks.notes');
-    Route::get('/revision/bookmarks', [BookmarkController::class, 'index'])->middleware('qbank')->name('bookmarks.index');
+    Route::get('/revision/notes', [BookmarkController::class, 'notes'])->middleware(['qbank', 'throttle:content'])->name('bookmarks.notes');
+    Route::get('/revision/bookmarks', [BookmarkController::class, 'index'])->middleware(['qbank', 'throttle:content'])->name('bookmarks.index');
     Route::post('/revision/bookmarks', [BookmarkController::class, 'store'])->middleware('throttle:30,1')->name('bookmarks.store');
     Route::patch('/revision/bookmarks/{bookmark}', [BookmarkController::class, 'update'])->name('bookmarks.update');
     Route::delete('/revision/bookmarks/{bookmark}', [BookmarkController::class, 'destroy'])->name('bookmarks.destroy');
@@ -122,7 +122,7 @@ Route::middleware(['auth', 'verified', 'subscribed'])->group(function () {
     Route::get('/image-atlas', [AtlasController::class, 'index'])->middleware('throttle:60,1')->middleware('qbank')->name('atlas.index');
     Route::get('/search/quick', QuickSearchController::class)->middleware('throttle:90,1')->name('search.quick');
     Route::get('/textbooks', [TextbookController::class, 'index'])->middleware('qbank')->name('textbooks.index');
-    Route::get('/textbooks/{slug}', [TextbookController::class, 'show'])->where('slug', '[a-z0-9-]+')->middleware('qbank')->name('textbooks.show');
+    Route::get('/textbooks/{slug}', [TextbookController::class, 'show'])->where('slug', '[a-z0-9-]+')->middleware(['qbank', 'throttle:content'])->name('textbooks.show');
     // The Knowledge Tutor: facts (the flashcards) with spaced repetition, Review facts, and the AI tutor with saved history.
     Route::redirect('/flashcards', '/tutor');
     Route::redirect('/flashcards/study', '/tutor');
@@ -131,9 +131,9 @@ Route::middleware(['auth', 'verified', 'subscribed'])->group(function () {
         Route::get('/tutor', [KnowledgeTutorController::class, 'index'])->name('tutor.index');
         Route::get('/tutor/count', [KnowledgeTutorController::class, 'count'])->middleware('throttle:120,1')->name('tutor.count');
         Route::post('/tutor/start', [KnowledgeTutorController::class, 'start'])->middleware('throttle:30,1')->name('tutor.start');
-        Route::get('/tutor/study/{run}', [KnowledgeTutorController::class, 'study'])->whereNumber('run')->name('tutor.study');
+        Route::get('/tutor/study/{run}', [KnowledgeTutorController::class, 'study'])->whereNumber('run')->middleware('throttle:content')->name('tutor.study');
         Route::post('/tutor/study/{run}/{flashcard}', [KnowledgeTutorController::class, 'answer'])->whereNumber(['run', 'flashcard'])->middleware('throttle:120,1')->name('tutor.answer');
-        Route::get('/tutor/facts', [KnowledgeTutorController::class, 'facts'])->name('tutor.facts');
+        Route::get('/tutor/facts', [KnowledgeTutorController::class, 'facts'])->middleware('throttle:content')->name('tutor.facts');
         Route::delete('/tutor/facts/{flashcard}', [KnowledgeTutorController::class, 'reset'])->whereNumber('flashcard')->name('tutor.facts.reset');
         Route::get('/tutor/ai', [TutorChatController::class, 'index'])->name('tutor.ai');
         Route::get('/tutor/ai/{conversation}', [TutorChatController::class, 'index'])->whereNumber('conversation')->name('tutor.ai.show');

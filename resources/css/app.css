@@ -178,6 +178,55 @@
     .mcq-content code {
         @apply rounded bg-muted px-1 py-0.5 text-[0.85em];
     }
+    /* Explanation section headings (App\Support\QuestionContent::explanationHtml): one colour per kind; the text stays black. */
+    .mcq-content .mw-exp-h {
+        @apply mt-5 border-l-4 pl-2.5 text-[0.95rem] font-bold leading-snug;
+        border-color: var(--mw-h);
+        color: var(--mw-h);
+    }
+    .mcq-content .mw-exp-h--correct {
+        --mw-h: #15803d;
+    }
+    .mcq-content .mw-exp-h--wrong {
+        --mw-h: #b91c1c;
+    }
+    .mcq-content .mw-exp-h--table {
+        --mw-h: #1d4ed8;
+    }
+    .mcq-content .mw-exp-h--key {
+        --mw-h: #b45309;
+    }
+    .mcq-content .mw-exp-h--note {
+        --mw-h: #6d28d9;
+    }
+    .dark .mcq-content .mw-exp-h--correct {
+        --mw-h: #4ade80;
+    }
+    .dark .mcq-content .mw-exp-h--wrong {
+        --mw-h: #f87171;
+    }
+    .dark .mcq-content .mw-exp-h--table {
+        --mw-h: #60a5fa;
+    }
+    .dark .mcq-content .mw-exp-h--key {
+        --mw-h: #fbbf24;
+    }
+    .dark .mcq-content .mw-exp-h--note {
+        --mw-h: #a78bfa;
+    }
+    /* Each option's own heading ("A. Vestibular migraine") in the list under "Why the other options are wrong" (and "Why … is correct"). */
+    .mcq-content .mw-exp-h--wrong + ul > li > strong:first-child {
+        color: #be123c;
+    }
+    .dark .mcq-content .mw-exp-h--wrong + ul > li > strong:first-child {
+        color: #fb7185;
+    }
+    .mcq-content .mw-exp-h--correct + ul > li > strong:first-child {
+        color: #15803d;
+    }
+    .dark .mcq-content .mw-exp-h--correct + ul > li > strong:first-child {
+        color: #4ade80;
+    }
 }
 
 /* Copy protection of every page of the web app (see useContentProtection).

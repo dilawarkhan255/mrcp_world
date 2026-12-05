@@ -283,3 +283,38 @@ it('searches references by the full name of a body cited by its initials', funct
     expect(QuestionContent::cleanLinks([['label' => 'CT', 'url' => '/image-atlas?q=ct'], ['label' => 'x', 'url' => '/admin'], ['label' => 'y', 'url' => 'javascript:alert(1)']]))
         ->toBe([['label' => 'CT', 'url' => '/image-atlas?q=ct']]);
 });
+
+it('finds the explanation in expl and moves mnemonics written elsewhere into the mnemonic box', function () {
+    $html = '<script>const QUESTIONS = '.json_encode([
+        // The explanation in "expl", with its mnemonic as a bold-led paragraph.
+        ['stem' => 'Which drug raises tacrolimus levels?', 'opts' => ['Rifampicin', 'Clarithromycin', 'Carbamazepine'], 'ans' => 1,
+            'expl' => '<p>Clarithromycin inhibits <b>CYP3A4</b>.</p><p><strong>🧠 Mnemonic (from your notes): “SICKFACES”</strong> for enzyme inhibitors.</p>'],
+        // A "Remember it" section is the mnemonic.
+        ['stem' => 'Which organism triggers reactive arthritis after sex?', 'opts' => ['Chlamydia trachomatis', 'Gonococcus'], 'ans' => 0,
+            'sec' => [['h' => 'Why A is correct', 'html' => '<p>SARA follows chlamydia.</p>'], ['h' => 'Remember it', 'html' => '<div class="mn">Can\'t see, can\'t pee, can\'t climb a tree.</div>']]],
+        // Without one, the mnemonic of the key table is taken out of the table section.
+        ['stem' => 'Which crystal is positively birefringent?', 'opts' => ['Urate', 'Pyrophosphate'], 'ans' => 1,
+            'sec' => [['h' => 'Explanation', 'html' => '<p>CPPD crystals are rhomboid.</p>'], ['h' => 'Key table / diagram: Crystals', 'html' => '<table><tr><th>Gout</th><th>CPPD</th></tr></table><div class="mn">CPPD: <b>HHHH + W</b>.</div>']]],
+    ]).';</script>';
+
+    $questions = (new HtmlQuizParser)->parse($html);
+
+    expect($questions[0]['explanation'])->toContain('Clarithromycin inhibits **CYP3A4**')->not->toContain('Mnemonic')
+        ->and($questions[0]['mnemonics'])->toBe('**“SICKFACES”** for enzyme inhibitors.')
+        ->and($questions[1]['mnemonics'])->toBe("Can't see, can't pee, can't climb a tree.")
+        ->and($questions[1]['explanation'])->not->toContain('climb a tree')
+        ->and($questions[2]['mnemonics'])->toBe('CPPD: **HHHH + W**.')
+        ->and($questions[2]['explanation'])->toContain('**Key table / diagram: Crystals**')->not->toContain('HHHH');
+});
+
+it('marks each kind of explanation heading so it can have its own colour', function () {
+    $html = QuestionContent::explanationHtml("Hyponatraemia.\n\n**Why B is correct**\n\nText.\n\n**Why the other options are wrong**\n\n- **A. SIADH**: no.\n\n**Summary table**\n\n**Key point**\n\n**Teaching note**\n\nPlain **bold** words stay.");
+
+    expect($html)->toContain('<h4 class="mw-exp-h mw-exp-h--correct">Why B is correct</h4>')
+        ->toContain('<h4 class="mw-exp-h mw-exp-h--wrong">Why the other options are wrong</h4>')
+        ->toContain('<h4 class="mw-exp-h mw-exp-h--table">Summary table</h4>')
+        ->toContain('<h4 class="mw-exp-h mw-exp-h--key">Key point</h4>')
+        ->toContain('<h4 class="mw-exp-h mw-exp-h--note">Teaching note</h4>')
+        ->toContain('<li><strong>A. SIADH</strong>: no.</li>')
+        ->toContain('<p>Plain <strong>bold</strong> words stay.</p>');
+});

@@ -2,6 +2,7 @@
 
 use App\Models\Category;
 use App\Models\Exam;
+use App\Models\PastPaper;
 use App\Models\Plan;
 use App\Models\Question;
 use App\Models\User;
@@ -208,4 +209,19 @@ it('shows a real contact page and cookie list', function () {
         ->component('Legal/Cookies')->where('sections.0.title', 'Session cookie')
         ->where('summary', fn (string $summary) => ! str_contains($summary, ':service')));
     $this->get('/sitemap.xml')->assertOk()->assertSee(route('contact'), false)->assertSee(route('cookie-settings'), false);
+});
+
+it('shows the main bank demo questions before the past paper ones, with their mnemonic', function () {
+    $paper = PastPaper::create(['exam_id' => $this->exam->id, 'year' => 2025, 'title' => 'Paper 1', 'slug' => 'paper-1', 'is_published' => true]);
+    Question::create(['exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'past_paper_id' => $paper->id, 'code' => 'DEMO-P', 'body' => 'Paper question', 'options' => ['A' => 'One', 'B' => 'Two'], 'correct_option' => 'A', 'explanation' => "**Why A is correct**\n\nBecause.", 'is_published' => true, 'is_demo' => true]);
+    Question::create(['exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'code' => 'DEMO-M', 'body' => 'Bank question', 'options' => ['A' => 'One', 'B' => 'Two'], 'correct_option' => 'B', 'mnemonics' => 'Two is **true**.', 'is_published' => true, 'is_demo' => true]);
+
+    $this->get('/exams/mrcp-part-1/demo')->assertInertia(fn (Assert $page) => $page
+        ->has('questions', 2)
+        ->where('questions.0.body', 'Bank question')
+        ->where('questions.0.source', 'Main MCQ bank')
+        ->where('questions.0.mnemonics_html', '<p>Two is <strong>true</strong>.</p>')
+        ->where('questions.1.source', 'Past paper')
+        ->where('questions.1.explanation_html', "<h4 class=\"mw-exp-h mw-exp-h--correct\">Why A is correct</h4>\n<p>Because.</p>")
+    );
 });

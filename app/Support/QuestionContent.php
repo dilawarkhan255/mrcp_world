@@ -32,6 +32,37 @@ final class QuestionContent
         return trim((string) Str::markdown($markdown, self::MARKDOWN_OPTIONS));
     }
 
+    /**
+     * The explanation as HTML, its section headings marked by kind: a paragraph that is only bold
+     * words ("**Why the other options are wrong**") becomes an <h4> with a class per kind, so each
+     * kind of heading has its own colour (resources/css/app.css, .mw-exp-h--…) while the text stays black.
+     */
+    public static function explanationHtml(?string $markdown): ?string
+    {
+        $html = self::html($markdown);
+        if ($html === null) {
+            return null;
+        }
+
+        return preg_replace_callback(
+            '~<p>\s*<strong>([^<]{1,160})</strong>\s*:?\s*</p>~u',
+            fn (array $match): string => '<h4 class="mw-exp-h mw-exp-h--'.self::headingKind(html_entity_decode($match[1], ENT_QUOTES | ENT_HTML5, 'UTF-8')).'">'.$match[1].'</h4>',
+            $html,
+        ) ?? $html;
+    }
+
+    /** correct | wrong | table | key | note: what an explanation heading introduces. */
+    private static function headingKind(string $heading): string
+    {
+        return match (true) {
+            preg_match('/wrong|incorrect|other options|why not|distractor/i', $heading) === 1 => 'wrong',
+            preg_match('/correct|right|the answer|^explanation|^answer/i', $heading) === 1 => 'correct',
+            preg_match('/table|diagram|algorithm|pathway|flow|chart|classification/i', $heading) === 1 => 'table',
+            preg_match('/key|pearl|tip|remember|mnemonic|memory|important|practical|facts|summary/i', $heading) === 1 => 'key',
+            default => 'note',
+        };
+    }
+
     /** The video id of a YouTube watch, share, shorts or embed link. */
     public static function youtubeId(?string $url): ?string
     {
@@ -178,7 +209,7 @@ final class QuestionContent
 
         return [
             'explanation' => $explanation,
-            'explanation_html' => self::html($explanation),
+            'explanation_html' => self::explanationHtml($explanation),
             'key_points_html' => self::html(isset($snapshot['key_points']) ? (string) $snapshot['key_points'] : null),
             'mnemonics_html' => self::html(isset($snapshot['mnemonics']) ? (string) $snapshot['mnemonics'] : null),
             'references' => array_map(self::linkReference(...), self::cleanReferences(is_array($snapshot['references'] ?? null) ? $snapshot['references'] : null) ?? []),

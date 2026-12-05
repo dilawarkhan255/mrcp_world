@@ -172,3 +172,14 @@ it('sends every uploaded YouTube link and image link only after the answer', fun
         ->where('question.result.youtube_links.1.label', 'Zero to Finals: psoriasis')
         ->where('question.result.image_links.0.url', '/image-atlas?q=plaque%20psoriasis'));
 });
+
+it('stops a student who opens MCQ pages faster than anyone reads them', function () {
+    $url = practiseOnly(resourceQuestion($this->exam, $this->category), $this->student, $this->exam);
+
+    for ($i = 0; $i < 89; $i++) {
+        $this->get($url)->assertOk();
+    }
+    // The 91st MCQ page in a minute (the session's first view counted too) is refused.
+    $this->get($url)->assertOk();
+    $this->get($url)->assertStatus(429);
+});

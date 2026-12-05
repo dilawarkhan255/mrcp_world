@@ -287,21 +287,36 @@ class HtmlQuizParser
         }
 
         // The explanation: one field, or the page's sections (explanation, memory hook, why the others are wrong…).
-        $rawExplanation = $this->str($this->pick($item, 'exp', 'ex', 'e', 'explanation'));
+        $rawExplanation = $this->str($this->pick($item, 'exp', 'expl', 'ex', 'e', 'explanation'));
+        $mnemonic = $this->str($this->pick($item, 'mn', 'm') ?? $topicData['mn'] ?? '');
+        $sections = [];
+        foreach (is_array($item['sec'] ?? null) ? $item['sec'] : [] as $part) {
+            $sections[] = [
+                $this->text($this->str(is_array($part) ? ($part['h'] ?? '') : '')),
+                $this->str(is_array($part) ? ($part['html'] ?? $part['b'] ?? '') : ''),
+            ];
+        }
+        // Without a mnemonic of its own (a field or a "Mnemonic" / "Remember it" section), the one written
+        // inside the explanation or a section (<div class="mn">, "🧠 Mnemonic: …") is moved to the mnemonic box.
+        if ($mnemonic === '' && array_filter($sections, fn (array $part): bool => $this->isMnemonicHeading($part[0]) && trim($part[1]) !== '') === []) {
+            $mnemonic = $this->takeMnemonic($rawExplanation);
+            foreach (array_keys($sections) as $index) {
+                if ($mnemonic === '') {
+                    $mnemonic = $this->takeMnemonic($sections[$index][1]);
+                }
+            }
+        }
         $explanationHtml = $rawExplanation;
         $explanation = $this->markdown($rawExplanation);
-        $mnemonic = $this->str($this->pick($item, 'mn', 'm') ?? $topicData['mn'] ?? '');
         $extra = [];
-        foreach (is_array($item['sec'] ?? null) ? $item['sec'] : [] as $part) {
-            $heading = $this->text($this->str(is_array($part) ? ($part['h'] ?? '') : ''));
-            $body = $this->str(is_array($part) ? ($part['html'] ?? $part['b'] ?? '') : '');
+        foreach ($sections as [$heading, $body]) {
             if (trim($body) === '') {
                 continue;
             }
             $explanationHtml .= $body;
             if (preg_match('/^explanation$/i', $heading) === 1 && $explanation === '') {
                 $explanation = $this->markdown($body);
-            } elseif (preg_match('/memory|mnemonic/i', $heading) === 1 && $mnemonic === '') {
+            } elseif ($this->isMnemonicHeading($heading) && $mnemonic === '') {
                 $mnemonic = $body;
             } else {
                 $extra[] = ($heading !== '' ? '**'.$heading."**\n\n" : '').$this->markdown($body);
@@ -511,6 +526,39 @@ class HtmlQuizParser
     }
 
     /** A JSON value as text; lists and objects give an empty string. */
+    /** A section heading that introduces a mnemonic ("Mnemonic", "Memory hook", "Remember it"). */
+    private function isMnemonicHeading(string $heading): bool
+    {
+        return preg_match('/memory|mnemonic|remember/i', $heading) === 1;
+    }
+
+    /**
+     * Takes the first mnemonic written into some HTML out of it: a <div class="mn…"> block, or a
+     * paragraph led by a bold "Mnemonic:" (also "🧠 Mnemonic:", "Memory aid:"). Returns its HTML, or ''.
+     */
+    private function takeMnemonic(string &$html): string
+    {
+        $patterns = [
+            '~<div\b[^>]*\bclass\s*=\s*["\'](?:[^"\']*\s)?mn(?:em)?(?:\s[^"\']*)?["\'][^>]*>(.*?)</div>~is',
+            '~<p\b[^>]*>\s*<(strong|b)\b[^>]*>[^<]{0,12}?(?:mnemonic|memory aid|memory hook)([^<]*)</\1>\s*:?\s*(.*?)</p>~isu',
+        ];
+        foreach ($patterns as $index => $pattern) {
+            if (preg_match($pattern, $html, $match, PREG_OFFSET_CAPTURE) === 1) {
+                // "<b>🧠 Mnemonic (from your notes): “DISTANCE”</b> for …" keeps "<strong>“DISTANCE”</strong> for …".
+                $named = $index === 1 ? trim(preg_replace('/^\s*(?:\([^)]*\))?\s*:?\s*/u', '', $match[2][0]) ?? '') : '';
+                $found = trim($index === 0 ? $match[1][0] : ($named !== '' ? '<strong>'.$named.'</strong> ' : '').$match[3][0]);
+                if (trim(strip_tags($found)) === '') {
+                    continue;
+                }
+                $html = substr($html, 0, $match[0][1]).substr($html, $match[0][1] + strlen($match[0][0]));
+
+                return $found;
+            }
+        }
+
+        return '';
+    }
+
     private function str(mixed $value): string
     {
         return is_scalar($value) ? (string) $value : '';

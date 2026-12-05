@@ -14,6 +14,9 @@ defineProps<{
         correct_option: string;
         explanation: string | null;
         explanation_html?: string | null;
+        mnemonics_html?: string | null;
+        /** Main MCQ bank or Past paper. */
+        source?: string;
     }[];
 }>();
 </script>
@@ -34,7 +37,12 @@ defineProps<{
             </p>
             <ol v-else class="mt-10 space-y-6">
                 <li v-for="(question, index) in questions" :key="question.id" class="rounded-card border bg-white p-6 shadow-sm">
-                    <p class="text-xs font-semibold uppercase tracking-wide text-muted-soft">Question {{ index + 1 }}</p>
+                    <p class="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-soft">
+                        Question {{ index + 1 }}
+                        <span v-if="question.source" class="rounded-full bg-light-teal px-2 py-0.5 normal-case tracking-normal text-dark-teal">{{
+                            question.source
+                        }}</span>
+                    </p>
                     <RichText :html="question.body_html" :text="question.body" class="mt-2 text-base text-ink" />
                     <ul class="mt-4 space-y-2">
                         <li
@@ -50,8 +58,12 @@ defineProps<{
                         v-if="question.explanation"
                         :html="question.explanation_html"
                         :text="question.explanation"
-                        class="mt-4 border-l-2 border-teal pl-3 text-sm text-muted-strong"
+                        class="mt-4 border-l-2 border-teal pl-3 text-sm text-ink"
                     />
+                    <div v-if="question.mnemonics_html" class="border-amber-500 bg-amber-50 mt-4 rounded-control border-l-4 p-4">
+                        <p class="text-amber-700 text-sm font-semibold">Mnemonic</p>
+                        <RichText :html="question.mnemonics_html" class="mt-1 text-sm text-ink" />
+                    </div>
                 </li>
             </ol>
             <div class="mt-12 flex flex-wrap gap-3">
