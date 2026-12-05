@@ -342,3 +342,20 @@ HTML;
             ['source' => 'Other', 'title' => 'British Society of Gastroenterology guidelines', 'url' => 'https://www.bsg.org.uk/'],
         ]);
 });
+
+it('puts a written picture description into the case and leaves out a drawn one with its explanation', function () {
+    $html = <<<'HTML'
+<!DOCTYPE html><html><head><title>MRCP 2 · Endocrinology</title></head><body><script>
+const Q=[];
+Q.push({t:'Pituitary',s:`A man has large hands.<p><b>What is the diagnosis?</b></p>`,o:['Acromegaly','Gout'],a:0,e:'GH excess.',w:['','No.'],
+ si:'<figure class="fig desc"><figcaption>Image (described)</figcaption><p>Coarse facial features.</p></figure>',xi:'<h3>Image explained</h3><p>Frontal bossing.</p>',r:'NICE CKS',y:['acromegaly']},
+ {t:'Adrenal',s:'A woman has a mass.',o:['Adenoma','Cyst'],a:0,e:'Benign.',w:['','No.'],si:'<figure class="fig"><svg viewBox="0 0 10 10"></svg></figure>',xi:'<h3>Image explained</h3><p>Lipid-rich.</p>',r:'NICE CKS',y:['adrenal']});
+</script></body></html>
+HTML;
+    [$described, $drawn] = (new HtmlQuizParser)->parse($html);
+
+    expect($described['stem'])->toContain('Coarse facial features.')->toEndWith('**What is the diagnosis?**')
+        ->and($described['explanation'])->toContain('Frontal bossing.')
+        ->and($drawn['stem'])->not->toContain('svg')
+        ->and($drawn['explanation'])->not->toContain('Lipid-rich.');
+});

@@ -276,6 +276,16 @@ class HtmlQuizParser
         } else {
             $rawStem = is_string($item['s'] ?? null) ? $item['s'] : [];
         }
+        // si: the picture of the case. A written description goes into the case, before
+        // the closing question; a drawn (SVG) picture is left out, as the page itself does,
+        // together with xi, the explanation of that picture.
+        $picture = $this->str($item['si'] ?? '');
+        $drawnPicture = stripos($picture, '<svg') !== false;
+        if ($picture !== '' && ! $drawnPicture && is_string($rawStem)) {
+            $rawStem = preg_match('/^(.*)(<p>\s*<b>[^<]*\?\s*<\/b>\s*<\/p>)\s*$/s', $rawStem, $parts) === 1
+                ? $parts[1].$picture.$parts[2]
+                : $rawStem.$picture;
+        }
         $stem = [];
         foreach (is_array($rawStem) ? $rawStem : [$rawStem] as $paragraph) {
             $stem[] = $this->markdown($this->str($paragraph));
@@ -364,6 +374,12 @@ class HtmlQuizParser
             $explanationHtml .= $table;
             $heading = stripos($table, '<table') === false && stripos($table, '<svg') !== false ? 'Diagram' : 'Summary table';
             $extra[] = '**'.$heading."**\n\n".$this->markdown($table);
+        }
+        // xi: "Image explained" or a diagram after the explanation (dropped with a drawn si).
+        $pictureNote = $this->str($item['xi'] ?? '');
+        if (trim($pictureNote) !== '' && ! $drawnPicture) {
+            $explanationHtml .= $pictureNote;
+            $extra[] = $this->markdown($pictureNote);
         }
         if ($extra !== []) {
             $explanation = trim($explanation."\n\n".implode("\n\n", $extra));
