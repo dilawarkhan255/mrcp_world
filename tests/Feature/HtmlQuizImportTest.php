@@ -359,3 +359,54 @@ HTML;
         ->and($drawn['stem'])->not->toContain('svg')
         ->and($drawn['explanation'])->not->toContain('Lipid-rich.');
 });
+
+it('reads QB and DATA lists, Q({ … }) calls with the case in t, and the alternate field names', function () {
+    $qb = '<!DOCTYPE html><html><head><title>MRCP Part 1 · Cardiology</title></head><body><script>const QB = [{"t":"Resus","s":"A man arrests in the lab. What first?","o":["Shock","Thump"],"a":0,"eh":"<p>Shock first.</p>","wh":["","Not advised."],"mh":"Shock, shock, shock","tb":[["Rhythm","Action"],[["VF","Shock"]]],"fl":["Confirm arrest","Shock"],"rl":["NICE NG1"],"yl":[{"label":"VF arrest","url":"https://www.youtube.com/watch?v=x"}]}];</script></body></html>';
+    $data = str_replace('const QB = ', 'const DATA = ', $qb);
+    foreach ([$qb, $data] as $html) {
+        $q = (new HtmlQuizParser)->parse($html)[0];
+        expect($q['correct_option'])->toBe('A')
+            ->and($q['explanation'])->toContain('Shock first.')->toContain('| VF | Shock |')->toContain("1. Confirm arrest\n2. Shock")->toContain('**B. Thump**: Not advised.')
+            ->and($q['mnemonics'])->toBe('Shock, shock, shock')
+            ->and($q['references'][0]['title'])->toBe('NICE NG1')
+            ->and($q['youtube_links'][0]['url'])->toBe('https://www.youtube.com/watch?v=x');
+    }
+
+    // A mock exam page: the first option is the answer and the page shuffles the options itself.
+    $mock = <<<'HTML'
+<title>MRCP Part 1 Mock Exam</title><style>body{margin:0}</style><script>
+window.QB=[];function Q(o){window.QB.push(o)}
+Q({s:"Cardiology",k:"vasovagal syncope",t:`<p>A student faints at venepuncture.</p><p class="lead">Which test confirms it?</p>`,
+o:["Tilt table test","EEG","Holter","Echo","CT head"],w:["Not epilepsy.","Not arrhythmic.","No murmur.","No head injury."],e:`<p>Reflex syncope.</p>`,m:`Provoked, prodrome, prompt recovery`,r:["cg109: Transient loss of consciousness"]});
+const QS=window.QB.map((q,i)=>{let opts;if(q.a!==undefined){}else{opts=q.o.map((t,j)=>({t,c:j===0,w:j?q.w[j-1]:""}))}return opts});
+</script>
+HTML;
+    $parser = new HtmlQuizParser;
+    $q = $parser->parse($mock)[0];
+
+    expect($q['subject'])->toBe('Cardiology')
+        ->and($q['stem'])->toStartWith('A student faints at venepuncture.')
+        ->and($q['options'][$q['correct_option']])->toBe('Tilt table test')
+        ->and($q['explanation'])->toContain('**'.array_search('EEG', $q['options'], true).'. EEG**: Not epilepsy.')
+        ->and($q['references'][0])->toBe(['source' => 'NICE', 'title' => 'NICE CG109: Transient loss of consciousness'])
+        // The same order on every upload.
+        ->and($parser->parse($mock)[0]['options'])->toBe($q['options']);
+});
+
+it('reads a JSON question block of more than a megabyte', function () {
+    $item = ['topic' => 'Gait', 'stem' => str_repeat('A long case. ', 300), 'lead' => 'Which diagnosis?', 'opts' => ['NPH', 'PD'], 'ans' => 0, 'sec' => [['h' => 'Why A is correct', 'html' => '<p>Triad.</p>']]];
+    $html = '<!DOCTYPE html><html><head><title>MRCP Part 1 Neurology pastpapers</title></head><body><script type="application/json" id="qdata">'
+        .json_encode(array_fill(0, 400, $item)).'</script></body></html>';
+
+    expect(strlen($html))->toBeGreaterThan(1_000_000)
+        ->and(count((new HtmlQuizParser)->parse($html)))->toBe(400);
+});
+
+it('updates the same question uploaded again from a page with another title, instead of copying it', function () {
+    $page = fn (string $title): string => '<!DOCTYPE html><html><head><title>MRCP Part 1 · '.$title.'</title></head><body><script>const Q=[{"t":"Opioids","s":"A woman on pethidine has a seizure. Why?","o":["Norpethidine","Morphine"],"a":0,"e":"<p>Norpethidine.</p>"}];</script></body></html>';
+
+    htmlImport($page('Pharmacology and Therapeutics'), ['category_id' => $this->subject->id]);
+    htmlImport($page('Pharmacology'), ['category_id' => $this->subject->id]);
+
+    expect(Question::where('exam_id', $this->exam->id)->count())->toBe(1);
+});

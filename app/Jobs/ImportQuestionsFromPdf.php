@@ -155,6 +155,15 @@ class ImportQuestionsFromPdf implements ShouldQueue
 
         $code = $prefix.(isset($mcq['key']) ? strtoupper($mcq['key']) : str_pad((string) $number, 3, '0', STR_PAD_LEFT));
         $question = Question::withTrashed()->firstOrNew(['exam_id' => $import->exam_id, 'code' => $code]);
+        // The same question uploaded from a page with another title ("Pharmacology" instead of
+        // "Pharmacology and Therapeutics") has the same fingerprint behind another subject: update
+        // that MCQ rather than adding a copy.
+        if (! $question->exists && preg_match('/^HTML-.+-([0-9A-F]{12})$/', $code, $fingerprint) === 1) {
+            $same = Question::withTrashed()->where('exam_id', $import->exam_id)->where('code', 'like', 'HTML-%-'.$fingerprint[1])->limit(2)->get();
+            if ($same->count() === 1) {
+                $question = $same->first();
+            }
+        }
         $question->fill([
             'category_id' => $categoryId,
             'past_paper_id' => $import->past_paper_id,

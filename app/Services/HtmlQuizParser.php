@@ -40,11 +40,20 @@ class HtmlQuizParser
 {
     private const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
-    /** Where the question data starts: Q.push( / QS.push( calls, or const Q / QS / QUESTIONS = [. */
-    private const SOURCES = '/\b(?:Q|QS|QUESTIONS)\.push\s*(?=\()|\b(?:const|let|var)\s+(?:Q|QS|QUESTIONS|questions)\s*=\s*(?=\[)/';
+    /**
+     * Where the question data starts: Q.push( / QS.push( / QB.push( calls, Q({ … }) calls
+     * (a page's own function Q(o) that collects them), or const Q / QS / QB / QUESTIONS / DATA = [.
+     */
+    private const SOURCES = '/\b(?:Q|QS|QB|QUESTIONS)\.push\s*(?=\()|(?<![\w.$])Q\s*(?=\(\s*\{)|\b(?:const|let|var)\s+(?:Q|QS|QB|QUESTIONS|questions|DATA)\s*=\s*(?=\[)/';
 
-    /** A <script type="application/json"> block holding the questions. */
-    private const JSON_BLOCK = '/<script\b[^>]*type\s*=\s*["\']application\/json["\'][^>]*>(.*?)<\/script>/is';
+    /** The opening tag of a <script type="application/json"> block holding the questions. */
+    private const JSON_OPEN = '/<script\b[^>]*type\s*=\s*["\']application\/json["\'][^>]*>/i';
+
+    /**
+     * Whether the page marks its first option as the answer when a question has no
+     * answer key (it shuffles the options itself before showing them).
+     */
+    private bool $firstOptionCorrect = false;
 
     /** Links in an explanation that point at pictures, shown as the MCQ's image links. */
     private const IMAGE_SITES = '/(radiopaedia|dermnet|litfl\.com\/.*ecg|ecgwaves|tbm=isch|udm=2|images\.google|wikimedia|webeye|eyewiki)/i';
@@ -67,7 +76,7 @@ class HtmlQuizParser
     /** Whether the file looks like such a quiz page. */
     public function looksLikeQuiz(string $html): bool
     {
-        return preg_match('/<html|<!doctype|<script/i', substr($html, 0, 5000)) === 1
+        return preg_match('/<html|<!doctype|<script|<head|<title|<meta|<style/i', substr($html, 0, 5000)) === 1
             && (preg_match(self::SOURCES, $html) === 1 || $this->jsonSources($html) !== []);
     }
 
@@ -77,6 +86,8 @@ class HtmlQuizParser
     public function parse(string $html): array
     {
         $this->context = $this->context($html);
+        // opts = q.o.map((t, j) => ({t, c: j === 0, …})): without an answer key the first option is correct.
+        $this->firstOptionCorrect = preg_match('/\bc\s*:\s*j\s*===?\s*0\b/', $html) === 1;
         // ${T.na} in an explanation is a table of the page's const T: put that table there.
         $html = preg_replace_callback(
             '/\$\{\s*T\.(\w+)\s*\}/',
@@ -168,6 +179,41 @@ class HtmlQuizParser
     }
 
     /**
+     * Options whose first one is the answer, and reasons for the others in order
+     * (w[0] is about option 2): shuffled in an order seeded by the question text, with
+     * the answer index and a reason per option (empty for the answer) set to match.
+     *
+     * @param  array<mixed>  $item
+     * @return array<mixed>
+     */
+    private function shuffleFirstCorrect(array $item): array
+    {
+        $optionKey = array_key_exists('opts', $item) ? 'opts' : (array_key_exists('o', $item) ? 'o' : 'options');
+        $whyKey = array_key_exists('why', $item) ? 'why' : 'w';
+        $options = array_values(is_array($item[$optionKey] ?? null) ? $item[$optionKey] : []);
+        $why = array_values(is_array($item[$whyKey] ?? null) ? $item[$whyKey] : []);
+        if (count($options) < 2) {
+            return $item;
+        }
+        $reasons = count($why) === count($options) - 1 ? ['', ...$why] : array_pad($why, count($options), '');
+
+        // A small generator seeded by the case: the same question gets the same order every time.
+        $seed = (crc32($this->str($item['s'] ?? $item['stem'] ?? $item['t'] ?? '')) % 2147483646) + 1;
+        $order = array_keys($options);
+        for ($i = count($order) - 1; $i > 0; $i--) {
+            $seed = ($seed * 16807) % 2147483647;
+            $j = $seed % ($i + 1);
+            [$order[$i], $order[$j]] = [$order[$j], $order[$i]];
+        }
+
+        $item[$optionKey] = array_map(fn (int $index) => $options[$index], $order);
+        $item[$whyKey] = array_map(fn (int $index) => $reasons[$index] ?? '', $order);
+        $item['ans'] = array_search(0, $order, true);
+
+        return $item;
+    }
+
+    /**
      * The first value present under any of these keys.
      *
      * @param  array<mixed>  $item
@@ -216,7 +262,8 @@ class HtmlQuizParser
         $sources = [];
         foreach ($matches[0] as [$match, $offset]) {
             $at = $offset + strlen($match);
-            $values = str_contains($match, '.push') ? JsLiteral::argumentsAt($html, $at) : JsLiteral::valueAt($html, $at);
+            // .push( and Q( are calls whose arguments are the questions; const X = [ is the list itself.
+            $values = str_contains($match, '.push') || trim($match) === 'Q' ? JsLiteral::argumentsAt($html, $at) : JsLiteral::valueAt($html, $at);
             if (is_array($values) && array_is_list($values) && $values !== []) {
                 $sources[] = $values;
             }
@@ -232,10 +279,17 @@ class HtmlQuizParser
      */
     private function jsonSources(string $html): array
     {
-        preg_match_all(self::JSON_BLOCK, $html, $matches);
+        // The block's end is found with strpos, not a lazy regex: a regex runs out of
+        // backtracking on a block of a megabyte or more and silently finds nothing.
+        preg_match_all(self::JSON_OPEN, $html, $matches, PREG_OFFSET_CAPTURE);
         $sources = [];
-        foreach ($matches[1] as $json) {
-            $values = json_decode(trim($json), true);
+        foreach ($matches[0] as [$tag, $offset]) {
+            $start = $offset + strlen($tag);
+            $end = stripos($html, '</script>', $start);
+            if ($end === false) {
+                continue;
+            }
+            $values = json_decode(trim(substr($html, $start, $end - $start)), true);
             if (is_array($values) && array_is_list($values) && is_array($values[0] ?? null) && is_array($this->pick($values[0], 'opts', 'o', 'options'))) {
                 $sources[] = $values;
             }
@@ -250,6 +304,21 @@ class HtmlQuizParser
      */
     private function question(array $item, int $number, string $pageSubject): array
     {
+        // A page with t = the case (HTML) and s = its specialty ("Cardiology") swaps the
+        // usual roles of t (topic) and s (case): read them the other way round.
+        $caseInT = ! array_key_exists('stem', $item) && ! is_string($item['q'] ?? null)
+            && is_string($item['t'] ?? null) && is_string($item['s'] ?? null)
+            && mb_strlen($this->text($item['s'])) <= 60 && (str_contains($item['t'], '<p') || mb_strlen($item['t']) > 150);
+        if ($caseInT) {
+            $item = ['s' => $item['t'], 'spec' => $item['spec'] ?? $item['s']] + array_diff_key($item, ['t' => true, 's' => true]);
+        }
+
+        // No answer key on a page whose first option is the answer: put the options in a
+        // fixed order of their own (the same on every upload), so the answer is not always A.
+        if ($this->firstOptionCorrect && $this->pick($item, 'ans', 'a', 'answer') === null) {
+            $item = $this->shuffleFirstCorrect($item);
+        }
+
         $options = [];
         $rawOptions = $this->pick($item, 'opts', 'o', 'options');
         foreach (array_values(is_array($rawOptions) ? $rawOptions : []) as $index => $text) {
@@ -310,8 +379,8 @@ class HtmlQuizParser
         }
 
         // The explanation: one field, or the page's sections (explanation, memory hook, why the others are wrong…).
-        $rawExplanation = $this->str($this->pick($item, 'exp', 'expl', 'ex', 'e', 'explanation'));
-        $mnemonic = $this->str($this->pick($item, 'mn', 'm') ?? $topicData['mn'] ?? '');
+        $rawExplanation = $this->str($this->pick($item, 'exp', 'expl', 'ex', 'e', 'eh', 'explanation'));
+        $mnemonic = $this->str($this->pick($item, 'mn', 'm', 'mh') ?? $topicData['mn'] ?? '');
         $sections = [];
         foreach (is_array($item['sec'] ?? null) ? $item['sec'] : [] as $part) {
             $sections[] = [
@@ -348,7 +417,7 @@ class HtmlQuizParser
 
         // Why each other option is wrong (a map or a list per option).
         $why = [];
-        $rawWhy = $this->pick($item, 'why', 'w');
+        $rawWhy = $this->pick($item, 'why', 'w', 'wh');
         // A list one shorter than the options leaves out the correct answer: its
         // reasons belong, in order, to the other options (not to A, B, C… as listed).
         if (is_array($rawWhy) && array_is_list($rawWhy) && $correct !== null && count($rawWhy) === count($options) - 1) {
@@ -370,6 +439,18 @@ class HtmlQuizParser
         // The summary table or diagram: tbh itself, tb naming one in const T / D, or the topic's card.
         $tableKey = is_string($item['tb'] ?? null) ? $item['tb'] : '';
         $table = $this->str($item['tbh'] ?? '') ?: ($this->context['tables'][$tableKey] ?? '') ?: $this->str($item['card'] ?? $topicData['card'] ?? '');
+        // tb as data: [header cells, rows of cells].
+        $tableData = $item['tb'] ?? null;
+        if ($table === '' && is_array($tableData) && array_is_list($tableData) && is_array($tableData[0] ?? null) && is_array($tableData[1] ?? null)) {
+            $cells = fn (array $row, string $tag): string => '<tr>'.implode('', array_map(fn ($cell): string => '<'.$tag.'>'.$this->str($cell).'</'.$tag.'>', $row)).'</tr>';
+            $table = '<table>'.$cells($tableData[0], 'th').implode('', array_map(fn ($row): string => is_array($row) ? $cells($row, 'td') : '', $tableData[1])).'</table>';
+        }
+        // fl: the steps of a pathway, in order.
+        $steps = array_values(array_filter(is_array($item['fl'] ?? null) ? $item['fl'] : [], fn ($step): bool => is_string($step) && trim($step) !== ''));
+        if ($steps !== []) {
+            $explanationHtml .= implode(' ', $steps);
+            $extra[] = "**Pathway**\n\n".implode("\n", array_map(fn (int $index, string $step): string => ($index + 1).'. '.$this->inline($step), array_keys($steps), $steps));
+        }
         if (trim($table) !== '') {
             $explanationHtml .= $table;
             $heading = stripos($table, '<table') === false && stripos($table, '<svg') !== false ? 'Diagram' : 'Summary table';
@@ -394,7 +475,7 @@ class HtmlQuizParser
             $topic = $section.': '.$topic;
         }
         $keywords = $this->text($this->str($this->pick($item, 'at', 'k') ?? ''));
-        $ownVideos = $this->pick($item, 'yt', 'y') !== null || ! empty($topicData['yt']);
+        $ownVideos = $this->pick($item, 'yt', 'y', 'yl') !== null || ! empty($topicData['yt']);
         $videos = $this->videos($item, $topicData, $keywords !== '' ? $keywords : ($topicName !== '' ? $this->text($topicName) : $topic));
         $source = $this->text($this->str($item['src'] ?? ''));
         $original = trim($this->str($item['orig'] ?? ''));
@@ -441,7 +522,7 @@ class HtmlQuizParser
      */
     private function references(array $item, array $topic): array
     {
-        $raw = $this->pick($item, 'refs', 'reftext', 'guide', 'references', 'r', 'ref') ?? ($topic['ref'] ?? null);
+        $raw = $this->pick($item, 'refs', 'reftext', 'rl', 'guide', 'references', 'r', 'ref') ?? ($topic['ref'] ?? null);
         if (is_string($raw)) {
             $raw = $this->splitReferences($this->text($raw));
         }
@@ -451,8 +532,10 @@ class HtmlQuizParser
             $url = $reference['url'];
             if (isset($this->context['refs'][$title])) {
                 ['title' => $title, 'url' => $url] = $this->context['refs'][$title];
-            } elseif (preg_match('/^(NG|CG|QS|TA|PH|NM|DG|IPG)\d+$/i', $title) === 1) {
-                $title = 'NICE '.strtoupper($title);
+            }
+            // A bare NICE code, or one in front of its title ("cg109: Transient loss of …").
+            if (preg_match('/^((?:NG|CG|QS|TA|PH|NM|DG|IPG)\d+)\b(.*)$/is', $title, $code) === 1) {
+                $title = 'NICE '.strtoupper($code[1]).$code[2];
             }
             $source = preg_match('/\bNICE\b/', $title) ? 'NICE' : (preg_match('/\bWHO\b/', $title) ? 'WHO' : 'Other');
             $references[] = ['source' => $source, 'title' => $title] + ($url !== null && preg_match('#^https?://#i', $url) === 1 ? ['url' => $url] : []);
@@ -509,7 +592,7 @@ class HtmlQuizParser
      */
     private function videos(array $item, array $topic, string $keywords): array
     {
-        $links = $this->links($this->pick($item, 'yt', 'y') ?? ($topic['yt'] ?? null));
+        $links = $this->links($this->pick($item, 'yt', 'y', 'yl') ?? ($topic['yt'] ?? null));
         if ($links === [] && $keywords !== '') {
             $links = array_map(fn (string $suffix): array => ['label' => $keywords.$suffix, 'url' => null], [' MRCP Part 1', ' Ninja Nerd', ' Osmosis', ' Zero to Finals']);
         }
