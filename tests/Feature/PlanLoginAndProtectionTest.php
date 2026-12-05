@@ -7,6 +7,7 @@ use App\Models\User;
 use Database\Seeders\ExamSeeder;
 use Database\Seeders\PlanSeeder;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -102,4 +103,28 @@ it('ignores an unknown exam on the login link', function () {
     $this->get('/login?exam=nope')->assertInertia(fn (Assert $page) => $page->where('exam', null));
     $student = User::factory()->create();
     $this->post('/login', ['email' => $student->email, 'password' => 'password', 'exam' => 'nope'])->assertSessionMissing('exam_id');
+});
+
+it('ends the other sessions of a student who logs in, but not of staff', function () {
+    config(['session.driver' => 'database']);
+    $student = User::factory()->create(['remember_token' => 'old-token']);
+    $staff = User::factory()->create();
+    $staff->assignRole('admin');
+    $row = fn (string $id, User $user): array => ['id' => $id, 'user_id' => $user->id, 'ip_address' => '10.0.0.1', 'user_agent' => 'Other device', 'payload' => '', 'last_activity' => time()];
+    DB::table('sessions')->insert([$row('student-phone', $student), $row('staff-laptop', $staff)]);
+
+    $this->post('/login', ['email' => $student->email, 'password' => 'password'])->assertRedirect();
+    expect(DB::table('sessions')->where('id', 'student-phone')->exists())->toBeFalse()
+        ->and($student->fresh()->remember_token)->not->toBe('old-token');
+
+    $this->post('/logout');
+    $this->post('/login', ['email' => $staff->email, 'password' => 'password']);
+    expect(DB::table('sessions')->where('id', 'staff-laptop')->exists())->toBeTrue();
+});
+
+it('limits how often an account can be registered from one visitor', function () {
+    foreach (range(1, 6) as $attempt) {
+        $this->post('/register', ['email' => 'not-an-email'])->assertStatus(302);
+    }
+    $this->post('/register', ['email' => 'not-an-email'])->assertStatus(429);
 });

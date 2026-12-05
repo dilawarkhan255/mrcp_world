@@ -318,3 +318,27 @@ it('marks each kind of explanation heading so it can have its own colour', funct
         ->toContain('<li><strong>A. SIADH</strong>: no.</li>')
         ->toContain('<p>Plain <strong>bold</strong> words stay.</p>');
 });
+
+it('reads the MRCP 2 page layout: labs with normal ranges, the question line, steps, page tables and the NICE map', function () {
+    $html = <<<'HTML'
+<!DOCTYPE html><html><head><title>MRCP 2 · Gastroenterology</title></head><body><script>
+const flow=s=>s.join(' > ');
+const NICE={cg141:["NICE CG141 – Acute upper GI bleeding","https://www.nice.org.uk/guidance/cg141"]};
+Object.assign(NICE,{bsg:["British Society of Gastroenterology guidelines","https://www.bsg.org.uk/"]});
+const T={na:`<table><tr><th>Step</th></tr><tr><td>Urine sodium</td></tr></table>`};
+const Q=[{set:"A",topic:"Upper GI bleeding",stem:`<p>A woman vomits blood.</p>`,labs:[["Haemoglobin","92 g/l","115–155 g/l"],["Urea","16 mmol/l",""]],
+q:"Which is the most appropriate next step?",opts:["PPI","Endoscopy"],ans:1,
+exp:`<p>She is unstable.</p>${flow(["Resuscitate","Endoscopy now"])}${T.na}`,why:["Not before endoscopy.",null],refs:["cg141","bsg"],vids:["GI bleed"],imgs:[]}];
+</script></body></html>
+HTML;
+    $q = (new HtmlQuizParser)->parse($html)[0];
+
+    expect($q['stem'])->toContain('| Investigation | Result | Normal range |')
+        ->toContain('| Haemoglobin | 92 g/l | 115–155 g/l |')
+        ->toEndWith('**Which is the most appropriate next step?**')
+        ->and($q['explanation'])->toContain("1. Resuscitate\n2. Endoscopy now")->toContain('Urine sodium')
+        ->and($q['references'])->toBe([
+            ['source' => 'NICE', 'title' => 'NICE CG141 – Acute upper GI bleeding', 'url' => 'https://www.nice.org.uk/guidance/cg141'],
+            ['source' => 'Other', 'title' => 'British Society of Gastroenterology guidelines', 'url' => 'https://www.bsg.org.uk/'],
+        ]);
+});

@@ -38,6 +38,8 @@ use Inertia\Inertia;
 
 Route::get('/', [LandingController::class, 'index'])->name('home');
 Route::get('/exams/{slug}/demo', [ExamDemoController::class, 'show'])->name('landing.demo');
+// The demo answer is fetched only after a choice, so the page never holds it.
+Route::post('/exams/{slug}/demo/{question}/answer', [ExamDemoController::class, 'answer'])->whereNumber('question')->middleware('throttle:40,1')->name('landing.demo.answer');
 // Texts in config/terms.php and config/privacy.php, owner details in config/legal.php.
 Route::get('/terms', fn () => Inertia::render('Legal/Terms', ['appName' => (string) config('app.name'), ...LegalText::document('terms')]))->name('legal.terms');
 Route::get('/privacy', fn () => Inertia::render('Legal/Privacy', ['appName' => (string) config('app.name'), ...LegalText::document('privacy')]))->name('legal.privacy');

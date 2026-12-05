@@ -9,7 +9,9 @@ use App\Services\SubscriptionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -41,6 +43,7 @@ class AuthenticatedSessionController extends Controller
         $request->authenticate();
 
         $request->session()->regenerate();
+        $this->endOtherDevices($request);
 
         $examId = Exam::where('slug', (string) $request->input('exam', ''))->where('is_active', true)->value('id');
         if ($examId !== null) {
@@ -62,6 +65,32 @@ class AuthenticatedSessionController extends Controller
         }
 
         return redirect($destination);
+    }
+
+    /**
+     * A student account works on one device at a time: logging in ends the
+     * student's sessions elsewhere and makes the remember-me cookie of any
+     * other device useless. Staff accounts are left alone.
+     */
+    private function endOtherDevices(Request $request): void
+    {
+        $user = $request->user();
+        if ($user === null || $user->isStaff() || config('session.driver') !== 'database') {
+            return;
+        }
+
+        DB::connection(config('session.connection'))
+            ->table((string) config('session.table', 'sessions'))
+            ->where('user_id', $user->getAuthIdentifier())
+            ->where('id', '!=', $request->session()->getId())
+            ->delete();
+
+        // A new remember token; this device gets a fresh cookie when it asked to be remembered.
+        $user->setRememberToken(Str::random(60));
+        $user->save();
+        if ($request->boolean('remember')) {
+            Auth::guard('web')->login($user, true);
+        }
     }
 
     /**

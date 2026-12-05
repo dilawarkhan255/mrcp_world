@@ -269,6 +269,10 @@ final class JsLiteral
             return $html.'</table>';
         }
         $texts = array_values(array_filter($args, fn ($arg): bool => is_string($arg) && trim($arg) !== ''));
+        // One list of steps, such as ${flow(["Resuscitate", "Endoscopy", …])}: numbered steps.
+        if ($texts === [] && $head !== null) {
+            return '<ol>'.implode('', array_map(fn ($step): string => '<li>'.$step.'</li>', $head)).'</ol>';
+        }
         if ($texts === []) {
             return '';
         }

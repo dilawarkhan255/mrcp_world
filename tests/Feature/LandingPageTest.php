@@ -109,7 +109,9 @@ it('shows the demo questions of an exam to guests and hides the rest', function 
         ->component('ExamDemo')
         ->has('questions', 1)
         ->where('questions.0.body', 'Demo question')
-        ->where('questions.0.correct_option', 'A')
+        // The answer is not on the page until the visitor chooses.
+        ->missing('questions.0.correct_option')
+        ->missing('questions.0.explanation')
     );
     $this->actingAs(User::factory()->create())->get('/exams/mrcp-part-1/demo')->assertRedirect('/dashboard');
 });
@@ -220,8 +222,21 @@ it('shows the main bank demo questions before the past paper ones, with their mn
         ->has('questions', 2)
         ->where('questions.0.body', 'Bank question')
         ->where('questions.0.source', 'Main MCQ bank')
-        ->where('questions.0.mnemonics_html', '<p>Two is <strong>true</strong>.</p>')
         ->where('questions.1.source', 'Past paper')
-        ->where('questions.1.explanation_html', "<h4 class=\"mw-exp-h mw-exp-h--correct\">Why A is correct</h4>\n<p>Because.</p>")
     );
+    $bank = Question::where('code', 'DEMO-M')->value('id');
+    $paperQuestion = Question::where('code', 'DEMO-P')->value('id');
+    $this->postJson("/exams/mrcp-part-1/demo/{$bank}/answer", ['choice' => 'B'])->assertOk()
+        ->assertJson(['correct_option' => 'B', 'is_correct' => true, 'mnemonics_html' => '<p>Two is <strong>true</strong>.</p>']);
+    $this->postJson("/exams/mrcp-part-1/demo/{$paperQuestion}/answer", ['choice' => 'B'])->assertOk()
+        ->assertJson(['correct_option' => 'A', 'is_correct' => false, 'explanation_html' => "<h4 class=\"mw-exp-h mw-exp-h--correct\">Why A is correct</h4>\n<p>Because.</p>"]);
+});
+
+it('gives the answer of demo questions only, and only for a real option', function () {
+    $demo = Question::create(['exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'code' => 'DEMO-1', 'body' => 'Demo question', 'options' => ['A' => 'One', 'B' => 'Two'], 'correct_option' => 'A', 'is_published' => true, 'is_demo' => true]);
+    $paid = Question::create(['exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'code' => 'PAID-1', 'body' => 'Paid question', 'options' => ['A' => 'One', 'B' => 'Two'], 'correct_option' => 'A', 'is_published' => true]);
+
+    $this->postJson("/exams/mrcp-part-1/demo/{$paid->id}/answer", ['choice' => 'A'])->assertNotFound();
+    $this->postJson("/exams/mrcp-part-1/demo/{$demo->id}/answer", ['choice' => 'E'])->assertUnprocessable();
+    $this->postJson("/exams/no-such-exam/demo/{$demo->id}/answer", ['choice' => 'A'])->assertNotFound();
 });

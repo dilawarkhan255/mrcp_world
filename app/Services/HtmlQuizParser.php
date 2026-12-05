@@ -76,6 +76,14 @@ class HtmlQuizParser
      */
     public function parse(string $html): array
     {
+        $this->context = $this->context($html);
+        // ${T.na} in an explanation is a table of the page's const T: put that table there.
+        $html = preg_replace_callback(
+            '/\$\{\s*T\.(\w+)\s*\}/',
+            fn (array $match): string => str_replace(['`', '${'], ["'", '$ {'], $this->context['tables'][$match[1]] ?? ''),
+            $html,
+        ) ?? $html;
+
         $items = [];
         foreach ([...$this->sources($html), ...$this->jsonSources($html)] as $values) {
             foreach ($values as $item) {
@@ -87,7 +95,6 @@ class HtmlQuizParser
         }
 
         $subject = $this->pageSubject($html);
-        $this->context = $this->context($html);
         $questions = [];
         $keys = [];
         foreach ($items as $index => $item) {
@@ -134,14 +141,17 @@ class HtmlQuizParser
     private function context(string $html): array
     {
         $context = ['topics' => [], 'tables' => [], 'refs' => []];
-        foreach (['T', 'D', 'TOPICS', 'REF', 'REFS'] as $name) {
-            if (preg_match('/(?:const|let|var)\s+'.$name.'\s*=\s*(?=\{)/', $html, $match, PREG_OFFSET_CAPTURE) !== 1) {
-                continue;
+        foreach (['T', 'D', 'TOPICS', 'REF', 'REFS', 'NICE'] as $name) {
+            // const NAME = { … }, and more entries added later by Object.assign(NAME, { … }).
+            preg_match_all('/(?:(?:const|let|var)\s+'.$name.'\s*=\s*|Object\.assign\(\s*'.$name.'\s*,\s*)(?=\{)/', $html, $matches, PREG_OFFSET_CAPTURE);
+            $map = [];
+            foreach ($matches[0] as [$match, $offset]) {
+                $part = JsLiteral::valueAt($html, $offset + strlen($match));
+                $map = is_array($part) && ! array_is_list($part) ? $part + $map : $map;
             }
-            $map = JsLiteral::valueAt($html, $match[0][1] + strlen($match[0][0]));
-            foreach (is_array($map) ? $map : [] as $key => $value) {
+            foreach ($map as $key => $value) {
                 $key = (string) $key;
-                if (in_array($name, ['REF', 'REFS'], true)) {
+                if (in_array($name, ['REF', 'REFS', 'NICE'], true)) {
                     $link = $this->links([$value])[0] ?? null;
                     if ($link !== null) {
                         $context['refs'][$key] = ['title' => $link['label'], 'url' => $link['url']];
@@ -270,20 +280,23 @@ class HtmlQuizParser
         foreach (is_array($rawStem) ? $rawStem : [$rawStem] as $paragraph) {
             $stem[] = $this->markdown($this->str($paragraph));
         }
-        $lab = [];
-        foreach (is_array($item['lab'] ?? null) ? $item['lab'] : [] as $row) {
-            if (is_array($row) && count($row) >= 2) {
-                $lab[] = '| '.$this->cell($this->str($row[0] ?? '')).' | '.$this->cell($this->str($row[1] ?? '')).' |';
-            }
-        }
+        // Rows of [test, result] or [test, result, normal range].
+        $rows = array_values(array_filter((array) ($this->pick($item, 'lab', 'labs') ?? []), fn ($row): bool => is_array($row) && count($row) >= 2));
+        $withRange = array_filter($rows, fn (array $row): bool => trim($this->str($row[2] ?? '')) !== '') !== [];
+        $lab = array_map(fn (array $row): string => '| '.implode(' | ', array_map(
+            fn (int $column): string => $this->cell($this->str($row[$column] ?? '')),
+            $withRange ? [0, 1, 2] : [0, 1],
+        )).' |', $rows);
         if ($lab !== []) {
-            $stem[] = "| Investigation | Result |\n| --- | --- |\n".implode("\n", $lab);
+            $stem[] = ($withRange ? "| Investigation | Result | Normal range |\n| --- | --- | --- |\n" : "| Investigation | Result |\n| --- | --- |\n").implode("\n", $lab);
         }
         foreach (is_array($item['stem2'] ?? null) ? $item['stem2'] : [] as $paragraph) {
             $stem[] = $this->markdown($this->str($paragraph));
         }
-        if (trim($this->str($item['lead'] ?? '')) !== '') {
-            $stem[] = '**'.$this->inline($this->str($item['lead'])).'**';
+        // The question itself: lead, or q when the case is in stem.
+        $lead = $this->str($item['lead'] ?? '') ?: (array_key_exists('stem', $item) && is_string($item['q'] ?? null) ? $item['q'] : '');
+        if (trim($lead) !== '') {
+            $stem[] = '**'.$this->inline($lead).'**';
         }
 
         // The explanation: one field, or the page's sections (explanation, memory hook, why the others are wrong…).
@@ -412,7 +425,7 @@ class HtmlQuizParser
      */
     private function references(array $item, array $topic): array
     {
-        $raw = $this->pick($item, 'refs', 'guide', 'references', 'r', 'ref') ?? ($topic['ref'] ?? null);
+        $raw = $this->pick($item, 'refs', 'reftext', 'guide', 'references', 'r', 'ref') ?? ($topic['ref'] ?? null);
         if (is_string($raw)) {
             $raw = $this->splitReferences($this->text($raw));
         }
