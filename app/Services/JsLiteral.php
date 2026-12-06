@@ -92,6 +92,8 @@ final class JsLiteral
             $char === '`' => $this->template(),
             $char === '-' || ctype_digit($char) => $this->number(),
             $char === '' => throw new \RuntimeException('Unexpected end of script'),
+            // (x) => …: code, not data; the caller skips the rest of it.
+            $char === '(' => null,
             default => $this->word(),
         };
     }
@@ -117,6 +119,7 @@ final class JsLiteral
             if ($this->peek() === ':') {
                 $this->pos++;
                 $object[(string) $key] = $this->value();
+                $this->skipRest($object, (string) $key, '}');
             } else {
                 $object[(string) $key] = null; // shorthand { name }: a variable we cannot know
             }
@@ -149,6 +152,7 @@ final class JsLiteral
                 }
             } else {
                 $items[] = $this->value();
+                $this->skipRest($items, array_key_last($items), ']');
             }
             $this->space();
             if ($this->peek() === ',') {
@@ -339,6 +343,56 @@ final class JsLiteral
         }
 
         return mb_chr($code, 'UTF-8') ?: '';
+    }
+
+    /**
+     * After a value, code that is not data (an arrow function such as fmt: v => v + '%',
+     * maths, a ternary) runs on to the next , or the closing bracket: skip it and keep
+     * nothing for that entry, so one formatter does not lose a whole question.
+     *
+     * @param  array<int|string, mixed>  $values
+     */
+    private function skipRest(array &$values, int|string|null $key, string $close): void
+    {
+        $this->space();
+        $char = $this->peek();
+        if ($char === ',' || $char === $close || $char === '') {
+            return;
+        }
+        if ($key !== null) {
+            $values[$key] = null;
+        }
+        $depth = 0;
+        while ($this->pos < $this->length) {
+            $char = $this->src[$this->pos];
+            if ($depth === 0 && ($char === ',' || $char === $close)) {
+                return;
+            }
+            if ($char === '"' || $char === "'") {
+                $this->quoted($char);
+
+                continue;
+            }
+            if ($char === '`') {
+                $this->template();
+
+                continue;
+            }
+            if ($char === '/' && in_array($this->src[$this->pos + 1] ?? '', ['/', '*'], true)) {
+                $this->space();
+
+                continue;
+            }
+            if (in_array($char, ['(', '[', '{'], true)) {
+                $depth++;
+            } elseif (in_array($char, [')', ']', '}'], true)) {
+                if ($depth === 0) {
+                    throw new \RuntimeException('Unbalanced code at '.$this->pos);
+                }
+                $depth--;
+            }
+            $this->pos++;
+        }
     }
 
     private function skipBalanced(string $close): void

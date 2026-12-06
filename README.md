@@ -112,7 +112,7 @@ Format changed PHP files only with `php vendor/laravel/pint/builds/pint <files>`
 
 Change APP_NAME in .env and run php artisan config:clear. Laravel reads config('app.name'); Vue uses the APP_NAME constant in resources/js/lib/brand.ts, supplied by the server's HTML data-app-name attribute at runtime. The admin panel uses the same value.
 
-Colours come from the logo: navy `#0B2A6F` for text (the word "World"), the rainbow of the "M" (orange `#F28C28`, yellow `#F5C518`, green `#2DBE4E`, cyan `#1BB8D6`, blue `#1E6FD9`, purple `#5B3FC4`) for accents and sidebar icons, and green `#15803D` for the buttons of the public site. Sora is used for headings and Manrope for body text (local font packages). The logo files are in public/brand. Light, dark and system appearances persist in local storage and are shared with the admin panel.
+Colours come from the logo: navy `#0B2A6F` for text (the word "World"), the rainbow of the "M" (orange `#F28C28`, yellow `#F5C518`, green `#2DBE4E`, cyan `#1BB8D6`, blue `#1E6FD9`, purple `#5B3FC4`) for accents and sidebar icons, and green `#15803D` for the buttons of the public site. The student site uses IBM Plex Sans for the interface and Source Serif 4 for reading text such as MCQ stems (local font packages); the admin panel keeps Manrope. The logo files are in public/brand. Light, dark and system appearances persist in local storage and are shared with the admin panel.
 
 ## Apache virtual host (optional, manual)
 

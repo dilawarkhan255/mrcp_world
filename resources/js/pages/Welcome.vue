@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import ExamGrid from '@/components/landing/ExamGrid.vue';
+import FeatureGrid from '@/components/landing/FeatureGrid.vue';
 import FeatureSplit from '@/components/landing/FeatureSplit.vue';
+import FinalCta from '@/components/landing/FinalCta.vue';
 import Hero from '@/components/landing/Hero.vue';
 import PricingPlans from '@/components/landing/PricingPlans.vue';
 import ScoreHistogram from '@/components/landing/ScoreHistogram.vue';
@@ -8,7 +10,7 @@ import TextbookCard from '@/components/landing/TextbookCard.vue';
 import TopicProgressCard from '@/components/landing/TopicProgressCard.vue';
 import { landingCopy, landingSeo } from '@/content/landing';
 import PublicLayout from '@/layouts/PublicLayout.vue';
-import type { LandingExam, LandingHistogram, LandingPlanGroup } from '@/types/landing';
+import type { LandingExam, LandingHistogram, LandingPlanGroup, LandingStats } from '@/types/landing';
 import { Head } from '@inertiajs/vue3';
 import { computed } from 'vue';
 const props = defineProps<{
@@ -16,6 +18,7 @@ const props = defineProps<{
     exams: LandingExam[];
     plans: LandingPlanGroup[];
     histogram: LandingHistogram;
+    stats?: LandingStats;
 }>();
 const demoSlug = computed(() => props.exams[0]?.slug ?? null);
 </script>
@@ -23,17 +26,19 @@ const demoSlug = computed(() => props.exams[0]?.slug ?? null);
     <!-- Description, canonical, social and structured data come from the server (App\Support\Seo in app.blade.php). -->
     <Head :title="landingSeo.title" />
     <PublicLayout :app-name="appName">
-        <Hero :demo-slug="demoSlug" />
+        <Hero :demo-slug="demoSlug" :stats="stats" />
         <ExamGrid :exams="exams" />
-        <FeatureSplit id="features" tone="white" :title="landingCopy.features.textbook.title" :body="landingCopy.features.textbook.body">
+        <FeatureGrid />
+        <FeatureSplit tone="surface" :title="landingCopy.features.textbook.title" :body="landingCopy.features.textbook.body">
             <TextbookCard />
         </FeatureSplit>
-        <FeatureSplit tone="surface" visual="left" :title="landingCopy.features.build.title" :body="landingCopy.features.build.body">
+        <FeatureSplit tone="white" visual="left" :title="landingCopy.features.build.title" :body="landingCopy.features.build.body">
             <TopicProgressCard />
         </FeatureSplit>
-        <FeatureSplit tone="white" :title="landingCopy.features.compare.title" :body="landingCopy.features.compare.body">
+        <FeatureSplit tone="surface" :title="landingCopy.features.compare.title" :body="landingCopy.features.compare.body">
             <ScoreHistogram :histogram="histogram" />
         </FeatureSplit>
         <PricingPlans :plans="plans" />
+        <FinalCta :plans="plans" :demo-slug="demoSlug" />
     </PublicLayout>
 </template>

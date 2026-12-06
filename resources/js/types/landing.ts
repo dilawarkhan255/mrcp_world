@@ -5,6 +5,17 @@ export interface LandingExam {
     description: string | null;
     code: string;
     question_count: number;
+    /** Subjects with published MCQs, and published past papers, of the exam's bank. */
+    subject_count?: number;
+    paper_count?: number;
+}
+
+/** Real totals shown on the landing page. */
+export interface LandingStats {
+    questions: number;
+    papers: number;
+    chapters: number;
+    images: number;
 }
 
 export interface LandingPlan {

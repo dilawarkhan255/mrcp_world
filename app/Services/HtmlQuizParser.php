@@ -77,7 +77,7 @@ class HtmlQuizParser
     public function looksLikeQuiz(string $html): bool
     {
         return preg_match('/<html|<!doctype|<script|<head|<title|<meta|<style/i', substr($html, 0, 5000)) === 1
-            && (preg_match(self::SOURCES, $html) === 1 || $this->jsonSources($html) !== []);
+            && (preg_match(self::SOURCES, $html) === 1 || $this->jsonSources($html) !== [] || is_array($this->dataObject($html)['qs'] ?? null));
     }
 
     /**
@@ -174,8 +174,36 @@ class HtmlQuizParser
                 }
             }
         }
+        // DATA.topics names each topic code: {A: "Arrhythmias & ALS"}.
+        $topics = $this->dataObject($html)['topics'] ?? null;
+        foreach (is_array($topics) ? $topics : [] as $key => $name) {
+            if (is_string($name) && $name !== '') {
+                $context['topics'][(string) $key] ??= ['name' => $name];
+            }
+        }
 
         return $context;
+    }
+
+    /** @var array<string, array<mixed>> The page's const DATA = { … } object, read once per page. */
+    private array $dataObjects = [];
+
+    /**
+     * The page's const DATA = { … } object (an object, not a list), or [].
+     *
+     * @return array<mixed>
+     */
+    private function dataObject(string $html): array
+    {
+        $hash = md5($html);
+        if (! isset($this->dataObjects[$hash])) {
+            $value = preg_match('/\b(?:const|let|var)\s+DATA\s*=\s*(?=\{)/', $html, $match, PREG_OFFSET_CAPTURE) === 1
+                ? JsLiteral::valueAt($html, $match[0][1] + strlen($match[0][0]))
+                : null;
+            $this->dataObjects = [$hash => is_array($value) && ! array_is_list($value) ? $value : []];
+        }
+
+        return $this->dataObjects[$hash];
     }
 
     /**
@@ -268,6 +296,11 @@ class HtmlQuizParser
                 $sources[] = $values;
             }
         }
+        // const DATA = {topics: {A: "Arrhythmias"}, qs: [ … ]}: the questions are its list.
+        $list = $this->dataObject($html)['qs'] ?? $this->dataObject($html)['questions'] ?? null;
+        if (is_array($list) && array_is_list($list) && $list !== []) {
+            $sources[] = $list;
+        }
 
         return $sources;
     }
@@ -313,6 +346,36 @@ class HtmlQuizParser
             $item = ['s' => $item['t'], 'spec' => $item['spec'] ?? $item['s']] + array_diff_key($item, ['t' => true, 's' => true]);
         }
 
+        // img: {k, o, cap, note, y}: a picture the page draws itself from k and o. We cannot draw
+        // it, so its written caption goes into the case (like si) and its note into the explanation
+        // (like xi); y, the page's own picture search, becomes an image link.
+        // {k: 'film', mod, find}: a written finding ("CXR: …") goes into the case too, and
+        // {k: 'svg', mod, pre, post}: drawn pictures the page ships (ECGs, scans) are kept as
+        // diagrams, pre in the case and post after the explanation. ix explains the picture.
+        $figureStem = '';
+        $figureNote = $this->str($item['ix'] ?? '');
+        $figure = is_array($item['img'] ?? null) && ! array_is_list($item['img']) ? $item['img'] : null;
+        if ($figure !== null && ! isset($item['si'])) {
+            $kind = trim($this->text($this->str($figure['mod'] ?? '')));
+            $caption = trim($this->str($figure['cap'] ?? $figure['find'] ?? ''));
+            $note = trim($this->str($figure['note'] ?? ''));
+            $drawn = trim($this->str($figure['pre'] ?? ''));
+            if ($caption !== '') {
+                $figureStem = '<p><i>'.($kind !== '' ? $kind : 'Image').': '.$caption.'</i></p>';
+            } elseif (stripos($drawn, '<svg') !== false) {
+                $figureStem = ($kind !== '' ? '<p><i>'.$kind.':</i></p>' : '').$drawn;
+            }
+            $post = trim($this->str($figure['post'] ?? ''));
+            if ($note !== '' && $figureNote === '') {
+                $figureNote = '<p><b>Image explained:</b> '.$note.'</p>';
+            }
+            if (stripos($post, '<svg') !== false) {
+                $figureNote .= $post;
+            }
+            $search = trim($this->text($this->str($figure['y'] ?? '')));
+            $item['img'] = $search === '' ? [] : [[$search.' (Google Images)', 'https://www.google.com/search?tbm=isch&q='.rawurlencode($search)]];
+        }
+
         // No answer key on a page whose first option is the answer: put the options in a
         // fixed order of their own (the same on every upload), so the answer is not always A.
         if ($this->firstOptionCorrect && $this->pick($item, 'ans', 'a', 'answer') === null) {
@@ -354,6 +417,11 @@ class HtmlQuizParser
             $rawStem = preg_match('/^(.*)(<p>\s*<b>[^<]*\?\s*<\/b>\s*<\/p>)\s*$/s', $rawStem, $parts) === 1
                 ? $parts[1].$picture.$parts[2]
                 : $rawStem.$picture;
+        }
+        if ($figureStem !== '' && is_string($rawStem)) {
+            $rawStem = preg_match('/^(.*)(<p>\s*<b>[^<]*\?\s*<\/b>\s*<\/p>)\s*$/s', $rawStem, $parts) === 1
+                ? $parts[1].$figureStem.$parts[2]
+                : $rawStem.$figureStem;
         }
         $stem = [];
         foreach (is_array($rawStem) ? $rawStem : [$rawStem] as $paragraph) {
@@ -457,7 +525,7 @@ class HtmlQuizParser
             $extra[] = '**'.$heading."**\n\n".$this->markdown($table);
         }
         // xi: "Image explained" or a diagram after the explanation (dropped with a drawn si).
-        $pictureNote = $this->str($item['xi'] ?? '');
+        $pictureNote = $this->str($item['xi'] ?? '') ?: $figureNote;
         if (trim($pictureNote) !== '' && ! $drawnPicture) {
             $explanationHtml .= $pictureNote;
             $extra[] = $this->markdown($pictureNote);
@@ -475,9 +543,21 @@ class HtmlQuizParser
             $topic = $section.': '.$topic;
         }
         $keywords = $this->text($this->str($this->pick($item, 'at', 'k') ?? ''));
-        $ownVideos = $this->pick($item, 'yt', 'y', 'yl') !== null || ! empty($topicData['yt']);
+        // c: a short search term ("Anterior STEMI primary PCI") or the learning point itself
+        // ("Patients with tachycardia and shock should receive … DC shocks"), shown as a key point.
+        $point = $this->text($this->str(is_string($item['c'] ?? null) ? $item['c'] : ''));
+        $keyPoint = str_word_count($point) >= 8 ? $point : '';
+        if ($keywords === '' && $keyPoint === '' && $point !== '') {
+            $keywords = preg_replace('/^(?:ECG|CXR|CT|MRI|Echo)\s*:\s*/i', '', $point) ?? $point;
+        }
+        $ownVideos = $this->pick($item, 'yt', 'y', 'yl', 'vids') !== null || ! empty($topicData['yt']);
         $videos = $this->videos($item, $topicData, $keywords !== '' ? $keywords : ($topicName !== '' ? $this->text($topicName) : $topic));
         $source = $this->text($this->str($item['src'] ?? ''));
+        // A set code of the page's DATA.sources map ({s1: "Set 1"}) is shown by its name.
+        $sets = $this->dataObjects !== [] ? (reset($this->dataObjects)['sources'] ?? null) : null;
+        if (is_array($sets) && is_string($sets[$source] ?? null)) {
+            $source = $this->text($sets[$source]);
+        }
         $original = trim($this->str($item['orig'] ?? ''));
         $subject = $this->text($this->str($item['spec'] ?? '')) ?: $pageSubject;
 
@@ -503,7 +583,7 @@ class HtmlQuizParser
             'subject' => $subject,
             // The search term (atlas matches): the page's keywords, else the first video it names, else the topic.
             'title' => $keywords !== '' ? $keywords : (! empty($topicData['yt']) && $topicName !== '' ? $this->text($topicName) : ($ownVideos ? ($videos[0]['label'] ?? $topic) : $topic)),
-            'key_points' => '',
+            'key_points' => $keyPoint === '' ? '' : '- '.$keyPoint,
             'mnemonics' => $this->markdown($mnemonic),
             'references' => $references,
             'image_links' => $images,
@@ -592,7 +672,7 @@ class HtmlQuizParser
      */
     private function videos(array $item, array $topic, string $keywords): array
     {
-        $links = $this->links($this->pick($item, 'yt', 'y', 'yl') ?? ($topic['yt'] ?? null));
+        $links = $this->links($this->pick($item, 'yt', 'y', 'yl', 'vids') ?? ($topic['yt'] ?? null));
         if ($links === [] && $keywords !== '') {
             $links = array_map(fn (string $suffix): array => ['label' => $keywords.$suffix, 'url' => null], [' MRCP Part 1', ' Ninja Nerd', ' Osmosis', ' Zero to Finals']);
         }
@@ -622,6 +702,13 @@ class HtmlQuizParser
         }
         foreach ($this->links($item['img'] ?? null) as $link) {
             if ($link['url'] !== null && preg_match('#^https?://#i', $link['url']) === 1) {
+                $images[] = ['label' => $link['label'], 'url' => $link['url']];
+            }
+        }
+        // links: the page's further reading; those on picture sites (LITFL ECGs, Radiopaedia cases) are image links.
+        foreach ($this->links($item['links'] ?? null) as $link) {
+            if ($link['url'] !== null && preg_match('#^https?://#i', $link['url']) === 1
+                && (preg_match(self::IMAGE_SITES, $link['url']) === 1 || (preg_match('/\b(ECGs?|X-rays?|images?|pictures?|real cases)\b/i', $link['label']) === 1 && preg_match('/youtube\.com|youtu\.be/i', $link['url']) !== 1))) {
                 $images[] = ['label' => $link['label'], 'url' => $link['url']];
             }
         }

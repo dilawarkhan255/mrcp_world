@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AtlasImage;
 use App\Models\Exam;
+use App\Models\PastPaper;
 use App\Models\Plan;
 use App\Models\Question;
 use App\Models\ScoreDistribution;
+use App\Models\TextbookChapter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -26,6 +29,7 @@ class LandingController extends Controller
             'exams' => $this->exams(),
             'plans' => $this->plans(),
             'histogram' => $this->histogram(),
+            'stats' => $this->stats(),
             'appName' => (string) config('app.name'),
         ]);
     }
@@ -41,6 +45,11 @@ class LandingController extends Controller
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get(['id', 'content_exam_id', 'name', 'slug', 'description', 'code']);
+        $contentIds = $exams->map(fn (Exam $exam): int => $exam->contentId())->unique()->values();
+        $subjects = Question::published()->whereIn('exam_id', $contentIds)->whereNotNull('category_id')
+            ->groupBy('exam_id')->selectRaw('exam_id, COUNT(DISTINCT category_id) AS total')->pluck('total', 'exam_id');
+        $papers = PastPaper::where('is_published', true)->whereIn('exam_id', $contentIds)
+            ->groupBy('exam_id')->selectRaw('exam_id, COUNT(*) AS total')->pluck('total', 'exam_id');
         // An exam that shares another exam's bank shows that bank's count. One grouped query for every exam.
         $counts = Question::published()
             ->whereIn('exam_id', $exams->map(fn (Exam $exam): int => $exam->contentId())->unique()->values())
@@ -55,7 +64,26 @@ class LandingController extends Controller
             'description' => $exam->description,
             'code' => $exam->tileCode(),
             'question_count' => (int) ($counts[$exam->contentId()] ?? 0),
+            'subject_count' => (int) ($subjects[$exam->contentId()] ?? 0),
+            'paper_count' => (int) ($papers[$exam->contentId()] ?? 0),
         ])->all();
+    }
+
+    /**
+     * Real totals for the landing page: what a subscriber gets today.
+     *
+     * @return array{questions: int, papers: int, chapters: int, images: int}
+     */
+    private function stats(): array
+    {
+        $exams = Exam::where('is_active', true)->get(['id', 'content_exam_id'])->map(fn (Exam $exam): int => $exam->contentId())->unique()->values();
+
+        return [
+            'questions' => Question::published()->whereIn('exam_id', $exams)->count(),
+            'papers' => PastPaper::where('is_published', true)->whereIn('exam_id', $exams)->count(),
+            'chapters' => TextbookChapter::published()->whereIn('exam_id', $exams)->count(),
+            'images' => AtlasImage::published()->count(),
+        ];
     }
 
     /**

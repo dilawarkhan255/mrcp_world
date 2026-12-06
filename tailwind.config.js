@@ -2,7 +2,8 @@ import defaultTheme from 'tailwindcss/defaultTheme';
 
 /** @type {import('tailwindcss').Config} */
 export default {
-    darkMode: ['class'],
+    // dark: applies under html.dark, except inside .force-light (the public pages stay light, demo included).
+    darkMode: ['variant', '&:is(.dark *):not(.force-light, .force-light *)'],
     content: [
         './vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php',
         './storage/framework/views/*.php',
@@ -12,9 +13,9 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Manrope', ...defaultTheme.fontFamily.sans],
+                sans: ['"IBM Plex Sans"', ...defaultTheme.fontFamily.sans],
                 // Headings share the body face; long reading text (MCQ stems, explanations) is set in a book serif.
-                heading: ['Manrope', ...defaultTheme.fontFamily.sans],
+                heading: ['"IBM Plex Sans"', ...defaultTheme.fontFamily.sans],
                 serif: ['"Source Serif 4"', 'Charter', '"Bitstream Charter"', '"Sitka Text"', 'Cambria', 'Georgia', 'serif'],
             },
             borderRadius: {

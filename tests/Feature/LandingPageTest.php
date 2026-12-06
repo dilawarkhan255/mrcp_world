@@ -196,8 +196,8 @@ it('links the logo to the home page and the sections from every public page', fu
         ->toContain("{ label: 'Home', href: '/' }")->not->toContain("label: 'Exams'")->toContain("href: '/#features'")->toContain("href: '/#pricing'")
         ->toContain("href: '/terms'")->toContain("href: '/privacy'")->toContain("href: '/contact'")->toContain("href: '/cookie-settings'");
     // The sections the links point at exist on the landing page.
-    $welcome = file_get_contents(resource_path('js/pages/Welcome.vue'));
-    expect($welcome)->toContain('id="features"')
+    expect(file_get_contents(resource_path('js/pages/Welcome.vue')))->toContain('<FeatureGrid />')
+        ->and(file_get_contents(resource_path('js/components/landing/FeatureGrid.vue')))->toContain('id="features"')
         ->and(file_get_contents(resource_path('js/components/landing/ExamGrid.vue')))->toContain('id="exams"')
         ->and(file_get_contents(resource_path('js/components/landing/PricingPlans.vue')))->toContain('id="pricing"');
 });
@@ -242,4 +242,18 @@ it('gives the answer of demo questions only, and only for a real option', functi
     $this->postJson("/exams/mrcp-part-1/demo/{$paid->id}/answer", ['choice' => 'A'])->assertNotFound();
     $this->postJson("/exams/mrcp-part-1/demo/{$demo->id}/answer", ['choice' => 'E'])->assertUnprocessable();
     $this->postJson("/exams/no-such-exam/demo/{$demo->id}/answer", ['choice' => 'A'])->assertNotFound();
+});
+
+it('shows real totals and per-exam numbers on the landing page', function () {
+    $paper = PastPaper::create(['exam_id' => $this->exam->id, 'year' => 2025, 'title' => 'Paper 1', 'slug' => 'paper-1', 'is_published' => true]);
+    Question::create(['exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'code' => 'ST-1', 'body' => 'One', 'options' => ['A' => 'x', 'B' => 'y'], 'correct_option' => 'A', 'is_published' => true]);
+    Question::create(['exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'past_paper_id' => $paper->id, 'code' => 'ST-2', 'body' => 'Two', 'options' => ['A' => 'x', 'B' => 'y'], 'correct_option' => 'A', 'is_published' => true]);
+    Question::create(['exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'code' => 'ST-3', 'body' => 'Draft', 'options' => ['A' => 'x', 'B' => 'y'], 'correct_option' => 'A', 'is_published' => false]);
+
+    $this->get('/')->assertInertia(fn (Assert $page) => $page
+        ->where('stats.questions', 2)
+        ->where('stats.papers', 1)
+        ->where('exams.0.question_count', 2)
+        ->where('exams.0.subject_count', 1)
+        ->where('exams.0.paper_count', 1));
 });

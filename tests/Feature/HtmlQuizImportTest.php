@@ -410,3 +410,58 @@ it('updates the same question uploaded again from a page with another title, ins
 
     expect(Question::where('exam_id', $this->exam->id)->count())->toBe(1);
 });
+
+it('reads pages whose questions carry formatter functions and pictures the page draws itself', function () {
+    // Regression: an arrow function inside a question (fmt: v => v + '%') stopped the whole page.
+    $html = <<<'HTML'
+<!doctype html><html><head><title>MRCP 2 · Haematology &amp; Oncology</title></head><body><script>
+const Q=[];
+Q.push(
+{t:`Plasma cell disorders`,
+s:`A 58-year-old man has back pain. MRI is shown. What is the most appropriate treatment?`,
+img:{k:'bars',o:{rows:[['Hb',90,'','#c0182f']],fmt:v=>v===32?'0.8 g/L':v+' g/L'},cap:`Sagittal T1 MRI: a single T7 lesion.`,note:`Normal marrow is bright on T1.`,y:`MRI spine plasmacytoma`},
+keep:true,o:[`Chemotherapy`,`Radiotherapy to T7`,`Surgery`],a:1,
+e:`<p>Solitary plasmacytoma: <b>radiotherapy</b>.</p>`},
+{t:`Coagulation`,s:`Second case?`,o:[`One`,`Two`],a:0,e:`<p>Because.</p>`, f:(x)=>{ return x*2 }}
+);
+</script></body></html>
+HTML;
+    $questions = (new HtmlQuizParser)->parse($html);
+
+    expect($questions)->toHaveCount(2)
+        ->and($questions[0]['correct_option'])->toBe('B')
+        ->and($questions[0]['stem'])->toContain('*Image: Sagittal T1 MRI: a single T7 lesion.*')
+        ->and($questions[0]['explanation'])->toContain('**Image explained:** Normal marrow is bright on T1.')
+        ->and($questions[0]['image_links'][0]['url'])->toContain('tbm=isch&q=MRI%20spine%20plasmacytoma')
+        ->and($questions[1]['options'])->toBe(['A' => 'One', 'B' => 'Two']);
+});
+
+it('reads a page that keeps its questions in a DATA object with topic codes, sets, findings and drawn ECGs', function () {
+    Storage::fake('public');
+    $item = fn (array $extra) => array_merge([
+        'src' => 's1', 't' => 'A', 'c' => 'Anterior STEMI primary PCI', 's' => 'A man has chest pain. What next?',
+        'o' => ['Aspirin alone', 'Primary PCI'], 'a' => 1, 'e' => '<p>PCI within 120 minutes.</p>', 'w' => ['Not enough.', ''],
+        'm' => '', 'tbh' => '', 'img' => null, 'ix' => '', 'links' => [], 'vids' => [], 'r' => ['NICE NG185 Acute coronary syndromes'], 'labs' => '', 'n' => 1,
+    ], $extra);
+    $data = ['topics' => ['A' => 'Arrhythmias & ALS'], 'sources' => ['s1' => 'Set 1'], 'qs' => [
+        $item(['c' => 'Patients with tachycardia and signs of shock should receive up to three synchronised DC shocks',
+            'img' => ['k' => 'film', 'mod' => 'Chest X-ray', 'find' => 'Large left tension pneumothorax.'],
+            'links' => [['t' => 'LITFL – real ECG examples: cardioversion', 'u' => 'https://litfl.com/?s=cardioversion'], ['t' => 'NICE CKS', 'u' => 'https://cks.nice.org.uk/']],
+            'vids' => [['t' => 'cardioversion explained', 'u' => 'https://www.youtube.com/results?search_query=cardioversion']]]),
+        $item(['s' => 'His ECG is shown. What is the diagnosis?', 'img' => ['k' => 'svg', 'mod' => '12-lead ECG', 'pre' => '<svg viewBox="0 0 10 10"><rect width="10" height="10"/></svg>'], 'ix' => '<div><b>Key findings:</b> ST elevation.</div>']),
+    ]];
+    $html = '<!doctype html><html><head><title>MRCP 2 – Cardiology</title></head><body><script>const ECG=(()=>{return {}})();'."\n".'const DATA='.json_encode($data).";\n</script></body></html>";
+    $parser = new HtmlQuizParser;
+    $questions = $parser->parse($html);
+
+    expect($parser->looksLikeQuiz($html))->toBeTrue()
+        ->and($questions)->toHaveCount(2)
+        ->and($questions[0]['source'])->toBe('Set 1 (Arrhythmias & ALS)')
+        ->and($questions[0]['stem'])->toContain('*Chest X-ray: Large left tension pneumothorax.*')
+        ->and($questions[0]['key_points'])->toBe('- Patients with tachycardia and signs of shock should receive up to three synchronised DC shocks')
+        ->and($questions[0]['image_links'])->toBe([['label' => 'LITFL – real ECG examples: cardioversion', 'url' => 'https://litfl.com/?s=cardioversion']])
+        ->and($questions[0]['youtube_links'][0]['label'])->toBe('cardioversion explained')
+        ->and($questions[1]['title'])->toBe('Anterior STEMI primary PCI')
+        ->and($questions[1]['stem'])->toContain('![Diagram](')
+        ->and($questions[1]['explanation'])->toContain('**Key findings:** ST elevation.');
+});
