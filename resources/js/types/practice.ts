@@ -77,6 +77,7 @@ export interface PracticeQuestion {
     options: Record<string, string>;
     selected_option: string | null;
     is_read?: boolean;
+    is_flagged?: boolean;
     labels?: QuestionLabels;
     question_id?: number;
     is_bookmarked?: boolean;
@@ -107,6 +108,7 @@ export interface NavigatorItem {
     position: number;
     answered: boolean;
     read?: boolean;
+    flagged?: boolean;
     /** Null while the answer is hidden (an open mock) or unanswered. */
     correct?: boolean | null;
 }

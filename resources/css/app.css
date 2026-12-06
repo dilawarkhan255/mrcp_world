@@ -566,3 +566,20 @@
 .dark .mw-required-mark {
     color: #f87171;
 }
+
+/* Keyboard shortcut hints on the practice screen. */
+.mw-kbd {
+    display: inline-flex;
+    min-width: 1.35rem;
+    justify-content: center;
+    border-radius: 0.3rem;
+    border: 1px solid hsl(var(--border));
+    border-bottom-width: 2px;
+    background: hsl(var(--background));
+    padding: 0 0.3rem;
+    font-family: inherit;
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1.2rem;
+    color: hsl(var(--foreground));
+}

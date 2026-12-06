@@ -176,4 +176,14 @@ class PracticeController extends Controller
 
         return back();
     }
+
+    public function flag(Request $request, PracticeSession $session, int $position, PracticeService $practice): RedirectResponse
+    {
+        abort_unless($session->user_id === $request->user()?->id, 403);
+        abort_if($position < 1 || $position > $session->total_questions, 404);
+        $data = $request->validate(['flagged' => ['required', 'boolean']]);
+        $practice->markFlagged($session, $position, (bool) $data['flagged']);
+
+        return back();
+    }
 }

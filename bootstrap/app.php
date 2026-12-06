@@ -9,6 +9,9 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -31,4 +34,22 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->dontFlash(['current_password', 'password', 'password_confirmation']);
+        // Students and visitors get the site's own error page (pages/Error.vue). The admin panel,
+        // Livewire, JSON and the webhook keep Laravel's responses; with APP_DEBUG a 500 keeps the stack trace.
+        $exceptions->respond(function (Response $response, Throwable $e, Request $request) {
+            $status = $response->getStatusCode();
+            if (! in_array($status, [403, 404, 419, 429, 500, 503], true)
+                || $request->expectsJson()
+                || $request->is('admin', 'admin/*', 'livewire/*', 'stripe/*')
+                || ($status >= 500 && config('app.debug'))) {
+                return $response;
+            }
+
+            // An expired form (CSRF token) goes back to the form with a message instead of a dead end.
+            if ($status === 419 && ! $request->isMethod('GET')) {
+                return back()->with('status', 'The page expired, so nothing was saved. Please try again.');
+            }
+
+            return Inertia::render('Error', ['status' => $status])->toResponse($request)->setStatusCode($status);
+        });
     })->create();

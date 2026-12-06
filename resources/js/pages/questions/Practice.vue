@@ -5,22 +5,24 @@ import AnswerReveal from '@/components/practice/AnswerReveal.vue';
 import AskAi from '@/components/practice/AskAi.vue';
 import PrivateNote from '@/components/practice/PrivateNote.vue';
 import QuestionComments from '@/components/practice/QuestionComments.vue';
+import QuestionGrid from '@/components/practice/QuestionGrid.vue';
 import QuestionLabels from '@/components/practice/QuestionLabels.vue';
 import ReportMcqDialog from '@/components/practice/ReportMcqDialog.vue';
 import ResourcesPanel from '@/components/practice/resources/ResourcesPanel.vue';
 import RichText from '@/components/practice/RichText.vue';
 import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { SharedData } from '@/types';
 import type { CommentThread, NavigatorItem, PracticeQuestion, SessionSummary } from '@/types/practice';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Eraser, Eye, EyeOff } from 'lucide-vue-next';
-import { computed, ref, watch } from 'vue';
+import { Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Eraser, Eye, EyeOff, Flag, Keyboard, ListOrdered, Timer } from 'lucide-vue-next';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 const page = usePage<SharedData>();
 const props = defineProps<{
     session: SessionSummary;
     question: PracticeQuestion;
-    /** Sent by the server; the grid box is no longer shown (the number is in the header). */
+    /** The question navigator: right column on desktop, a drawer on phones. */
     navigator: NavigatorItem[];
     maxQuestions?: number;
     /** Null until the question is answered: a discussion can give the answer away. */
@@ -30,12 +32,24 @@ const props = defineProps<{
 const form = useForm({ option: props.question.selected_option || '', seconds: 0 });
 const bookmark = useForm({ question_id: 0 });
 const marking = ref(false);
+const flagging = ref(false);
+const drawer = ref(false);
 /** When the current question was shown, to send the time spent with the answer. */
 let shownAt = Date.now();
+/** Seconds on this question, shown in the header; it stops once the question is answered. */
+const elapsed = ref(0);
+const clock = computed(() => {
+    const minutes = Math.floor(elapsed.value / 60);
+    const seconds = elapsed.value % 60;
+    return minutes + ':' + String(seconds).padStart(2, '0');
+});
+let ticker: ReturnType<typeof setInterval> | undefined;
 watch(
     () => props.question.position,
     () => {
         shownAt = Date.now();
+        elapsed.value = 0;
+        drawer.value = false;
     },
 );
 watch(
@@ -64,6 +78,51 @@ function toggleRead() {
         { preserveScroll: true, onFinish: () => (marking.value = false) },
     );
 }
+function toggleFlag() {
+    flagging.value = true;
+    router.post(
+        baseUrl.value + '/flag/' + props.question.position,
+        { flagged: !props.question.is_flagged },
+        { preserveScroll: true, onFinish: () => (flagging.value = false) },
+    );
+}
+function go(position: number) {
+    if (position >= 1 && position <= props.session.total_questions) router.get(baseUrl.value, { position }, { preserveScroll: true });
+}
+/**
+ * Keyboard: A–E (or 1–5) choose an option, Enter submits, ← and → move between questions, F flags.
+ * Ignored while typing (notes, comments, Ask AI) and with Ctrl, Alt or Command held.
+ */
+function onKey(event: KeyboardEvent) {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('input:not([type=radio]), textarea, select, [contenteditable=""], [contenteditable="true"], [role=dialog]')) return;
+    const key = event.key;
+    if (key === 'ArrowLeft') return void go(props.question.position - 1);
+    if (key === 'ArrowRight') return void go(props.question.position + 1);
+    if (key === 'f' || key === 'F') return void (flagging.value || toggleFlag());
+    if (answered.value || form.processing) return;
+    if (key === 'Enter' && form.option && !target?.closest('button, a')) {
+        event.preventDefault();
+        return void submit();
+    }
+    const keys = Object.keys(props.question.options);
+    const choice = /^[1-9]$/.test(key) ? keys[Number(key) - 1] : keys.find((option) => option.toUpperCase() === key.toUpperCase());
+    if (choice) {
+        event.preventDefault();
+        form.option = choice;
+    }
+}
+onMounted(() => {
+    window.addEventListener('keydown', onKey);
+    ticker = setInterval(() => {
+        if (!answered.value) elapsed.value = Math.round((Date.now() - shownAt) / 1000);
+    }, 1000);
+});
+onBeforeUnmount(() => {
+    window.removeEventListener('keydown', onKey);
+    clearInterval(ticker);
+});
 function toggleBookmark() {
     if (!props.question.question_id) return;
     if (props.question.bookmark_id) {
@@ -86,9 +145,41 @@ function toggleBookmark() {
             <header class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Practice session</p>
-                    <h1 class="text-xl font-semibold">Question {{ question.position }} of {{ session.total_questions }}</h1>
+                    <h1 class="flex flex-wrap items-center gap-x-3 text-xl font-semibold">
+                        Question {{ question.position }} of {{ session.total_questions }}
+                        <span
+                            v-if="!question.result && !session.completed_at"
+                            class="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium tabular-nums text-muted-foreground"
+                            :title="'Time on this question'"
+                            ><Timer class="size-3.5" aria-hidden="true" /><span class="sr-only">Time on this question:</span>{{ clock }}</span
+                        >
+                    </h1>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                    <Sheet v-model:open="drawer">
+                        <SheetTrigger as-child>
+                            <Button variant="outline" size="sm" class="lg:hidden"><ListOrdered class="size-4" aria-hidden="true" />Questions</Button>
+                        </SheetTrigger>
+                        <SheetContent side="right" class="w-[22rem] max-w-[90vw] p-4">
+                            <SheetHeader class="mb-3 text-left">
+                                <SheetTitle>Questions</SheetTitle>
+                                <SheetDescription>Tap a number to open that question.</SheetDescription>
+                            </SheetHeader>
+                            <QuestionGrid :items="navigator" :current="question.position" :base-url="baseUrl" tall @navigate="drawer = false" />
+                        </SheetContent>
+                    </Sheet>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        :disabled="flagging"
+                        :aria-pressed="question.is_flagged ? 'true' : 'false'"
+                        :class="question.is_flagged ? 'border-amber bg-amber-soft' : ''"
+                        title="Flag to come back to it (F)"
+                        @click="toggleFlag"
+                        ><Flag class="size-4" :class="question.is_flagged ? 'fill-amber text-amber' : ''" aria-hidden="true" />{{
+                            question.is_flagged ? 'Flagged' : 'Flag'
+                        }}</Button
+                    >
                     <Button
                         v-if="question.question_id"
                         variant="outline"
@@ -159,9 +250,19 @@ function toggleBookmark() {
                                     'border-red-500 bg-red-50 dark:bg-red-950/40':
                                         question.result && !question.result.is_correct && question.selected_option === key,
                                 }"
-                                ><input v-model="form.option" type="radio" name="answer" :value="key" class="mt-1 accent-primary" /><span
-                                    class="font-semibold"
-                                    >{{ key }}.</span
+                                ><input v-model="form.option" type="radio" name="answer" :value="key" class="sr-only" /><span
+                                    class="flex size-7 shrink-0 items-center justify-center rounded-full border text-sm font-semibold transition-colors"
+                                    :class="
+                                        question.result?.correct_option === key
+                                            ? 'border-green-600 bg-green-600 text-white'
+                                            : question.result && question.selected_option === key
+                                              ? 'border-red-500 bg-red-500 text-white'
+                                              : form.option === key
+                                                ? 'border-primary bg-primary text-primary-foreground'
+                                                : 'bg-background text-muted-foreground'
+                                    "
+                                    aria-hidden="true"
+                                    >{{ key }}</span
                                 ><span class="whitespace-pre-wrap text-[0.95rem] leading-relaxed">{{ text }}</span></label
                             >
                         </fieldset>
@@ -206,10 +307,16 @@ function toggleBookmark() {
                     <p class="text-xs text-muted-foreground">
                         Answers are saved when submitted and cannot be changed. Unsubmitted choices are not saved.
                     </p>
+                    <p class="hidden items-center gap-1.5 text-xs text-muted-foreground md:flex">
+                        <Keyboard class="size-3.5" aria-hidden="true" />Shortcuts: <kbd class="mw-kbd">A</kbd>–<kbd class="mw-kbd">E</kbd> choose,
+                        <kbd class="mw-kbd">Enter</kbd> submit, <kbd class="mw-kbd">←</kbd> <kbd class="mw-kbd">→</kbd> move,
+                        <kbd class="mw-kbd">F</kbd> flag
+                    </p>
                 </div>
 
                 <!-- Scrolls on its own on desktop, below the 80px navbar. -->
                 <aside class="mw-sidebar-scroll space-y-4 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
+                    <QuestionGrid class="hidden lg:block" :items="navigator" :current="question.position" :base-url="baseUrl" />
                     <AskAi
                         v-if="page.props.ai?.enabled && question.question_id"
                         :session-id="session.id"

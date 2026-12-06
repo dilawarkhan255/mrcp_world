@@ -302,6 +302,7 @@ class PracticeService
             'options' => $snapshot['options'],
             'selected_option' => $item->selected_option,
             'is_read' => $item->read_at !== null,
+            'is_flagged' => $item->flagged_at !== null,
             'labels' => [
                 'subject' => $labels['subject'] ?? null,
                 'system' => $labels['system'] ?? null,
@@ -361,17 +362,18 @@ class PracticeService
      * Per-question progress for the question grid. Correctness is only given
      * when the session reveals answers, so an open mock never leaks it.
      *
-     * @return list<array{position: int, answered: bool, read: bool, correct: bool|null}>
+     * @return list<array{position: int, answered: bool, read: bool, flagged: bool, correct: bool|null}>
      */
     public function navigator(PracticeSession $session): array
     {
         $reveal = $session->mode !== PracticeSession::MODE_MOCK || $session->completed_at !== null;
 
-        return $session->items()->orderBy('position')->toBase()->get(['position', 'answered_at', 'read_at', 'is_correct'])
+        return $session->items()->orderBy('position')->toBase()->get(['position', 'answered_at', 'read_at', 'flagged_at', 'is_correct'])
             ->map(fn ($item): array => [
                 'position' => (int) $item->position,
                 'answered' => $item->answered_at !== null,
                 'read' => $item->read_at !== null,
+                'flagged' => $item->flagged_at !== null,
                 'correct' => $reveal && $item->answered_at !== null ? (bool) $item->is_correct : null,
             ])
             ->all();
@@ -381,5 +383,11 @@ class PracticeService
     public function markRead(PracticeSession $session, int $position, bool $read): void
     {
         $session->items()->where('position', $position)->firstOrFail()->update(['read_at' => $read ? now() : null]);
+    }
+
+    /** Flag a question of a session to come back to it, or clear the flag. */
+    public function markFlagged(PracticeSession $session, int $position, bool $flagged): void
+    {
+        $session->items()->where('position', $position)->firstOrFail()->update(['flagged_at' => $flagged ? now() : null]);
     }
 }

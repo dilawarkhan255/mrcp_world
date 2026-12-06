@@ -97,6 +97,7 @@ Route::middleware(['auth', 'verified', 'subscribed'])->group(function () {
     Route::get('/questions/sessions/{session}', [PracticeController::class, 'show'])->middleware('throttle:content')->name('practice.show');
     Route::post('/questions/sessions/{session}/answer/{position}', [PracticeController::class, 'answer'])->middleware('throttle:120,1')->whereNumber('position')->name('practice.answer');
     Route::post('/questions/sessions/{session}/read/{position}', [PracticeController::class, 'read'])->middleware('throttle:120,1')->whereNumber('position')->name('practice.read');
+    Route::post('/questions/sessions/{session}/flag/{position}', [PracticeController::class, 'flag'])->middleware('throttle:120,1')->whereNumber('position')->name('practice.flag');
     Route::get('/questions/mocks', [MockExamController::class, 'index'])->middleware('qbank')->name('mocks.index');
     Route::post('/questions/mocks', [MockExamController::class, 'store'])->middleware('throttle:10,1')->middleware('qbank')->name('mocks.store');
     Route::get('/questions/mocks/{session}', [MockExamController::class, 'show'])->middleware(['qbank', 'throttle:content'])->name('mocks.show');
