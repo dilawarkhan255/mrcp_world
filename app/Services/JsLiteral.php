@@ -69,7 +69,7 @@ final class JsLiteral
                     $args[] = $item;
                 }
             } else {
-                $args[] = $this->value();
+                $args[] = $this->joined($this->value());
             }
             $this->space();
             if ($this->peek() === ',') {
@@ -78,6 +78,38 @@ final class JsLiteral
                 throw new \RuntimeException('Expected , or ) at '.$this->pos);
             }
         }
+    }
+
+    /**
+     * Strings joined with + ("case" + LAB([…]), "<p>…</p>" + T([…], […])) are one string:
+     * each part a literal or a helper call. A part that is not text (a variable, maths)
+     * ends the join; skipRest then drops whatever code is left.
+     */
+    private function joined(mixed $value): mixed
+    {
+        while (is_string($value)) {
+            $this->space();
+            if ($this->peek() !== '+' || ($this->src[$this->pos + 1] ?? '') === '+') {
+                return $value;
+            }
+            $start = $this->pos;
+            $this->pos++;
+            try {
+                $next = $this->value();
+            } catch (\RuntimeException) {
+                $this->pos = $start;
+
+                return $value;
+            }
+            if (! is_string($next) && ! is_int($next) && ! is_float($next)) {
+                $this->pos = $start;
+
+                return $value;
+            }
+            $value .= (string) $next;
+        }
+
+        return $value;
     }
 
     private function value(): mixed
@@ -118,7 +150,7 @@ final class JsLiteral
             $this->space();
             if ($this->peek() === ':') {
                 $this->pos++;
-                $object[(string) $key] = $this->value();
+                $object[(string) $key] = $this->joined($this->value());
                 $this->skipRest($object, (string) $key, '}');
             } else {
                 $object[(string) $key] = null; // shorthand { name }: a variable we cannot know
@@ -151,7 +183,7 @@ final class JsLiteral
                     $items[] = $item;
                 }
             } else {
-                $items[] = $this->value();
+                $items[] = $this->joined($this->value());
                 $this->skipRest($items, array_key_last($items), ']');
             }
             $this->space();
@@ -259,6 +291,10 @@ final class JsLiteral
             } elseif (is_array($arg) && $arg !== [] && array_is_list($arg) && is_scalar($arg[0])) {
                 $head ??= $arg;
             }
+        }
+        // LAB([[test, result, range], …]): rows only; give them the investigations header.
+        if ($rows !== null && $head === null && preg_match('/^labs?$/i', $name) === 1) {
+            $head = array_slice(['Investigation', 'Result', 'Normal range'], 0, max(2, min(3, count((array) $rows[0]))));
         }
         if ($rows !== null) {
             $cell = fn (mixed $value, string $tag): string => '<'.$tag.'>'.(is_scalar($value) ? (string) $value : '').'</'.$tag.'>';

@@ -465,3 +465,37 @@ it('reads a page that keeps its questions in a DATA object with topic codes, set
         ->and($questions[1]['stem'])->toContain('![Diagram](')
         ->and($questions[1]['explanation'])->toContain('**Key findings:** ST elevation.');
 });
+
+it('joins a case and its helper-built lab table, and reads st as the case', function () {
+    // Regression: "case" + LAB([...]) and explanations "<p>…</p>" + T([...]) lost the whole text.
+    $html = <<<'HTML'
+<!doctype html><html><head><title>MRCP Part 2 Mock Exam</title></head><body><script>
+var QB=[];
+function Q(o){ QB.push(o); }
+Q({s:'Cardiology',c:'Torsades -> IV magnesium',k:'torsades de pointes',
+st:`A 64-year-old woman on clarithromycin has runs of polymorphic VT with a twisting axis and a QTc of 560 ms.`+LAB([['Potassium','3.9 mmol/L','3.5–5.3'],['Magnesium','0.78 mmol/L','0.70–1.00']]),
+q:'What is the most appropriate immediate treatment?',
+o:['IV amiodarone','IV magnesium sulfate 2 g'],a:1,
+e:`<p>Torsades: give <b>IV magnesium</b>.</p>`+T(['Step','Action'],[['1','Stop QT drugs'],['2','IV MgSO4 2 g']])});
+</script></body></html>
+HTML;
+    [$question] = (new HtmlQuizParser)->parse($html);
+
+    expect($question['stem'])->toContain('QTc of 560 ms')
+        ->toContain("| Investigation | Result | Normal range |\n| --- | --- | --- |\n| Potassium | 3.9 mmol/L | 3.5–5.3 |")
+        ->toContain('**What is the most appropriate immediate treatment?**')
+        ->and($question['subject'])->toBe('Cardiology')
+        ->and($question['explanation'])->toContain('IV magnesium')->toContain('| Step | Action |');
+});
+
+it('updates the MCQ of an earlier version of the same page instead of copying it', function () {
+    $page = fn (string $case) => '<!doctype html><html><head><title>MRCP Part 1 – Rheumatology</title></head><body><script>const Q=['
+        .json_encode(['s' => $case, 'o' => ['Gout', 'Reactive arthritis'], 'a' => 1, 'e' => '<p>Post-enteric reactive arthritis.</p>']).'];</script></body></html>';
+
+    htmlImport($page('A 31-year-old nursery worker had bloody diarrhoea three weeks ago and now has a swollen right knee and gritty red eyes. What is the diagnosis?'), ['category_id' => $this->subject->id]);
+    // The new version changes punctuation and spacing in the case: another fingerprint, the same MCQ.
+    htmlImport($page('A 31-year-old nursery worker had bloody diarrhoea  three weeks ago, and now has a swollen right knee and gritty, red eyes. What is the diagnosis?'), ['category_id' => $this->subject->id]);
+
+    expect(Question::where('exam_id', $this->exam->id)->count())->toBe(1)
+        ->and(Question::first()->body)->toContain('three weeks ago, and');
+});

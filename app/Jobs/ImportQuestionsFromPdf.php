@@ -131,6 +131,37 @@ class ImportQuestionsFromPdf implements ShouldQueue
     }
 
     /**
+     * The one MCQ of this exam whose case starts with the same words (first 200 letters and digits,
+     * case and punctuation ignored) and whose correct answer reads the same; live ones first.
+     *
+     * @param  array<string, mixed>  $mcq
+     */
+    private function sameCase(int $examId, array $mcq): ?Question
+    {
+        $case = self::plain((string) $mcq['stem']);
+        $answer = self::plain((string) ($mcq['options'][$mcq['correct_option']] ?? ''));
+        $start = mb_substr(ltrim((string) $mcq['stem']), 0, 30);
+        if (mb_strlen($case) < 60 || $answer === '' || mb_strlen($start) < 30) {
+            return null;
+        }
+        $matches = Question::withTrashed()->where('exam_id', $examId)
+            ->whereRaw("body LIKE ? ESCAPE '!'", [str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $start).'%'])
+            ->limit(50)->get()
+            ->filter(fn (Question $question): bool => self::plain($question->body) === $case
+                && self::plain((string) ($question->options[$question->correct_option] ?? '')) === $answer);
+        $live = $matches->filter(fn (Question $question): bool => ! $question->trashed());
+        $pick = $live->isNotEmpty() ? $live : $matches;
+
+        return $pick->count() === 1 ? $pick->first() : null;
+    }
+
+    /** Letters and digits of the first 200 characters, lower case: what two versions of a text share. */
+    private static function plain(string $text): string
+    {
+        return mb_strtolower(preg_replace('/[^\p{L}\p{N}]+/u', '', mb_substr(strip_tags($text), 0, 200)) ?? '');
+    }
+
+    /**
      * @param  array{number: int, key?: string, stem: string, options: array<string, string>, correct_option: string|null, explanation: string, subject: string, title: string, key_points: string, mnemonics: string, references?: list<array{source: string, title: string}>, image_links?: list<array{label: string, url: string}>, youtube_links?: list<array{label: string, url: string}>, source?: string}  $mcq
      */
     private function save(QuestionImport $import, array $mcq, string $prefix, ?int $categoryId): void
@@ -163,6 +194,11 @@ class ImportQuestionsFromPdf implements ShouldQueue
             if ($same->count() === 1) {
                 $question = $same->first();
             }
+        }
+        // Another version of the same page (a word or a symbol changed in the case) gives another
+        // fingerprint: the same case and the same correct answer is still the same MCQ.
+        if (! $question->exists) {
+            $question = $this->sameCase($import->exam_id, $mcq) ?? $question;
         }
         $question->fill([
             'category_id' => $categoryId,

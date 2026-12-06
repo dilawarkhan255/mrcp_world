@@ -337,6 +337,14 @@ class HtmlQuizParser
      */
     private function question(array $item, int $number, string $pageSubject): array
     {
+        // st: the case, with q the question and s the specialty (Q({s: 'Cardiology', st: `…`, q: '…'})).
+        if (is_string($item['st'] ?? null) && ! array_key_exists('stem', $item)) {
+            $item['stem'] = $item['st'];
+            if (is_string($item['s'] ?? null) && mb_strlen($this->text($item['s'])) <= 60) {
+                $item['spec'] ??= $item['s'];
+                unset($item['s']);
+            }
+        }
         // A page with t = the case (HTML) and s = its specialty ("Cardiology") swaps the
         // usual roles of t (topic) and s (case): read them the other way round.
         $caseInT = ! array_key_exists('stem', $item) && ! is_string($item['q'] ?? null)
