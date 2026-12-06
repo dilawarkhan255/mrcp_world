@@ -47,3 +47,13 @@ it('shows the site error page for a missing page, but plain JSON to API callers'
         ->assertInertia(fn (Assert $page) => $page->component('Error')->where('status', 404));
     $this->getJson('/no-such-page-here')->assertNotFound()->assertJsonStructure(['message']);
 });
+
+it('limits password change attempts, so the current password cannot be guessed', function () {
+    $this->actingAs($this->user);
+    foreach (range(1, 6) as $try) {
+        $this->put('/settings/password', ['current_password' => 'wrong-'.$try, 'password' => 'new-password-1', 'password_confirmation' => 'new-password-1'])
+            ->assertSessionHasErrors('current_password');
+    }
+    $this->put('/settings/password', ['current_password' => 'wrong-7', 'password' => 'new-password-1', 'password_confirmation' => 'new-password-1'])
+        ->assertStatus(429);
+});
