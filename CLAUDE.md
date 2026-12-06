@@ -72,7 +72,7 @@ Report results faithfully. If a check fails or was not run, say so and include t
 ## Architecture notes
 
 - **Student routes** are in `routes/web.php` under `auth` + `verified`. Placeholder pages come from `config/student.php`; navigation groups are defined there too.
-- **Question pages:** practice sessions, mock exams, review queue, performance, comment threads and bookmarks.
+- **Question pages:** practice sessions, mock exams, review queue, performance, comment threads and bookmarks. The practice screen has the question navigator (`QuestionGrid.vue`: own scroll, keeps the current question in view; a drawer on phones), **Flag** (`practice_items.flagged_at`, route `practice.flag`), a per-question timer and keyboard shortcuts (A–E or 1–5, Enter, ← →, F; ignored while typing). Students and visitors get `pages/Error.vue` for 403/404/429/500/503 (`bootstrap/app.php`; not for the admin panel, Livewire, JSON or with APP_DEBUG on a 500); an expired form (419) goes back with a message.
 - **Scoring:** correct answers are scored under a session row lock. Repeated submissions do not increment the score twice. Sessions store snapshots of the question, options, answer and explanation, so later admin edits do not change old results.
 - **Mock exams:** the server enforces the deadline inside the same row lock as scoring. Correct answers are hidden until the mock closes. The browser countdown only mirrors the server.
 - **Answer secrecy:** the answer and explanation are absent from the unanswered-question response. Keep it that way.
