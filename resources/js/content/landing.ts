@@ -135,6 +135,62 @@ export const landingCopy = {
         sampleNote: 'Shown with sample numbers until enough mock exams have been completed.',
         real: 'Real candidate results',
     },
+    how: {
+        heading: 'How it works',
+        intro: 'From your first free question to exam day, in four steps.',
+        steps: [
+            { title: 'Try the free demo', body: 'Answer real sample questions with full explanations. No account needed.' },
+            { title: 'Choose your Qbank', body: 'MRCP Part 1 or Part 2, for 3 or 5 months. Access opens as soon as the payment is confirmed.' },
+            {
+                title: 'Practise by subject or paper',
+                body: 'Unanswered questions come first and your place is saved, so every session picks up where you stopped.',
+            },
+            { title: 'Mock, review, repeat', body: 'Sit timed mocks, flag and review weak questions, and watch your accuracy by subject.' },
+        ],
+    },
+    /**
+     * Real reviews only, added by the site owner with the student's permission. While the list is
+     * empty the section is not shown. Shape: { quote: '…', name: 'First name or initials', detail: 'MRCP Part 1, 2026' }.
+     */
+    testimonials: {
+        heading: 'What candidates say',
+        items: [] as { quote: string; name: string; detail?: string }[],
+    },
+    faq: {
+        heading: 'Frequently asked questions',
+        items: [
+            {
+                q: 'What is in each Qbank?',
+                a: 'MRCP Part 1 and MRCP Part 2 Written each have their own Qbank. Each one has a main MCQ bank organised by subject, past paper MCQs, timed mock exams, the extended textbook, the image atlas and the Knowledge Tutor.',
+            },
+            {
+                q: 'How long does a subscription last?',
+                a: 'You choose 3 or 5 months when you subscribe; the current prices are in the plans above. Each Qbank is bought separately.',
+            },
+            {
+                q: 'Can I try it before paying?',
+                a: 'Yes. Every exam has free demo questions in the real practice screen, with the full explanation after each answer.',
+            },
+            {
+                q: 'Does it remember where I stopped?',
+                a: 'Yes. Every answer is saved. Opening a subject or past paper again continues your session, with the questions you have not answered yet first. You can also start again at any time.',
+            },
+            {
+                q: 'Are the explanations referenced?',
+                a: 'Explanations are written in detail and point to the relevant NICE and WHO guidance where a topic has it, with key points and memory aids.',
+            },
+            {
+                q: 'Can I use it on my phone?',
+                a: 'Yes. It works in any up-to-date browser on a phone, tablet or computer. There is nothing to install.',
+            },
+            {
+                q: 'Can I get a refund?',
+                a: 'Our refund policy explains when you can get your money back and how to ask.',
+                link: { label: 'Read the refund policy', href: '/refund-policy' },
+            },
+            { q: 'I have another question', a: 'Send us a message and we will reply by email.', link: { label: 'Contact us', href: '/contact' } },
+        ] as { q: string; a: string; link?: { label: string; href: string } }[],
+    },
     pricing: {
         heading: 'Simple plans',
         intro: 'Each Qbank is sold separately, for 3 or 5 months. It includes its main MCQ bank and every past paper MCQ.',
