@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\StripeEvent;
 use App\Services\StripeCheckout;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,9 @@ use Stripe\Webhook;
  */
 class StripeWebhookController extends Controller
 {
+    /** The events the app acts on; any other event is logged as ignored. */
+    public const EVENTS = ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.expired', 'charge.refunded'];
+
     public function __invoke(Request $request, StripeCheckout $checkout): JsonResponse
     {
         $secret = (string) config('services.stripe.webhook_secret');
@@ -30,12 +34,21 @@ class StripeWebhookController extends Controller
 
         /** @var array<string, mixed> $object A Checkout Session, or a Charge for refunds. */
         $object = $event->data->object->toArray();
-        match ($event->type) {
-            'checkout.session.completed', 'checkout.session.async_payment_succeeded' => $checkout->fulfil($object),
-            'checkout.session.expired' => is_string($object['id'] ?? null) ? $checkout->expire($object['id']) : null,
-            'charge.refunded' => $checkout->refund($object),
-            default => null,
-        };
+        $objectId = is_string($object['id'] ?? null) ? $object['id'] : null;
+        $handled = in_array($event->type, self::EVENTS, true);
+        try {
+            match ($event->type) {
+                'checkout.session.completed', 'checkout.session.async_payment_succeeded' => $checkout->fulfil($object),
+                'checkout.session.expired' => $objectId !== null ? $checkout->expire($objectId) : null,
+                'charge.refunded' => $checkout->refund($object),
+                default => null,
+            };
+        } catch (\Throwable $e) {
+            // Logged for the admins; the error still answers 500 so Stripe sends the event again.
+            StripeEvent::record($event->id, $event->type, $objectId, StripeEvent::STATUS_FAILED, $e->getMessage());
+            throw $e;
+        }
+        StripeEvent::record($event->id, $event->type, $objectId, $handled ? StripeEvent::STATUS_PROCESSED : StripeEvent::STATUS_IGNORED);
 
         return response()->json(['received' => true]);
     }

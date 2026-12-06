@@ -34,7 +34,7 @@ class StudyPlanService
         // Main bank questions per subject: the plan starts main bank sessions.
         $available = Category::where('exam_id', $examId)
             ->withCount(['questions' => fn ($query) => $query->published()])
-            ->orderBy('name')
+            ->orderBy('sort_order')->orderBy('name')
             ->get(['id', 'name']);
         $counts = $available->pluck('questions_count', 'id');
 

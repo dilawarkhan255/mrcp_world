@@ -119,7 +119,8 @@ Subject: Endocrinology (optional)'
             Tables\Columns\TextColumn::make('pastPaper.title')->label('Past paper')->placeholder('Main bank'),
             Tables\Columns\TextColumn::make('status')->badge(),
             Tables\Columns\TextColumn::make('processed'),
-            Tables\Columns\TextColumn::make('imported')->label('Accepted rows'),
+            Tables\Columns\TextColumn::make('imported')->label('Accepted rows')
+                ->tooltip('Rows read when the file was uploaded. MCQs archived or deleted later still count here; the MCQs list shows what is live now.'),
             Tables\Columns\TextColumn::make('rejected'),
             Tables\Columns\TextColumn::make('created_at')->dateTime(),
         ])->actions([

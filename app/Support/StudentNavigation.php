@@ -23,7 +23,7 @@ final class StudentNavigation
 
         $subjects = Category::where('exam_id', $exam->id)
             ->whereHas('questions', fn ($query) => $query->published())
-            ->orderBy('name')
+            ->orderBy('sort_order')->orderBy('name')
             ->get(['id', 'name', 'slug']);
 
         foreach ($items as $index => $item) {

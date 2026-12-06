@@ -18,6 +18,7 @@ use App\Http\Controllers\MockExamController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PerformanceController;
 use App\Http\Controllers\PracticeController;
+use App\Http\Controllers\QuestionPreviewController;
 use App\Http\Controllers\QuestionTemplateController;
 use App\Http\Controllers\QuickSearchController;
 use App\Http\Controllers\ReviewController;
@@ -144,6 +145,8 @@ Route::middleware(['auth', 'verified', 'subscribed'])->group(function () {
         Route::patch('/tutor/ai/{conversation}', [TutorChatController::class, 'rename'])->whereNumber('conversation')->name('tutor.ai.rename');
         Route::delete('/tutor/ai/{conversation}', [TutorChatController::class, 'destroy'])->whereNumber('conversation')->name('tutor.ai.destroy');
     });
+    // "Preview as student" from the admin panel (staff who may view MCQs).
+    Route::get('/staff/questions/{question}/preview', QuestionPreviewController::class)->whereNumber('question')->name('staff.question.preview');
     // Admin-only Delete buttons in the student app.
     Route::delete('/staff/questions/{question}', [AdminContentDeleteController::class, 'question'])->name('admin-delete.question');
     Route::delete('/staff/comments/{comment}', [AdminContentDeleteController::class, 'comment'])->name('admin-delete.comment');

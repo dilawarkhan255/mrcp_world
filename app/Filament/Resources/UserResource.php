@@ -5,8 +5,11 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\UserResource\Pages\ManageUsers;
 use App\Filament\Resources\UserResource\Pages\ViewUser;
 use App\Filament\Support\CrudActions;
+use App\Models\Plan;
+use App\Models\Qbank;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Services\SubscriptionService;
 use App\Support\Impersonation;
 use App\Support\RoleGuard;
 use Closure;
@@ -22,6 +25,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password as PasswordBroker;
 use Illuminate\Validation\Rules\Password;
 use Spatie\Permission\Models\Permission;
 
@@ -249,6 +253,8 @@ class UserResource extends Resource
 
                     return redirect('/dashboard');
                 }),
+            self::grantAccessAction(),
+            self::passwordResetAction(),
             Tables\Actions\Action::make('removeFromLeaderboard')->iconButton()->label('Remove from leaderboard')->icon('heroicon-o-trophy')->color('gray')
                 ->visible(fn (User $record): bool => $record->leaderboard_opt_in)
                 ->authorize(fn (User $record): bool => auth()->user()?->can('update', $record) ?? false)
@@ -264,6 +270,60 @@ class UserResource extends Resource
             ->modifyQueryUsing(fn (Builder $query) => $query->with('roles:id,name')
                 ->withCount(['subscriptions as active_subscriptions' => fn (Builder $query) => $query->whereIn('id', Subscription::query()->current()->select('id'))]))
             ->defaultSort('id', 'desc')->paginationPageOptions([25, 50, 100]);
+    }
+
+    /**
+     * Open or extend a student's access to a Qbank from their row: a subscription row made from the
+     * plan (reference "Granted by admin"), activated at once. A running subscription is extended, not cut short.
+     */
+    public static function grantAccessAction(): Tables\Actions\Action
+    {
+        return Tables\Actions\Action::make('grantAccess')->iconButton()->label('Give or extend access')->icon('heroicon-o-key')->color('success')
+            ->visible(fn (User $record): bool => ! $record->isStaff())
+            ->authorize(fn (): bool => auth()->user()?->can('create', Subscription::class) ?? false)
+            ->modalHeading(fn (User $record): string => 'Give '.$record->name.' access')
+            ->modalDescription('Starts now, or after the end of a subscription to the same Qbank that is still running. The student gets a notification.')
+            ->modalSubmitActionLabel('Open access')
+            ->form([
+                Forms\Components\Select::make('qbank_id')->label('Qbank')->required()->live()
+                    ->options(fn (): array => Qbank::orderBy('sort_order')->pluck('name', 'id')->all()),
+                Forms\Components\Select::make('plan_id')->label('Plan')->required()->live()
+                    ->options(fn (Forms\Get $get): array => Plan::where('qbank_id', $get('qbank_id'))->orderBy('sort_order')->get()
+                        ->mapWithKeys(fn (Plan $plan): array => [$plan->id => $plan->name.' ('.$plan->duration_days.' days)'])->all())
+                    ->afterStateUpdated(fn (Forms\Set $set, ?string $state) => $set('days', Plan::find($state)?->duration_days)),
+                Forms\Components\TextInput::make('days')->label('Days of access')->numeric()->minValue(1)->maxValue(3650)->required(),
+                Forms\Components\TextInput::make('note')->label('Note (optional)')->maxLength(1000)->helperText('For example: paid by bank transfer, ref. 1234.'),
+            ])
+            ->action(function (User $record, array $data): void {
+                $plan = Plan::where('qbank_id', $data['qbank_id'])->findOrFail($data['plan_id']);
+                $subscription = Subscription::create([
+                    'user_id' => $record->id, 'qbank_id' => $plan->qbank_id, 'plan_id' => $plan->id,
+                    'status' => Subscription::STATUS_PENDING, 'amount' => $plan->price, 'currency' => $plan->currency ?? 'GBP',
+                    'payment_reference' => 'Granted by admin', 'admin_note' => $data['note'] ?? null,
+                ]);
+                /** @var User $admin */
+                $admin = auth()->user();
+                $active = app(SubscriptionService::class)->activate($subscription, $admin, (int) $data['days']);
+                Notification::make()->success()->title('Access open until '.$active->ends_at?->toFormattedDateString())->send();
+            });
+    }
+
+    /** Email the student the normal "reset your password" link. The admin never sees or sets the password. */
+    public static function passwordResetAction(): Tables\Actions\Action
+    {
+        return Tables\Actions\Action::make('sendPasswordReset')->iconButton()->label('Send password reset link')->icon('heroicon-o-envelope')->color('gray')
+            ->visible(fn (User $record): bool => ! $record->isStaff())
+            ->authorize(fn (User $record): bool => auth()->user()?->can('update', $record) ?? false)
+            ->requiresConfirmation()
+            ->modalHeading('Send a password reset link?')
+            ->modalDescription(fn (User $record): string => 'An email with a link to choose a new password goes to '.(self::showsFullEmail() ? $record->email : self::mask($record->email)).'. The link works for 60 minutes.')
+            ->modalSubmitActionLabel('Send link')
+            ->action(function (User $record): void {
+                $status = PasswordBroker::sendResetLink(['email' => $record->email]);
+                $status === PasswordBroker::RESET_LINK_SENT
+                    ? Notification::make()->success()->title('Reset link sent')->send()
+                    : Notification::make()->warning()->title('Not sent')->body(__($status))->send();
+            });
     }
 
     /** @return array<string, PageRegistration> */

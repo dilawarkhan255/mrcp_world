@@ -22,7 +22,7 @@ class TextbookController extends Controller
         $chapters = TextbookChapter::published()->where('textbook_chapters.exam_id', $exam->id)
             ->leftJoin('categories', 'categories.id', '=', 'textbook_chapters.category_id')
             ->orderByRaw('CASE WHEN categories.name IS NULL THEN 1 ELSE 0 END')
-            ->orderBy('categories.name')->orderBy('textbook_chapters.sort_order')->orderBy('textbook_chapters.id')
+            ->orderBy('categories.sort_order')->orderBy('categories.name')->orderBy('textbook_chapters.sort_order')->orderBy('textbook_chapters.id')
             ->get(['textbook_chapters.id', 'textbook_chapters.title', 'textbook_chapters.slug', 'textbook_chapters.summary', 'categories.name as subject']);
 
         return Inertia::render('textbooks/Index', [

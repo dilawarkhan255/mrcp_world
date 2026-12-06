@@ -34,7 +34,7 @@ class PracticeController extends Controller
             'exam' => CurrentExam::props($request),
             'categories' => Category::where('exam_id', $exam->id)
                 ->withCount(['questions' => fn ($query) => $query->published()->whereNull('past_paper_id')->when($demoOnly, fn ($query) => $query->where('is_demo', true))])
-                ->orderBy('name')->simplePaginate(20)->withQueryString(),
+                ->orderBy('sort_order')->orderBy('name')->simplePaginate(20)->withQueryString(),
             'availableQuestions' => $practice->questions($exam->id, source: PracticeService::SOURCE_MAIN, demoOnly: $demoOnly)->count(),
             // Per subject: questions answered so far and the unfinished session to continue.
             'progress' => (object) $practice->progress($request->user(), $exam, PracticeService::SOURCE_MAIN),
@@ -53,7 +53,7 @@ class PracticeController extends Controller
             'paperProgress' => (object) $practice->progress($request->user(), $exam, PracticeService::SOURCE_PAST, 'past_paper_id'),
             'subjects' => Category::where('exam_id', $exam->id)
                 ->withCount(['questions' => fn ($query) => $query->published()->whereNotNull('past_paper_id')])
-                ->orderBy('name')->simplePaginate(20, ['*'], 'subjects')->withQueryString(),
+                ->orderBy('sort_order')->orderBy('name')->simplePaginate(20, ['*'], 'subjects')->withQueryString(),
             'papers' => PastPaper::where('exam_id', $exam->id)->where('is_published', true)->withCount(['questions' => fn ($query) => $query->published()])->orderByDesc('year')->orderByDesc('id')
                 ->simplePaginate(20, ['id', 'title', 'year', 'sitting', 'description', 'image_path'])->withQueryString()
                 ->through(fn (PastPaper $paper): array => [

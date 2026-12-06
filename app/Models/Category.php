@@ -15,7 +15,7 @@ class Category extends Model
     use HasFactory;
 
     /** @var list<string> */
-    protected $fillable = ['exam_id', 'name', 'slug'];
+    protected $fillable = ['exam_id', 'name', 'slug', 'sort_order'];
 
     /** @return HasMany<Question, $this> */
     public function questions(): HasMany

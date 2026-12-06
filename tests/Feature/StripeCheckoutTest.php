@@ -2,6 +2,7 @@
 
 use App\Models\Plan;
 use App\Models\Qbank;
+use App\Models\StripeEvent;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Services\StripeCheckout;
@@ -306,4 +307,18 @@ it('explains the webhook address when it is opened in a browser', function () {
     $this->get('/stripe/webhook')->assertOk()
         ->assertSee('receives payment events from Stripe')
         ->assertDontSee('sk_test')->assertDontSee('whsec');
+});
+
+it('logs every signed webhook event for the admins, and counts the retries of the same event', function () {
+    stripeWebhook('checkout.session.expired', ['id' => 'cs_test_gone'])->assertOk();
+    stripeWebhook('checkout.session.expired', ['id' => 'cs_test_gone'])->assertOk();
+    $event = StripeEvent::where('event_id', 'evt_test')->firstOrFail();
+    expect($event->type)->toBe('checkout.session.expired')
+        ->and($event->status)->toBe(StripeEvent::STATUS_PROCESSED)
+        ->and($event->object_id)->toBe('cs_test_gone')
+        ->and($event->attempts)->toBe(2);
+
+    // A badly signed request is not logged.
+    stripeWebhook('checkout.session.expired', ['id' => 'cs_x'], 'whsec_wrong')->assertStatus(400);
+    expect(StripeEvent::count())->toBe(1);
 });

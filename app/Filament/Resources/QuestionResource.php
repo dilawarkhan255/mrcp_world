@@ -6,7 +6,9 @@ use App\Filament\Resources\QuestionResource\Pages\ManageQuestions;
 use App\Filament\Resources\QuestionResource\Pages\ViewQuestion;
 use App\Filament\Support\CrudActions;
 use App\Models\AtlasImage;
+use App\Models\Exam;
 use App\Models\Flashcard;
+use App\Models\Qbank;
 use App\Models\Question;
 use App\Services\FlashcardService;
 use App\Services\QuestionResources;
@@ -297,15 +299,24 @@ class QuestionResource extends Resource
             Tables\Columns\IconColumn::make('needs_review')->label('Review')->boolean()->trueIcon('heroicon-o-flag')->falseIcon('heroicon-o-minus')->trueColor('warning')->falseColor('gray'),
             Tables\Columns\IconColumn::make('is_published')->label('Live')->boolean(),
         ])->filters([
+            // Part 1 / Part 2: the Qbank the MCQ's exam belongs to.
+            Tables\Filters\SelectFilter::make('qbank')->label('Qbank (Part)')
+                ->options(fn (): array => Qbank::orderBy('sort_order')->pluck('name', 'id')->all())
+                ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null)
+                    ? $query->whereIn('exam_id', Exam::where('qbank_id', $data['value'])->select('id'))
+                    : $query),
             Tables\Filters\SelectFilter::make('exam')->relationship('exam', 'name', fn (Builder $query) => $query->whereNull('content_exam_id')),
             Tables\Filters\SelectFilter::make('category')->label('Subject')->relationship('category', 'name')->searchable()->optionsLimit(50),
             Tables\Filters\SelectFilter::make('past_paper')->label('Past paper')->relationship('pastPaper', 'title')->searchable()->optionsLimit(50),
             Tables\Filters\TernaryFilter::make('is_published')->label('Published'),
             Tables\Filters\TernaryFilter::make('needs_review')->label('Flagged for review'),
+            Tables\Filters\TernaryFilter::make('is_demo')->label('Free demo question'),
             // Archived MCQs: show them to restore or delete them for good.
             Tables\Filters\TrashedFilter::make()->label('Archived'),
         ])->actions([
             CrudActions::viewPage(self::class),
+            Tables\Actions\Action::make('previewAsStudent')->iconButton()->label('Preview as student')->icon('heroicon-o-device-phone-mobile')->color('gray')
+                ->url(fn (Question $record): string => route('staff.question.preview', $record->id))->openUrlInNewTab(),
             Tables\Actions\EditAction::make()->modalWidth(MaxWidth::FiveExtraLarge)
                 ->mutateRecordDataUsing(fn (array $data, Question $record): array => [...$data, ...$record->only(['correct_option', 'explanation', 'key_points', 'mnemonics', 'references', 'youtube_url', 'youtube_links', 'image_links', 'image_search', 'image_search_sites', 'review_note'])]),
             Tables\Actions\Action::make('resolveReview')->iconButton()->label('Mark reviewed')->icon('heroicon-o-check')->color('success')
@@ -329,6 +340,21 @@ class QuestionResource extends Resource
                     }
                     Notification::make()->success()->title($created.' flashcards made'.($records->count() > $created ? ', '.($records->count() - $created).' already had one' : ''))->send();
                 }),
+            // Demo controls: the free public demo (/exams/{slug}/demo) and non-subscribers show these MCQs.
+            Tables\Actions\BulkAction::make('makeDemo')->label('Add to the free demo')->icon('heroicon-o-gift')->color('success')
+                ->authorize(fn (): bool => auth()->user()?->can('update', new Question) ?? false)
+                ->requiresConfirmation()->modalDescription('Visitors try these MCQs on the free demo page (the first ten per exam, main bank first), and students see them in a Qbank they did not buy. Only published MCQs are shown.')
+                ->action(function (Collection $records): void {
+                    $count = Question::whereKey($records->modelKeys())->update(['is_demo' => true]);
+                    Notification::make()->success()->title($count.' MCQs added to the free demo')->send();
+                })->deselectRecordsAfterCompletion(),
+            Tables\Actions\BulkAction::make('removeDemo')->label('Remove from the free demo')->icon('heroicon-o-x-mark')->color('gray')
+                ->authorize(fn (): bool => auth()->user()?->can('update', new Question) ?? false)
+                ->requiresConfirmation()
+                ->action(function (Collection $records): void {
+                    $count = Question::whereKey($records->modelKeys())->update(['is_demo' => false]);
+                    Notification::make()->success()->title($count.' MCQs removed from the free demo')->send();
+                })->deselectRecordsAfterCompletion(),
             CrudActions::bulkDelete(label: 'Archive selected', done: 'archived'),
             Tables\Actions\RestoreBulkAction::make()->label('Restore selected'),
             CrudActions::bulkDeleteWithContents(label: 'Delete selected permanently'),

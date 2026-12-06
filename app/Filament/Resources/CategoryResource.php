@@ -68,6 +68,8 @@ class CategoryResource extends Resource
             Forms\Components\TextInput::make('name')->required()->maxLength(255),
             Forms\Components\TextInput::make('slug')->required()->maxLength(255)->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')
                 ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule, Get $get): Unique => $rule->where('exam_id', $get('exam_id'))),
+            Forms\Components\TextInput::make('sort_order')->label('Order')->numeric()->integer()->minValue(0)->maxValue(100000)->default(0)
+                ->helperText('Students see subjects from the lowest number up; subjects with the same number are alphabetical.'),
         ]);
     }
 
@@ -77,6 +79,7 @@ class CategoryResource extends Resource
             Tables\Columns\TextColumn::make('name')->searchable()->sortable(),
             Tables\Columns\TextColumn::make('exam.name')->searchable()->sortable(),
             Tables\Columns\TextColumn::make('slug')->searchable(),
+            Tables\Columns\TextColumn::make('sort_order')->label('Order')->sortable()->alignCenter(),
         ])->filters([
             Tables\Filters\SelectFilter::make('exam')->relationship('exam', 'name'),
         ])->actions([
@@ -84,7 +87,8 @@ class CategoryResource extends Resource
             Tables\Actions\EditAction::make(),
             Tables\Actions\DeleteAction::make()->visible(self::deletable()),
             CrudActions::deleteWithContents(self::deletable(), 'name'),
-        ])->bulkActions([CrudActions::bulkDelete(self::deletable()), CrudActions::bulkDeleteWithContents()]);
+        ])->bulkActions([CrudActions::bulkDelete(self::deletable()), CrudActions::bulkDeleteWithContents()])
+            ->defaultSort(fn (Builder $query) => $query->orderBy('exam_id')->orderBy('sort_order')->orderBy('name'));
     }
 
     /** @return \Closure(Model): bool A subject that still has MCQs stays. */

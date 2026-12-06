@@ -1,0 +1,94 @@
+<?php
+
+namespace App\Filament\Resources;
+
+use App\Filament\Resources\StripeEventResource\Pages\ListStripeEvents;
+use App\Models\StripeEvent;
+use App\Models\Subscription;
+use Filament\Resources\Pages\PageRegistration;
+use Filament\Resources\Resource;
+use Filament\Tables;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Read-only log of the Stripe webhook events (StripeWebhookController): what arrived,
+ * and whether it was processed, ignored or failed. Staff who may see subscriptions.
+ */
+class StripeEventResource extends Resource
+{
+    protected static ?string $model = StripeEvent::class;
+
+    protected static ?string $navigationIcon = 'heroicon-o-signal';
+
+    protected static ?string $navigationGroup = 'Users and billing';
+
+    protected static ?string $navigationLabel = 'Stripe webhook log';
+
+    protected static ?string $modelLabel = 'Stripe event';
+
+    protected static ?int $navigationSort = 90;
+
+    public static function canViewAny(): bool
+    {
+        return auth()->user()?->can('viewAny', Subscription::class) ?? false;
+    }
+
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return false;
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        $failed = StripeEvent::where('status', StripeEvent::STATUS_FAILED)->where('created_at', '>=', now()->subDays(7))->count();
+
+        return $failed > 0 ? (string) $failed : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'danger';
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table->columns([
+            Tables\Columns\TextColumn::make('updated_at')->label('Received')->dateTime()->sortable(),
+            Tables\Columns\TextColumn::make('type')->searchable()->weight('bold'),
+            Tables\Columns\TextColumn::make('status')->badge()
+                ->color(fn (string $state): string => match ($state) {
+                    StripeEvent::STATUS_PROCESSED => 'success', StripeEvent::STATUS_FAILED => 'danger', default => 'gray'
+                }),
+            Tables\Columns\TextColumn::make('object_id')->label('Stripe object')->searchable()->copyable()->placeholder('—')->limit(32),
+            Tables\Columns\TextColumn::make('event_id')->label('Event')->searchable()->copyable()->limit(32)->toggleable(),
+            Tables\Columns\TextColumn::make('attempts')->label('Tries')->alignCenter(),
+            Tables\Columns\TextColumn::make('message')->label('Error')->limit(80)->wrap()->placeholder('—'),
+        ])->filters([
+            Tables\Filters\SelectFilter::make('status')->options([
+                StripeEvent::STATUS_PROCESSED => 'Processed', StripeEvent::STATUS_IGNORED => 'Ignored', StripeEvent::STATUS_FAILED => 'Failed',
+            ]),
+        ])->actions([])->bulkActions([])->defaultSort('id', 'desc')->paginationPageOptions([25, 50, 100]);
+    }
+
+    /** @return array<string, PageRegistration> */
+    public static function getPages(): array
+    {
+        return ['index' => ListStripeEvents::route('/')];
+    }
+}
