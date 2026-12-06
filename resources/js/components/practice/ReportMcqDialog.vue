@@ -2,6 +2,7 @@
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { studentCode } from '@/lib/question-code';
 import { useForm } from '@inertiajs/vue3';
 import { Flag } from 'lucide-vue-next';
 import { ref } from 'vue';
@@ -33,8 +34,8 @@ function toggle(value: boolean) {
             <DialogHeader>
                 <DialogTitle>Report this MCQ</DialogTitle>
                 <DialogDescription
-                    >Tell the editors what is wrong{{ code ? ' with ' + code : '' }}: a wrong answer, an outdated guideline, a typo or a broken
-                    image.</DialogDescription
+                    >Tell the editors what is wrong{{ studentCode(code) ? ' with ' + studentCode(code) : '' }}: a wrong answer, an outdated guideline,
+                    a typo or a broken image.</DialogDescription
                 >
             </DialogHeader>
             <p v-if="sent" role="status" class="rounded-lg bg-secondary p-3 text-sm text-secondary-foreground">

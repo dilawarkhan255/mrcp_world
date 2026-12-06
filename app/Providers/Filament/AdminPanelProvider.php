@@ -76,7 +76,8 @@ class AdminPanelProvider extends PanelProvider
             ->darkModeBrandLogo(asset('brand/mrcp-world-logo.dark.png'))
             ->brandLogoHeight('4rem')
             ->favicon(asset('brand/mrcp-world-mark.trim.png'))
-            ->font('Manrope')
+            // The same face as the student app (IBM Plex Sans), served by Filament's font provider.
+            ->font('IBM Plex Sans')
             ->colors([
                 'primary' => Color::hex('#0B2A6F'),
                 'gray' => Color::Slate,

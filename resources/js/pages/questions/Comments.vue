@@ -4,6 +4,7 @@ import InputError from '@/components/InputError.vue';
 import SimplePagination from '@/components/SimplePagination.vue';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { studentCode } from '@/lib/question-code';
 import type { CommentQuestion, CommentThread } from '@/types/practice';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
@@ -81,7 +82,9 @@ function moderate(commentId: number, action: string) {
                 </form>
                 <ul v-if="questions.length" class="mt-4 space-y-3">
                     <li v-for="question in questions" :key="question.id" class="rounded-lg border p-4">
-                        <p class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{{ question.code }}</p>
+                        <p v-if="studentCode(question.code)" class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                            {{ studentCode(question.code) }}
+                        </p>
                         <p class="mt-1 line-clamp-3 text-sm leading-relaxed">{{ question.body }}</p>
                         <Button size="sm" variant="outline" class="mt-3" @click="startComment(question.id)">
                             {{ commentingOn === question.id ? 'Cancel' : 'Comment' }}
@@ -115,7 +118,9 @@ function moderate(commentId: number, action: string) {
                 </div>
                 <article v-for="thread in threads.data" :key="thread.id" class="rounded-xl border bg-card p-5">
                     <div v-if="thread.question" class="rounded-lg bg-muted/40 p-3">
-                        <p class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{{ thread.question.code }}</p>
+                        <p v-if="studentCode(thread.question.code)" class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                            {{ studentCode(thread.question.code) }}
+                        </p>
                         <p class="mt-1 line-clamp-2 text-sm leading-relaxed">{{ thread.question.body }}</p>
                     </div>
                     <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">

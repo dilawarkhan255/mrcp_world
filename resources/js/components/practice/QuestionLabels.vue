@@ -1,12 +1,12 @@
 <script setup lang="ts">
+import { studentCode } from '@/lib/question-code';
 import type { QuestionLabels } from '@/types/practice';
 import { BookMarked, HeartPulse, Layers, Repeat } from 'lucide-vue-next';
 import { computed } from 'vue';
 const props = defineProps<{ labels?: QuestionLabels; code?: string | null }>();
 /** What students see: no upload bookkeeping ("(HTML upload #12)", "PDF upload #3, question 4") and no "Unsorted" bin. */
 const subject = computed(() => (props.labels?.subject && !/^unsorted\b/i.test(props.labels.subject) ? props.labels.subject : null));
-/** Codes made by an upload (HTML-…, PDF-…) mean nothing to students; editors' own codes stay. */
-const code = computed(() => (props.code && !/^(?:HTML|PDF)-/i.test(props.code) ? props.code : null));
+const code = computed(() => studentCode(props.code));
 const reference = computed(() => {
     const text = (props.labels?.reference ?? '')
         .replace(/\s*\((?:HTML|PDF) upload #\d+\)/gi, '')

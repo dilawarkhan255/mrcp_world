@@ -3,6 +3,7 @@ import InputError from '@/components/InputError.vue';
 import SimplePagination from '@/components/SimplePagination.vue';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { studentCode } from '@/lib/question-code';
 import type { BookmarkItem } from '@/types/practice';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
@@ -77,7 +78,9 @@ function remove(bookmark: BookmarkItem) {
             </div>
             <article v-for="bookmark in bookmarks.data" :key="bookmark.id" class="rounded-xl border bg-card p-5">
                 <div class="flex flex-wrap items-center gap-2 text-xs">
-                    <span v-if="bookmark.code" class="font-semibold uppercase tracking-wide text-muted-foreground">{{ bookmark.code }}</span>
+                    <span v-if="studentCode(bookmark.code)" class="font-semibold uppercase tracking-wide text-muted-foreground">{{
+                        studentCode(bookmark.code)
+                    }}</span>
                     <span
                         v-if="bookmark.category"
                         class="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground"

@@ -114,15 +114,16 @@ function start() {
                 </h2>
                 <ol class="grid gap-3">
                     <li
-                        v-for="question in questions.data"
+                        v-for="(question, index) in questions.data"
                         :key="question.id"
                         class="mw-logo-left group flex flex-col gap-3 rounded-xl border bg-card p-4 transition hover:shadow-md sm:flex-row sm:items-start sm:justify-between"
                     >
                         <div class="min-w-0 flex-1 space-y-1.5">
                             <p class="flex flex-wrap items-center gap-2 text-xs">
-                                <span class="rounded-md border bg-muted/60 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">{{
-                                    question.code
-                                }}</span>
+                                <!-- The MCQ's number in this subject, not its upload code. -->
+                                <span class="rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary"
+                                    >Q{{ (questions.current_page - 1) * 20 + index + 1 }}</span
+                                >
                                 <span v-if="question.paper" class="inline-flex items-center gap-1 text-muted-foreground"
                                     ><FileClock class="size-3.5 text-primary" aria-hidden="true" />{{ question.paper }}</span
                                 >
