@@ -75,6 +75,32 @@ class QuestionResources
         ];
     }
 
+    /** Words of a topic too general to find the right picture with. */
+    private const COMMON_WORDS = ['about', 'acute', 'after', 'approach', 'causes', 'chronic', 'clinical', 'complications', 'diagnosis', 'disease',
+        'disorder', 'disorders', 'drug', 'drugs', 'features', 'first', 'guideline', 'guidelines', 'investigation', 'investigations', 'line',
+        'management', 'patient', 'patients', 'presentation', 'primary', 'secondary', 'signs', 'symptoms', 'syndrome', 'therapy', 'treatment',
+        'types', 'versus', 'which', 'with', 'without',
+        // Imaging and position words name the picture type, not the condition.
+        'chest', 'x-ray', 'xray', 'film', 'scan', 'scans', 'uptake', 'image', 'images', 'imaging', 'upper', 'lower', 'left', 'right',
+        'abdominal', 'quadrant', 'shows', 'demonstrates', 'reveals', 'pain', 'block', 'cancer', 'loops', 'nice', 'guidance'];
+
+    /**
+     * The words of a search term worth matching against atlas titles: four
+     * letters or more, not a general word, at most six.
+     *
+     * @return list<string>
+     */
+    public static function searchWords(?string $term): array
+    {
+        preg_match_all('/[\p{L}\p{N}][\p{L}\p{N}\'-]{3,}/u', mb_strtolower((string) $term), $matches);
+        $words = array_values(array_unique(array_filter(
+            $matches[0],
+            fn (string $word): bool => ! in_array($word, self::COMMON_WORDS, true) && preg_match('/^(?:ng|cg|qs|ta)\d+$/', $word) !== 1,
+        )));
+
+        return array_slice($words, 0, 6);
+    }
+
     /** @return array{items: list<array{id: int, title: string, diagnosis: string|null, image_url: string, url: string, credit: string|null}>, linked: bool} */
     private function atlas(Question $question, ?string $term): array
     {
@@ -86,11 +112,33 @@ class QuestionResources
 
         $linked = $question->atlasImages()->published()->where($visible)->limit(self::ATLAS_LIMIT)->get($columns);
         $images = $linked;
-        if ($linked->isEmpty() && $term !== null) {
-            $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term).'%';
-            $images = AtlasImage::published()->where($visible)
-                ->where(fn (Builder $query) => $query->whereRaw("title LIKE ? ESCAPE '!'", [$like])->orWhereRaw("diagnosis LIKE ? ESCAPE '!'", [$like]))
-                ->orderBy('title')->orderBy('id')->limit(self::ATLAS_LIMIT)->get($columns);
+        $words = self::searchWords($term);
+        if ($linked->isEmpty() && $words !== []) {
+            // Images naming any of the topic's words, best first: the more of its words a title
+            // or diagnosis holds the better ("cirrhosis complications" finds "Liver cirrhosis").
+            $candidates = AtlasImage::published()->where($visible)
+                ->where(function (Builder $query) use ($words): void {
+                    foreach ($words as $word) {
+                        $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $word).'%';
+                        $query->orWhereRaw("title LIKE ? ESCAPE '!'", [$like])->orWhereRaw("diagnosis LIKE ? ESCAPE '!'", [$like]);
+                    }
+                })
+                ->limit(300)->get($columns);
+            $needed = min(2, count($words));
+            $images = $candidates
+                ->map(function (AtlasImage $image) use ($words): array {
+                    $title = mb_strtolower($image->title);
+                    $text = $title.' '.mb_strtolower((string) $image->diagnosis);
+                    $hits = count(array_filter($words, fn (string $word): bool => str_contains($text, $word)));
+                    $inTitle = count(array_filter($words, fn (string $word): bool => str_contains($title, $word)));
+
+                    return ['image' => $image, 'hits' => $hits, 'score' => $hits * 2 + $inTitle];
+                })
+                ->filter(fn (array $match): bool => $match['hits'] >= $needed)
+                ->sortBy([['score', 'desc'], [fn (array $match): string => $match['image']->title, 'asc']])
+                ->take(self::ATLAS_LIMIT)
+                ->map(fn (array $match): AtlasImage => $match['image'])
+                ->values();
         }
 
         return [

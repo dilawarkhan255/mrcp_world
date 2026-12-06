@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
+import AnsweredProgress from '@/components/practice/AnsweredProgress.vue';
 import SimplePagination from '@/components/SimplePagination.vue';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -18,6 +19,9 @@ defineProps<{
         image_url: string | null;
         questions_count: number;
     }>;
+    /** Per subject id / paper id: questions answered so far and the unfinished session to continue. */
+    subjectProgress?: Record<number, { answered: number; open_session: number | null }>;
+    paperProgress?: Record<number, { answered: number; open_session: number | null }>;
 }>();
 const form = useForm<{ count: number; category_id: number | null; past_paper_id: number | null; source: 'past' | null }>({
     count: 50,
@@ -25,20 +29,21 @@ const form = useForm<{ count: number; category_id: number | null; past_paper_id:
     past_paper_id: null,
     source: null,
 });
-// A paper or a subject starts with all its MCQs.
-function start(id: number, count: number) {
+// A paper or a subject starts with all its MCQs, new ones first; opening it again continues
+// the unfinished session there unless restart asks for a new one.
+function start(id: number, count: number, restart = false) {
     form.past_paper_id = id;
     form.category_id = null;
     form.source = null;
     form.count = count;
-    form.post('/questions/sessions');
+    form.transform((data) => ({ ...data, restart })).post('/questions/sessions');
 }
-function startSubject(categoryId: number, count: number) {
+function startSubject(categoryId: number, count: number, restart = false) {
     form.category_id = categoryId;
     form.past_paper_id = null;
     form.source = 'past';
     form.count = count;
-    form.post('/questions/sessions');
+    form.transform((data) => ({ ...data, restart })).post('/questions/sessions');
 }
 </script>
 <template>
@@ -63,13 +68,26 @@ function startSubject(categoryId: number, count: number) {
                 <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <article v-for="subject in subjects.data" :key="subject.id" class="rounded-xl border bg-card p-5">
                         <h3 class="font-semibold">{{ subject.name }}</h3>
-                        <p class="my-3 text-sm text-muted-foreground">{{ subject.questions_count }} past paper questions</p>
+                        <p class="mt-3 text-sm text-muted-foreground">{{ subject.questions_count }} past paper questions</p>
+                        <AnsweredProgress
+                            v-if="subject.questions_count"
+                            class="mb-3 mt-2"
+                            :answered="subjectProgress?.[subject.id]?.answered ?? 0"
+                            :total="subject.questions_count"
+                        />
                         <div class="flex flex-wrap gap-2">
                             <Button
-                                variant="outline"
+                                :variant="subjectProgress?.[subject.id]?.open_session ? 'default' : 'outline'"
                                 :disabled="form.processing || !subject.questions_count"
                                 @click="startSubject(subject.id, subject.questions_count)"
-                                >Practise subject</Button
+                                >{{ subjectProgress?.[subject.id]?.open_session ? 'Continue' : 'Practise subject' }}</Button
+                            >
+                            <Button
+                                v-if="subjectProgress?.[subject.id]?.open_session"
+                                variant="outline"
+                                :disabled="form.processing"
+                                @click="startSubject(subject.id, subject.questions_count, true)"
+                                >Start again</Button
                             >
                             <Button variant="ghost" as-child
                                 ><Link :href="`/questions/subjects/${subject.slug}/past-papers`">Open subject</Link></Button
@@ -105,15 +123,29 @@ function startSubject(categoryId: number, count: number) {
                             </p>
                             <h3 class="mt-1 text-lg font-semibold">{{ paper.title }}</h3>
                             <p v-if="paper.description" class="mt-2 line-clamp-3 text-sm text-muted-foreground">{{ paper.description }}</p>
-                            <p class="mb-4 mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
+                            <p class="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
                                 <ListChecks class="size-4" aria-hidden="true" />{{ paper.questions_count }} published questions
                             </p>
-                            <Button
-                                class="mt-auto w-fit"
-                                :disabled="form.processing || !paper.questions_count"
-                                @click="start(paper.id, paper.questions_count)"
-                                ><Play class="size-4" aria-hidden="true" />Start paper practice</Button
-                            >
+                            <AnsweredProgress
+                                v-if="paper.questions_count"
+                                class="mb-4 mt-2"
+                                :answered="paperProgress?.[paper.id]?.answered ?? 0"
+                                :total="paper.questions_count"
+                            />
+                            <div class="mt-auto flex flex-wrap gap-2">
+                                <Button :disabled="form.processing || !paper.questions_count" @click="start(paper.id, paper.questions_count)"
+                                    ><Play class="size-4" aria-hidden="true" />{{
+                                        paperProgress?.[paper.id]?.open_session ? 'Continue paper' : 'Start paper practice'
+                                    }}</Button
+                                >
+                                <Button
+                                    v-if="paperProgress?.[paper.id]?.open_session"
+                                    variant="outline"
+                                    :disabled="form.processing"
+                                    @click="start(paper.id, paper.questions_count, true)"
+                                    >Start again</Button
+                                >
+                            </div>
                         </div>
                     </section>
                 </div>

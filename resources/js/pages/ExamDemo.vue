@@ -1,8 +1,12 @@
 <script setup lang="ts">
+import AnswerReveal from '@/components/practice/AnswerReveal.vue';
+import QuestionLabels from '@/components/practice/QuestionLabels.vue';
+import ResourcesPanel from '@/components/practice/resources/ResourcesPanel.vue';
 import RichText from '@/components/practice/RichText.vue';
 import { landingCopy, landingSeo } from '@/content/landing';
 import PublicLayout from '@/layouts/PublicLayout.vue';
 import { postJson } from '@/lib/post-json';
+import type { QuestionLabels as Labels, QuestionResult } from '@/types/practice';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
 
@@ -16,16 +20,12 @@ const props = defineProps<{
         options: Record<string, string>;
         /** Main MCQ bank or Past paper. */
         source?: string;
+        labels?: Labels;
     }[];
 }>();
 
-type Result = {
-    correct_option: string;
-    is_correct: boolean;
-    explanation: string | null;
-    explanation_html?: string | null;
-    mnemonics_html?: string | null;
-};
+/** The same result a subscriber gets in practice: explanation, key points, mnemonic, references and resources. */
+type Result = QuestionResult;
 
 const copy = landingCopy.demo;
 const index = ref(0);
@@ -59,22 +59,25 @@ async function choose(key: string): Promise<void> {
     }
 }
 
+// The option colours of the real practice screen.
 function optionClass(key: string): string {
     const current = question.value;
     const answer = result.value;
-    if (!current) {
-        return '';
-    }
-    if (!answer) {
-        return 'border-border text-ink hover:border-teal hover:bg-light-teal';
+    if (!current || !answer) {
+        return 'hover:border-primary/50';
     }
     if (key === answer.correct_option) {
-        return 'border-teal bg-light-teal text-dark-teal';
+        return 'border-green-600 bg-green-50';
     }
     if (key === choices[current.id]) {
-        return 'border-destructive bg-destructive/10 text-destructive';
+        return 'border-red-500 bg-red-50';
     }
-    return 'border-border text-muted-strong';
+    return '';
+}
+
+function go(position: number): void {
+    index.value = position;
+    finished.value = false;
 }
 
 function next(): void {
@@ -103,10 +106,10 @@ function restart(): void {
         <meta property="og:type" :content="landingSeo.ogType" />
     </Head>
     <PublicLayout :app-name="appName">
-        <div class="mx-auto w-full max-w-3xl px-5 py-16 md:px-8 md:py-20">
+        <div class="mx-auto w-full max-w-6xl px-5 py-12 md:px-8 md:py-16">
             <p class="text-sm font-semibold uppercase tracking-widest text-teal">{{ exam.name }}</p>
             <h1 class="mt-3 text-3xl font-bold tracking-tight text-ink sm:text-4xl">{{ copy.title }}</h1>
-            <p class="mt-4 text-base leading-relaxed text-muted-strong">{{ copy.intro }}</p>
+            <p class="mt-4 max-w-3xl text-base leading-relaxed text-muted-strong">{{ copy.intro }}</p>
 
             <p v-if="!questions.length" class="mt-10 rounded-card border border-dashed bg-white p-10 text-center text-sm text-muted-soft">
                 {{ copy.empty }}
@@ -121,7 +124,7 @@ function restart(): void {
                     {{ copy.banner(questions.length) }}
                 </p>
 
-                <section v-if="finished" class="mt-6 rounded-card border bg-white p-8 text-center shadow-sm" aria-live="polite">
+                <section v-if="finished" class="mx-auto mt-6 max-w-3xl rounded-card border bg-white p-8 text-center shadow-sm" aria-live="polite">
                     <p class="text-sm font-semibold uppercase tracking-wide text-muted-soft">{{ copy.scoreLabel }}</p>
                     <p class="mt-2 text-5xl font-bold text-ink">{{ score }} / {{ questions.length }}</p>
                     <p class="mx-auto mt-4 max-w-md text-base text-muted-strong">{{ copy.unlockBody }}</p>
@@ -141,62 +144,71 @@ function restart(): void {
                     </div>
                 </section>
 
-                <article v-else-if="question" class="mt-6 rounded-card border bg-white p-6 shadow-sm">
-                    <div class="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-soft">
-                        {{ copy.progress(index + 1, questions.length) }}
-                        <span v-if="question.source" class="rounded-full bg-light-teal px-2 py-0.5 normal-case tracking-normal text-dark-teal">{{
-                            question.source
-                        }}</span>
-                    </div>
-                    <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-border" aria-hidden="true">
-                        <div class="h-full bg-teal transition-all" :style="{ width: ((index + 1) / questions.length) * 100 + '%' }"></div>
-                    </div>
-                    <RichText :html="question.body_html" :text="question.body" class="mt-5 text-base text-ink" />
-                    <ul class="mt-5 space-y-2">
-                        <li v-for="(text, key) in question.options" :key="key">
+                <!-- The real practice screen: MCQ and explanation on the left, the resources sidebar on the right. -->
+                <div v-else-if="question" class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
+                    <div class="min-w-0 space-y-4">
+                        <nav class="flex flex-wrap items-center gap-1.5" aria-label="Demo questions">
                             <button
+                                v-for="(item, position) in questions"
+                                :key="item.id"
                                 type="button"
-                                class="w-full rounded-control border px-4 py-3 text-left text-sm transition disabled:cursor-default"
-                                :class="optionClass(String(key))"
-                                :disabled="!!result || loading"
-                                @click="choose(String(key))"
+                                class="size-8 rounded-md border text-xs font-semibold tabular-nums transition"
+                                :class="[
+                                    position === index ? 'border-primary ring-2 ring-primary/30' : 'border-border bg-white',
+                                    results[item.id] ? (results[item.id].is_correct ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700') : '',
+                                ]"
+                                :aria-current="position === index ? 'step' : undefined"
+                                @click="go(position)"
                             >
-                                <span class="font-semibold">{{ key }}.</span> {{ text }}
+                                {{ position + 1 }}
                             </button>
-                        </li>
-                    </ul>
-                    <p v-if="!result" class="mt-3 text-xs text-muted-soft">{{ loading ? copy.checking : copy.pick }}</p>
-                    <p v-if="error" class="mt-3 text-sm text-destructive" role="alert">{{ error }}</p>
+                            <span class="ml-2 text-xs font-semibold uppercase tracking-wide text-muted-soft">{{
+                                copy.progress(index + 1, questions.length)
+                            }}</span>
+                        </nav>
+                        <article class="space-y-6 rounded-xl border bg-card p-5 shadow-sm md:p-8">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span v-if="question.source" class="rounded-full bg-light-teal px-2.5 py-0.5 text-xs font-semibold text-dark-teal">{{
+                                    question.source
+                                }}</span>
+                                <QuestionLabels v-if="question.labels" :labels="question.labels" />
+                            </div>
+                            <RichText :html="question.body_html" :text="question.body" variant="stem" class="text-ink" />
+                            <fieldset :disabled="!!result || loading" class="space-y-3">
+                                <legend class="mb-3 text-sm font-semibold">Choose one answer</legend>
+                                <button
+                                    v-for="(text, key) in question.options"
+                                    :key="key"
+                                    type="button"
+                                    class="flex w-full gap-3 rounded-lg border p-4 text-left transition-colors disabled:cursor-default"
+                                    :class="optionClass(String(key))"
+                                    @click="choose(String(key))"
+                                >
+                                    <span class="font-semibold">{{ key }}.</span
+                                    ><span class="whitespace-pre-wrap text-[0.95rem] leading-relaxed">{{ text }}</span>
+                                </button>
+                            </fieldset>
+                            <p v-if="!result" class="text-xs text-muted-soft">{{ loading ? copy.checking : copy.pick }}</p>
+                            <p v-if="error" class="text-sm text-destructive" role="alert">{{ error }}</p>
 
-                    <div v-if="result" class="mt-5" aria-live="polite">
-                        <p class="text-sm font-semibold" :class="result.is_correct ? 'text-dark-teal' : 'text-destructive'">
-                            {{ result.is_correct ? copy.correct : copy.wrong(result.correct_option) }}
-                        </p>
-                        <RichText
-                            v-if="result.explanation"
-                            :html="result.explanation_html"
-                            :text="result.explanation"
-                            class="mcq-content mt-4 border-l-2 border-teal pl-3 text-sm text-ink"
-                        />
-                        <div
-                            v-if="result.mnemonics_html"
-                            class="mt-4 rounded-control border-l-4 p-4"
-                            style="border-color: var(--amber); background: var(--tint-amber-bg)"
-                        >
-                            <p class="text-sm font-semibold text-ink">Mnemonic</p>
-                            <RichText :html="result.mnemonics_html" class="mt-1 text-sm text-ink" />
-                        </div>
-                        <div class="mt-6 flex justify-end">
-                            <button
-                                type="button"
-                                class="inline-flex min-h-[44px] items-center justify-center rounded-control bg-primary px-6 text-sm font-semibold text-primary-foreground transition focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2"
-                                @click="next"
-                            >
-                                {{ isLast ? copy.finish : copy.next }}
-                            </button>
-                        </div>
+                            <template v-if="result">
+                                <AnswerReveal :result="result" :selected="choices[question.id] ?? null" :options="question.options" />
+                                <div class="flex justify-end">
+                                    <button
+                                        type="button"
+                                        class="inline-flex min-h-[44px] items-center justify-center rounded-control bg-primary px-6 text-sm font-semibold text-primary-foreground transition focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2"
+                                        @click="next"
+                                    >
+                                        {{ isLast ? copy.finish : copy.next }}
+                                    </button>
+                                </div>
+                            </template>
+                        </article>
                     </div>
-                </article>
+                    <aside class="min-w-0">
+                        <ResourcesPanel :result="result ?? null" />
+                    </aside>
+                </div>
             </template>
 
             <div class="mt-12 flex flex-wrap gap-3">

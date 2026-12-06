@@ -1,26 +1,35 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
+import AnsweredProgress from '@/components/practice/AnsweredProgress.vue';
 import SimplePagination from '@/components/SimplePagination.vue';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { SharedData } from '@/types';
 import type { PageSlice } from '@/types/practice';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-defineProps<{
+const props = defineProps<{
     exam: { id: number; name: string };
     availableQuestions: number;
     categories: PageSlice<{ id: number; name: string; slug: string; questions_count: number }>;
     /** No subscription: only the free demo questions are counted and practised. */
     demoOnly?: boolean;
     maxQuestions?: number;
+    /** Per subject id: questions answered so far and the unfinished session to continue. */
+    progress?: Record<number, { answered: number; open_session: number | null }>;
 }>();
 const page = usePage<SharedData>();
 // The Main MCQ Bank excludes past paper questions.
 const form = useForm<{ count: number; category_id: number | null; source: 'main' }>({ count: 10, category_id: null, source: 'main' });
-/** A subject starts with all its MCQs; mixed practice uses the number chosen above. */
-function start(category: { id: number; questions_count: number } | null) {
+/**
+ * A subject starts with all its MCQs, new ones first; opening it again continues the
+ * unfinished session there, unless restart asks for a new one. Mixed practice uses the number above.
+ */
+function start(category: { id: number; questions_count: number } | null, restart = false) {
     form.category_id = category?.id ?? null;
-    form.transform((data) => ({ ...data, count: category ? category.questions_count : data.count })).post('/questions/sessions');
+    form.transform((data) => ({ ...data, count: category ? category.questions_count : data.count, restart })).post('/questions/sessions');
+}
+function answered(id: number): number {
+    return props.progress?.[id]?.answered ?? 0;
 }
 </script>
 <template>
@@ -51,7 +60,9 @@ function start(category: { id: number; questions_count: number } | null) {
                         class="w-36 rounded-md border bg-background px-3 py-2"
                 /></label>
                 <Button :disabled="form.processing || !availableQuestions" @click="start(null)">Start mixed practice</Button>
-                <p class="w-full text-xs text-muted-foreground">For mixed practice. "Practise subject" always includes every MCQ of that subject.</p>
+                <p class="w-full text-xs text-muted-foreground">
+                    For mixed practice. A subject includes every MCQ, those you have not answered first; open it again to continue where you left off.
+                </p>
                 <InputError :message="form.errors.count || form.errors.category_id" />
             </div>
             <div v-if="!availableQuestions" class="rounded-xl border border-dashed p-8 text-center">
@@ -64,10 +75,33 @@ function start(category: { id: number; questions_count: number } | null) {
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <section v-for="category in categories.data" :key="category.id" class="rounded-xl border bg-card p-5">
                     <h2 class="font-semibold">{{ category.name }}</h2>
-                    <p class="my-3 text-sm text-muted-foreground">{{ category.questions_count }} main bank questions</p>
+                    <p class="mt-3 text-sm text-muted-foreground">{{ category.questions_count }} main bank questions</p>
+                    <AnsweredProgress
+                        v-if="!demoOnly && category.questions_count"
+                        class="mb-3 mt-2"
+                        :answered="answered(category.id)"
+                        :total="category.questions_count"
+                    />
+                    <p v-else class="mb-3"></p>
                     <div class="flex flex-wrap gap-2">
-                        <Button variant="outline" :disabled="form.processing || !category.questions_count" @click="start(category)"
-                            >Practise subject</Button
+                        <Button
+                            :variant="progress?.[category.id]?.open_session ? 'default' : 'outline'"
+                            :disabled="form.processing || !category.questions_count"
+                            @click="start(category)"
+                            >{{
+                                progress?.[category.id]?.open_session
+                                    ? 'Continue'
+                                    : answered(category.id)
+                                      ? 'Practise (new first)'
+                                      : 'Practise subject'
+                            }}</Button
+                        >
+                        <Button
+                            v-if="progress?.[category.id]?.open_session"
+                            variant="outline"
+                            :disabled="form.processing"
+                            @click="start(category, true)"
+                            >Start again</Button
                         >
                         <Button variant="ghost" as-child><Link :href="`/questions/subjects/${category.slug}`">Open subject</Link></Button>
                     </div>

@@ -22,7 +22,7 @@ const lockMessage = computed(() => props.lockedText ?? 'Answer the question to s
 const textbook = computed(() => resources.value?.textbook.items ?? []);
 const atlas = computed(() => resources.value?.atlas.items ?? []);
 const references = computed(() => props.result?.references ?? []);
-/** Only the image links uploaded with the MCQ (web pages, or searches of our Image Atlas); no generated searches. */
+/** The image links uploaded with the MCQ (web pages, or searches of our Image Atlas). */
 const imageLinks = computed(() =>
     (props.result?.image_links ?? []).map((link) => ({
         url: link.url,
@@ -30,6 +30,16 @@ const imageLinks = computed(() =>
         hint: link.url.startsWith('/image-atlas') ? 'Image Atlas' : null,
     })),
 );
+/** Without uploaded links: image searches for the MCQ's topic (Google Images, our atlas, Radiopaedia, DermNet…). */
+const imageSearches = computed(() => {
+    if (imageLinks.value.length || !resources.value?.web.term) return [];
+    const term = resources.value.web.term;
+    return [
+        ...(resources.value.web.google_images ? [{ label: 'Google Images', url: resources.value.web.google_images }] : []),
+        { label: 'Image Atlas', url: '/image-atlas?q=' + encodeURIComponent(term) },
+        ...(props.result?.image_searches ?? []).map((link) => ({ label: link.label, url: link.url })),
+    ];
+});
 const videoUrl = computed(() => (props.result?.youtube_id ? 'https://www.youtube.com/watch?v=' + props.result.youtube_id : null));
 const videoLinks = computed(() => props.result?.youtube_links ?? []);
 /** One YouTube search for the topic, only when the MCQ has no video links of its own. */
@@ -122,13 +132,21 @@ const videoCount = computed(() => (videoUrl.value ? 1 : 0) + videoLinks.value.le
             <p v-else class="text-xs text-muted-foreground">No reference has been added to this question yet.</p>
         </ResourceCard>
 
-        <ResourceCard title="Image links" :icon="Search" :count="imageLinks.length || undefined">
+        <ResourceCard title="Image links" :icon="Search" :count="imageLinks.length || imageSearches.length || undefined">
             <p v-if="locked" class="flex items-center gap-2 text-xs text-muted-foreground">
                 <Lock class="size-3.5" aria-hidden="true" />{{ lockMessage }}
             </p>
             <ul v-else-if="imageLinks.length" class="-mx-2 space-y-0.5">
                 <li v-for="link in imageLinks" :key="link.url"><ExternalLinkItem :href="link.url" :label="link.label" :hint="link.hint" /></li>
             </ul>
+            <template v-else-if="imageSearches.length">
+                <p class="mb-1 text-xs text-muted-foreground">Pictures of “{{ resources?.web.term }}”:</p>
+                <ul class="-mx-2 space-y-0.5">
+                    <li v-for="link in imageSearches" :key="link.url">
+                        <ExternalLinkItem :href="link.url" :label="link.label" hint="Image search" />
+                    </li>
+                </ul>
+            </template>
             <p v-else class="text-xs text-muted-foreground">No image links for this question yet.</p>
         </ResourceCard>
 

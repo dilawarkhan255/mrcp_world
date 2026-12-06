@@ -13,7 +13,9 @@ export default {
         extend: {
             fontFamily: {
                 sans: ['Manrope', ...defaultTheme.fontFamily.sans],
-                heading: ['Sora', ...defaultTheme.fontFamily.sans],
+                // Headings share the body face; long reading text (MCQ stems, explanations) is set in a book serif.
+                heading: ['Manrope', ...defaultTheme.fontFamily.sans],
+                serif: ['"Source Serif 4"', 'Charter', '"Bitstream Charter"', '"Sitka Text"', 'Cambria', 'Georgia', 'serif'],
             },
             borderRadius: {
                 lg: 'var(--radius)',

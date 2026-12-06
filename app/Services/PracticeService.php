@@ -9,6 +9,8 @@ use App\Models\Question;
 use App\Models\User;
 use App\Support\QuestionContent;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -25,7 +27,7 @@ class PracticeService
 
     public const MAX_DURATION_SECONDS = 10800;
 
-    /** Main MCQ bank: every published MCQ of the exam, past paper MCQs included (owner's choice, 2026-11-11). */
+    /** Main MCQ bank: published MCQs that belong to no past paper (owner's choice again, 2026-12-06). */
     public const SOURCE_MAIN = 'main';
 
     /** Past paper MCQs: questions that belong to a past paper. */
@@ -38,6 +40,7 @@ class PracticeService
             ->when($demoOnly, fn (Builder $query) => $query->where('is_demo', true))
             ->when($categoryId, fn (Builder $query) => $query->where('category_id', $categoryId))
             ->when($paperId, fn (Builder $query) => $query->where('past_paper_id', $paperId))
+            ->when($source === self::SOURCE_MAIN, fn (Builder $query) => $query->whereNull('past_paper_id'))
             ->when($source === self::SOURCE_PAST, fn (Builder $query) => $query->whereNotNull('past_paper_id'));
     }
 
@@ -68,20 +71,23 @@ class PracticeService
             if ($questionIds !== null) {
                 $base = $base->whereIn('id', $questionIds);
             }
-            $min = (clone $base)->min('id');
-            $max = (clone $base)->max('id');
-            if ($min === null || $max === null) {
+            if (! (clone $base)->exists()) {
                 throw ValidationException::withMessages(['count' => 'No published questions match these filters yet.']);
             }
-            // Indexed seek with wraparound avoids ORDER BY RAND() on the entire question bank.
-            $pivot = random_int((int) $min, (int) $max);
-            $questions = (clone $base)->with('category:id,name')->where('id', '>=', $pivot)->orderBy('id')->limit($limit)->get();
-            if ($questions->count() < $limit) {
-                $questions = $questions->concat((clone $base)->with('category:id,name')->where('id', '<', $pivot)->orderBy('id')->limit($limit - $questions->count())->get());
+            if ($questionIds !== null) {
+                $questions = $this->pick($base, $limit);
+            } else {
+                // MCQs the student has not answered before come first; answered ones only fill the rest.
+                $answered = $this->answeredQuestionIds($user);
+                $questions = $this->pick((clone $base)->whereNotIn('id', $answered), $limit);
+                if ($questions->count() < $limit) {
+                    $questions = $questions->concat($this->pick((clone $base)->whereIn('id', $answered), $limit - $questions->count()));
+                }
             }
             $startedAt = now();
             $session = PracticeSession::create([
                 'user_id' => $user->id, 'exam_id' => $exam->id, 'category_id' => $categoryId, 'past_paper_id' => $paperId,
+                'source' => $questionIds === null ? $source : null,
                 'mode' => $mode, 'total_questions' => $questions->count(),
                 'duration_seconds' => $durationSeconds, 'started_at' => $startedAt,
                 'expires_at' => $durationSeconds === null ? null : $startedAt->copy()->addSeconds($durationSeconds),
@@ -100,6 +106,91 @@ class PracticeService
 
             return $session;
         }, 3);
+    }
+
+    /**
+     * Up to $limit questions of the query from a random point onwards, wrapping
+     * round to the start. An indexed seek avoids ORDER BY RAND() on the whole bank.
+     *
+     * @param  Builder<Question>  $query
+     * @return EloquentCollection<int, Question>
+     */
+    private function pick(Builder $query, int $limit): EloquentCollection
+    {
+        $min = (clone $query)->min('id');
+        $max = (clone $query)->max('id');
+        if ($limit < 1 || $min === null || $max === null) {
+            return new EloquentCollection;
+        }
+        $pivot = random_int((int) $min, (int) $max);
+        $questions = (clone $query)->with('category:id,name')->where('id', '>=', $pivot)->orderBy('id')->limit($limit)->get();
+        if ($questions->count() < $limit) {
+            $questions = $questions->concat((clone $query)->with('category:id,name')->where('id', '<', $pivot)->orderBy('id')->limit($limit - $questions->count())->get());
+        }
+
+        return $questions;
+    }
+
+    /** The ids of every question this student has answered, in any session. */
+    public function answeredQuestionIds(User $user): QueryBuilder
+    {
+        return DB::table('practice_items')
+            ->join('practice_sessions', 'practice_sessions.id', '=', 'practice_items.practice_session_id')
+            ->where('practice_sessions.user_id', $user->id)
+            ->whereNotNull('practice_items.selected_option')
+            ->whereNotNull('practice_items.question_id')
+            ->select('practice_items.question_id');
+    }
+
+    /**
+     * The student's unfinished practice session of this subject or paper (and
+     * source), to continue where they left off; null when there is none.
+     */
+    public function openSession(User $user, Exam $exam, ?int $categoryId, ?int $paperId, ?string $source): ?PracticeSession
+    {
+        if ($categoryId === null && $paperId === null) {
+            return null;
+        }
+
+        return PracticeSession::where('user_id', $user->id)->where('exam_id', $exam->id)
+            ->where('mode', PracticeSession::MODE_PRACTICE)->whereNull('completed_at')
+            ->where('category_id', $categoryId)->where('past_paper_id', $paperId)->where('source', $source)
+            ->whereColumn('answered_count', '<', 'total_questions')
+            ->latest('id')->first();
+    }
+
+    /**
+     * How many questions of each subject (or past paper) the student has answered,
+     * and their unfinished session there, keyed by subject or paper id.
+     *
+     * @return array<int, array{answered: int, open_session: int|null}>
+     */
+    public function progress(User $user, Exam $exam, string $source, string $by = 'category_id'): array
+    {
+        $answered = DB::table('questions')
+            ->where('exam_id', $exam->id)->where('is_published', true)->whereNull('deleted_at')
+            ->when($source === self::SOURCE_MAIN, fn ($query) => $query->whereNull('past_paper_id'))
+            ->when($source === self::SOURCE_PAST, fn ($query) => $query->whereNotNull('past_paper_id'))
+            ->whereIn('id', $this->answeredQuestionIds($user))
+            ->groupBy($by)->selectRaw($by.' AS owner, COUNT(*) AS answered')
+            ->pluck('answered', 'owner');
+        $sessionSource = $by === 'past_paper_id' ? null : $source;
+        $open = PracticeSession::where('user_id', $user->id)->where('exam_id', $exam->id)
+            ->where('mode', PracticeSession::MODE_PRACTICE)->whereNull('completed_at')
+            ->whereColumn('answered_count', '<', 'total_questions')->whereNotNull($by)
+            ->when($by === 'category_id', fn ($query) => $query->whereNull('past_paper_id')->where('source', $sessionSource))
+            ->when($by === 'past_paper_id', fn ($query) => $query->whereNull('category_id'))
+            ->orderBy('id')->pluck('id', $by);
+
+        $progress = [];
+        foreach ($answered->keys()->merge($open->keys())->unique() as $owner) {
+            // Questions with no subject (or paper) group under an empty key: nothing to show for them.
+            if ($owner !== '') {
+                $progress[(int) $owner] = ['answered' => (int) ($answered[$owner] ?? 0), 'open_session' => isset($open[$owner]) ? (int) $open[$owner] : null];
+            }
+        }
+
+        return $progress;
     }
 
     /**

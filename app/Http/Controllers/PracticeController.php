@@ -33,20 +33,24 @@ class PracticeController extends Controller
         return Inertia::render('questions/Bank', [
             'exam' => CurrentExam::props($request),
             'categories' => Category::where('exam_id', $exam->id)
-                ->withCount(['questions' => fn ($query) => $query->published()->when($demoOnly, fn ($query) => $query->where('is_demo', true))])
+                ->withCount(['questions' => fn ($query) => $query->published()->whereNull('past_paper_id')->when($demoOnly, fn ($query) => $query->where('is_demo', true))])
                 ->orderBy('name')->simplePaginate(20)->withQueryString(),
             'availableQuestions' => $practice->questions($exam->id, source: PracticeService::SOURCE_MAIN, demoOnly: $demoOnly)->count(),
+            // Per subject: questions answered so far and the unfinished session to continue.
+            'progress' => (object) $practice->progress($request->user(), $exam, PracticeService::SOURCE_MAIN),
             'demoOnly' => $demoOnly,
             'maxQuestions' => PracticeService::MAX_QUESTIONS,
         ]);
     }
 
-    public function papers(Request $request): Response
+    public function papers(Request $request, PracticeService $practice): Response
     {
         $exam = $this->exam($request);
 
         return Inertia::render('questions/Papers', [
             'exam' => CurrentExam::props($request),
+            'subjectProgress' => (object) $practice->progress($request->user(), $exam, PracticeService::SOURCE_PAST),
+            'paperProgress' => (object) $practice->progress($request->user(), $exam, PracticeService::SOURCE_PAST, 'past_paper_id'),
             'subjects' => Category::where('exam_id', $exam->id)
                 ->withCount(['questions' => fn ($query) => $query->published()->whereNotNull('past_paper_id')])
                 ->orderBy('name')->simplePaginate(20, ['*'], 'subjects')->withQueryString(),
@@ -67,6 +71,8 @@ class PracticeController extends Controller
             'category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')->where('exam_id', $exam->id)],
             'past_paper_id' => ['nullable', 'integer', Rule::exists('past_papers', 'id')->where('exam_id', $exam->id)->where('is_published', true)],
             'source' => ['nullable', 'string', Rule::in([PracticeService::SOURCE_MAIN, PracticeService::SOURCE_PAST])],
+            // A new session even when the subject or paper has an unfinished one.
+            'restart' => ['nullable', 'boolean'],
         ]);
         $demoOnly = ! CurrentExam::hasAccess($request);
         if ($demoOnly && (isset($data['past_paper_id']) || ($data['source'] ?? null) === PracticeService::SOURCE_PAST)) {
@@ -74,15 +80,16 @@ class PracticeController extends Controller
         }
         /** @var User $user */
         $user = $request->user();
-        $session = $practice->start(
-            $user,
-            $exam,
-            (int) $data['count'],
-            isset($data['category_id']) ? (int) $data['category_id'] : null,
-            isset($data['past_paper_id']) ? (int) $data['past_paper_id'] : null,
-            source: $demoOnly ? PracticeService::SOURCE_MAIN : ($data['source'] ?? null),
-            demoOnly: $demoOnly,
-        );
+        $categoryId = isset($data['category_id']) ? (int) $data['category_id'] : null;
+        $paperId = isset($data['past_paper_id']) ? (int) $data['past_paper_id'] : null;
+        // A past paper is its own source; a subject or the whole bank keeps the chosen one.
+        $source = $paperId !== null ? null : ($demoOnly ? PracticeService::SOURCE_MAIN : ($data['source'] ?? null));
+        // Opening a subject or paper again continues the session left unfinished there, with
+        // the answers already given (as Passmedicine does), unless the student starts again.
+        if (! ($data['restart'] ?? false) && ($open = $practice->openSession($user, $exam, $categoryId, $paperId, $source))) {
+            return redirect()->route('practice.show', $open);
+        }
+        $session = $practice->start($user, $exam, (int) $data['count'], $categoryId, $paperId, source: $source, demoOnly: $demoOnly);
 
         return redirect()->route('practice.show', $session);
     }

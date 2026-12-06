@@ -133,6 +133,14 @@ final class QuestionContent
     public static function cleanSearchTerm(?string $term): ?string
     {
         $term = trim(preg_replace('/\s+/', ' ', (string) $term) ?? '');
+        // Imported terms are often a video title: "YouTube: … explained – Zero to Finals". Keep the topic.
+        $topic = preg_replace([
+            '/^\s*(?:youtube|video|watch)\s*:\s*/iu',
+            '/\b(?:explained|explanation|lecture|tutorial|zero to finals|osmosis|ninja nerd|geeky medics|youtube|mrcp(?:\s*\(uk\))?(?:\s*part\s*[12])?)\b/iu',
+            '/\bNICE\s+(?:NG|CG|QS|TA|DG|PH)\d+\b/iu',
+        ], ' ', $term) ?? $term;
+        $topic = trim((string) preg_replace('/\s+/', ' ', $topic), " \t-–—:;,.|/");
+        $term = $topic !== '' ? $topic : $term;
 
         return $term === '' ? null : mb_substr($term, 0, 150);
     }

@@ -166,21 +166,55 @@
         @apply border-l-4 border-primary/40 pl-4 italic text-muted-foreground;
     }
     .mcq-content table {
-        @apply block w-full border-collapse overflow-x-auto text-sm;
+        @apply my-4 block w-full border-collapse overflow-x-auto rounded-lg border font-sans text-[0.85rem] leading-snug;
     }
     .mcq-content th,
     .mcq-content td {
-        @apply border px-3 py-1.5 text-left align-top;
+        @apply border-b border-r px-3 py-2 text-left align-top last:border-r-0;
     }
     .mcq-content th {
-        @apply bg-muted font-semibold;
+        @apply bg-primary/10 font-semibold text-foreground;
+    }
+    .mcq-content tbody tr:nth-child(even) td {
+        @apply bg-muted/50;
+    }
+    .mcq-content tbody tr:last-child td {
+        @apply border-b-0;
+    }
+    .mcq-content li + li {
+        @apply mt-1.5;
+    }
+    .mcq-content strong {
+        @apply font-semibold text-foreground;
+    }
+    .mcq-content h1,
+    .mcq-content h2,
+    .mcq-content h3,
+    .mcq-content h4 {
+        @apply mt-6 font-serif text-[1.05rem] leading-snug;
+    }
+    /* The question case: a book serif at a comfortable measure, like a printed paper. */
+    .mcq-content.mcq-stem,
+    p.mcq-stem {
+        @apply max-w-[72ch] font-serif text-[1.08rem] leading-[1.7];
+    }
+    .mcq-stem table {
+        @apply font-sans;
+    }
+    /* Explanations and chapters: larger text, airy paragraphs, a readable line length. */
+    .mcq-content.mcq-reading,
+    p.mcq-reading {
+        @apply max-w-[80ch] text-[0.97rem] leading-[1.7];
+    }
+    .mcq-reading > * + * {
+        @apply mt-4;
     }
     .mcq-content code {
         @apply rounded bg-muted px-1 py-0.5 text-[0.85em];
     }
     /* Explanation section headings (App\Support\QuestionContent::explanationHtml): one colour per kind; the text stays black. */
     .mcq-content .mw-exp-h {
-        @apply mt-5 border-l-4 pl-2.5 text-[0.95rem] font-bold leading-snug;
+        @apply mt-6 border-l-4 pl-2.5 font-serif text-[1.05rem] font-semibold leading-snug;
         border-color: var(--mw-h);
         color: var(--mw-h);
     }

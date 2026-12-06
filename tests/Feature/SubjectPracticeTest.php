@@ -30,7 +30,7 @@ beforeEach(function () {
     $this->user = User::factory()->create();
 });
 
-it('counts every MCQ, past paper ones included, on the question bank', function () {
+it('counts only the main bank MCQs, not the past paper ones, on the question bank', function () {
     subjectQuestion($this->exam, $this->category);
     subjectQuestion($this->exam, $this->category, $this->paper);
 
@@ -38,9 +38,9 @@ it('counts every MCQ, past paper ones included, on the question bank', function 
         ->get('/questions/bank')
         ->assertInertia(fn (Assert $page) => $page
             ->component('questions/Bank')
-            ->where('availableQuestions', 2)
+            ->where('availableQuestions', 1)
             ->where('categories.data.0.slug', 'cardiology')
-            ->where('categories.data.0.questions_count', 2)
+            ->where('categories.data.0.questions_count', 1)
         );
 });
 
@@ -59,7 +59,7 @@ it('counts past paper questions per subject on the past papers page', function (
         );
 });
 
-it('practises the whole bank, past paper MCQs included, when the source is main', function () {
+it('practises only the main bank MCQs when the source is main', function () {
     $main = subjectQuestion($this->exam, $this->category);
     $past = subjectQuestion($this->exam, $this->category, $this->paper);
 
@@ -67,7 +67,7 @@ it('practises the whole bank, past paper MCQs included, when the source is main'
         ->post('/questions/sessions', ['count' => 10, 'source' => 'main'])
         ->assertRedirect();
 
-    expect(collect(sessionQuestionIds(PracticeSession::latest('id')->firstOrFail()))->sort()->values()->all())->toBe([$main->id, $past->id]);
+    expect(sessionQuestionIds(PracticeSession::latest('id')->firstOrFail()))->toBe([$main->id])->not->toContain($past->id);
 });
 
 it('practises only past paper questions when the source is past', function () {
@@ -101,7 +101,7 @@ it('shows the main bank of a subject with both counts', function () {
             ->where('subject.slug', 'cardiology')
             ->where('subject.name', 'Cardiology')
             ->where('source', 'main')
-            ->where('counts.main', 2)
+            ->where('counts.main', 1)
             ->where('counts.past', 1)
         );
 });
@@ -163,7 +163,7 @@ it('lists the MCQs of a subject with the case and the question, but never the an
     ]);
 
     $this->actingAs($this->user)->withSession(['exam_id' => $this->exam->id])
-        ->get('/questions/subjects/cardiology')
+        ->get('/questions/subjects/cardiology/past-papers')
         ->assertInertia(fn (Assert $page) => $page
             ->where('questions.data.0.code', 'LIST-1')
             ->where('questions.data.0.excerpt', 'A 24-year-old man faints while running.')

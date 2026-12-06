@@ -80,7 +80,7 @@ it('creates draft MCQs from an HTML quiz, then publishes them and the past paper
         ->and($question->correct_option)->toBe('D')
         ->and($question->is_published)->toBeFalse()
         ->and($question->source_reference)->toStartWith('RCP Set 1 Q174')
-        ->and($question->image_search)->toBe('SLE autoantibodies explained')
+        ->and($question->image_search)->toBe('SLE autoantibodies')
         ->and($question->references)->toHaveCount(2)
         // The explanation table renders as an HTML table for students.
         ->and(QuestionContent::html($question->explanation))->toContain('<table>');

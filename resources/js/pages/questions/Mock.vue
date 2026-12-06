@@ -186,7 +186,7 @@ function toggleBookmark() {
                         </span>
                     </div>
                     <QuestionLabels :labels="question.labels" :code="isCompleted ? question.code : null" />
-                    <RichText :html="question.body_html" :text="question.body" class="text-base" />
+                    <RichText :html="question.body_html" :text="question.body" variant="stem" />
                     <fieldset :disabled="alreadyAnswered || isCompleted || form.processing" class="space-y-3">
                         <legend class="mb-3 text-sm font-semibold">Choose one answer</legend>
                         <label
@@ -201,7 +201,7 @@ function toggleBookmark() {
                             ><input v-model="form.option" type="radio" name="answer" :value="key" class="mt-1 accent-primary" /><span
                                 class="font-semibold"
                                 >{{ key }}.</span
-                            ><span class="whitespace-pre-wrap text-sm leading-relaxed">{{ text }}</span></label
+                            ><span class="whitespace-pre-wrap text-[0.95rem] leading-relaxed">{{ text }}</span></label
                         >
                     </fieldset>
                     <InputError :message="form.errors.option" />

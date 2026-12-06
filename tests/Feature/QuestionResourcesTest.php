@@ -8,6 +8,7 @@ use App\Models\PracticeSession;
 use App\Models\Question;
 use App\Models\TextbookChapter;
 use App\Models\User;
+use App\Services\QuestionResources;
 use Database\Seeders\RoleSeeder;
 use Filament\Facades\Filament;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -182,4 +183,30 @@ it('stops a student who opens MCQ pages faster than anyone reads them', function
     // The 91st MCQ page in a minute (the session's first view counted too) is refused.
     $this->get($url)->assertOk();
     $this->get($url)->assertStatus(429);
+});
+
+it('finds atlas pictures by the words of a topic, best match first, ignoring general and imaging words', function () {
+    atlasImage('Liver cirrhosis');
+    atlasImage('Constrictive pericarditis (chest X-ray)');
+    atlasImage('Varicella pneumonia');
+    $question = resourceQuestion($this->exam, $this->category, ['image_search' => 'Varicella pneumonia chest x-ray explained']);
+
+    $url = practiseOnly($question, $this->student, $this->exam);
+    $this->post($url.'/answer/1', ['option' => 'A']);
+    $this->get($url)->assertInertia(fn (Assert $page) => $page
+        ->has('question.result.resources.atlas.items', 1)
+        ->where('question.result.resources.atlas.items.0.title', 'Varicella pneumonia')
+        ->where('question.result.resources.web.term', 'Varicella pneumonia chest x-ray')
+        ->where('question.result.image_searches.0.label', 'Radiopaedia'));
+
+    expect(QuestionResources::searchWords('Cirrhosis complications – NICE NG50'))->toBe(['cirrhosis']);
+});
+
+it('shows the atlas pictures of the other Qbank when they are shared', function () {
+    atlasImage('Erythema nodosum', ['qbank_id' => null]);
+    $question = resourceQuestion($this->exam, $this->category, ['image_search' => 'erythema nodosum']);
+
+    $url = practiseOnly($question, $this->student, $this->exam);
+    $this->post($url.'/answer/1', ['option' => 'A']);
+    $this->get($url)->assertInertia(fn (Assert $page) => $page->has('question.result.resources.atlas.items', 1));
 });

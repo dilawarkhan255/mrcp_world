@@ -223,11 +223,14 @@ it('shows the main bank demo questions before the past paper ones, with their mn
         ->where('questions.0.body', 'Bank question')
         ->where('questions.0.source', 'Main MCQ bank')
         ->where('questions.1.source', 'Past paper')
+        ->where('questions.0.labels.subject', $this->category->name)
     );
     $bank = Question::where('code', 'DEMO-M')->value('id');
     $paperQuestion = Question::where('code', 'DEMO-P')->value('id');
     $this->postJson("/exams/mrcp-part-1/demo/{$bank}/answer", ['choice' => 'B'])->assertOk()
-        ->assertJson(['correct_option' => 'B', 'is_correct' => true, 'mnemonics_html' => '<p>Two is <strong>true</strong>.</p>']);
+        ->assertJson(['correct_option' => 'B', 'is_correct' => true, 'mnemonics_html' => '<p>Two is <strong>true</strong>.</p>'])
+        // The same result a subscriber sees: labels, references and the resources sidebar.
+        ->assertJsonStructure(['key_points_html', 'references', 'image_searches', 'resources' => ['textbook', 'atlas', 'web']]);
     $this->postJson("/exams/mrcp-part-1/demo/{$paperQuestion}/answer", ['choice' => 'B'])->assertOk()
         ->assertJson(['correct_option' => 'A', 'is_correct' => false, 'explanation_html' => "<h4 class=\"mw-exp-h mw-exp-h--correct\">Why A is correct</h4>\n<p>Because.</p>"]);
 });

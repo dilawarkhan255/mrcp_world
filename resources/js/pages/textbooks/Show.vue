@@ -49,7 +49,7 @@ const aiEnabled = computed(() => !!usePage<SharedData>().props.ai?.enabled);
                     <p v-if="chapter.summary" class="mt-3 text-muted-foreground">{{ chapter.summary }}</p>
                     <span class="mw-logo-line mt-5 block h-1 w-24 rounded-full" aria-hidden="true" />
                 </header>
-                <RichText :html="chapter.body_html" class="text-base" />
+                <RichText :html="chapter.body_html" variant="reading" />
                 <aside v-if="chapter.key_points_html" class="mw-logo-left mw-logo-soft rounded-xl p-5">
                     <h2 class="mb-2 flex items-center gap-2 font-semibold"><Lightbulb class="size-4 text-primary" aria-hidden="true" />Key points</h2>
                     <RichText :html="chapter.key_points_html" class="text-sm" />

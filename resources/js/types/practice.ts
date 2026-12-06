@@ -53,7 +53,7 @@ export interface QuestionResult {
     /** Uploaded image links: web addresses or Image Atlas searches (/image-atlas?q=…). */
     image_links?: ImageLink[];
     image_search?: string | null;
-    /** Live search links for the search term (no longer shown in the sidebar). */
+    /** Live search links for the search term, shown when no image link was uploaded. */
     image_searches?: { site: string; label: string; url: string }[];
     time_seconds?: number | null;
     candidates?: CandidateStats | null;

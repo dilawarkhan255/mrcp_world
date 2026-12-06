@@ -80,8 +80,8 @@ function seconds(value: number | null | undefined): string {
         </div>
 
         <div v-if="result.explanation_html || result.explanation" class="space-y-2">
-            <h3 class="text-sm font-semibold">Explanation</h3>
-            <RichText :html="result.explanation_html" :text="result.explanation" class="text-sm" />
+            <h3 class="font-serif text-lg font-semibold">Explanation</h3>
+            <RichText :html="result.explanation_html" :text="result.explanation" variant="reading" />
         </div>
 
         <div v-if="result.key_points_html" class="mw-logo-left rounded-xl bg-secondary/60 p-4">

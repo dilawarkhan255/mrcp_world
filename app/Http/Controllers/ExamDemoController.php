@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Exam;
 use App\Models\Question;
+use App\Services\CandidateStatsService;
+use App\Services\PracticeService;
+use App\Services\QuestionResources;
 use App\Support\QuestionContent;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -13,8 +16,10 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The free public demo of an exam: one question at a time. The page never holds
- * the answer; it asks the server for it once the visitor has chosen an option.
+ * The free public demo of an exam, in the same screen as the real practice
+ * (labels, options, explanation, key points, mnemonic, resources sidebar).
+ * The page never holds the answer; it asks the server for it once the
+ * visitor has chosen an option.
  */
 class ExamDemoController extends Controller
 {
@@ -27,11 +32,11 @@ class ExamDemoController extends Controller
         $exam = $this->exam($slug);
         // Main MCQ bank questions first, then those from past papers.
         $questions = $this->demoQuestions($exam)
-            ->with('pastPaper:id,title')
+            ->with(['pastPaper:id,title', 'category:id,name'])
             ->orderByRaw('past_paper_id is not null')
             ->orderBy('id')
             ->limit(10)
-            ->get(['id', 'body', 'options', 'past_paper_id']);
+            ->get(['id', 'code', 'body', 'options', 'past_paper_id', 'category_id', 'system', 'repeat_count', 'source_reference']);
 
         return Inertia::render('ExamDemo', [
             'appName' => (string) config('app.name'),
@@ -46,27 +51,36 @@ class ExamDemoController extends Controller
                 'body_html' => QuestionContent::html($question->body),
                 'options' => $question->options,
                 'source' => $question->pastPaper !== null ? 'Past paper' : 'Main MCQ bank',
+                'labels' => [
+                    'subject' => $question->category?->name,
+                    'system' => $question->system,
+                    'repeats' => (int) $question->repeat_count,
+                    'reference' => $question->source_reference,
+                ],
             ])->all(),
         ]);
     }
 
     /**
-     * The answer and explanation of one demo question, after the visitor has chosen.
+     * The result of one demo question once the visitor has chosen: the same
+     * answer, explanation and resources a subscriber sees.
      */
     public function answer(Request $request, string $slug, int $question): JsonResponse
     {
         $exam = $this->exam($slug);
-        $model = $this->demoQuestions($exam)->whereKey($question)->firstOrFail();
+        $model = $this->demoQuestions($exam)->with('category:id,name')->whereKey($question)->firstOrFail();
         $choice = $request->validate([
             'choice' => ['required', 'string', 'in:'.implode(',', array_keys((array) $model->options))],
         ])['choice'];
 
+        $snapshot = app(PracticeService::class)->snapshot($model);
+
         return response()->json([
-            'correct_option' => $model->correct_option,
             'is_correct' => $choice === $model->correct_option,
-            'explanation' => $model->explanation,
-            'explanation_html' => QuestionContent::explanationHtml($model->explanation),
-            'mnemonics_html' => QuestionContent::html($model->mnemonics),
+            'correct_option' => $model->correct_option,
+            ...QuestionContent::reveal($snapshot),
+            'candidates' => app(CandidateStatsService::class)->forQuestion($model->id),
+            'resources' => app(QuestionResources::class)->forQuestion($model->id, $snapshot),
         ]);
     }
 
