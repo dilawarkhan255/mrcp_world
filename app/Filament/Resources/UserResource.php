@@ -267,7 +267,7 @@ class UserResource extends Resource
             Tables\Actions\DeleteAction::make()->visible(self::deletable()),
             CrudActions::deleteWithContents(self::deletable(), 'email', fn (Model $record): bool => $record->getKey() !== auth()->id()),
         ])->bulkActions([CrudActions::bulkDelete(self::deletable()), CrudActions::bulkDeleteWithContents(fn (Model $record): bool => $record->getKey() !== auth()->id())])
-            ->modifyQueryUsing(fn (Builder $query) => $query->with('roles:id,name')
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['roles:id,name', 'roles.permissions:id,name', 'permissions:id,name'])
                 ->withCount(['subscriptions as active_subscriptions' => fn (Builder $query) => $query->whereIn('id', Subscription::query()->current()->select('id'))]))
             ->defaultSort('id', 'desc')->paginationPageOptions([25, 50, 100]);
     }
@@ -279,7 +279,7 @@ class UserResource extends Resource
     public static function grantAccessAction(): Tables\Actions\Action
     {
         return Tables\Actions\Action::make('grantAccess')->iconButton()->label('Give or extend access')->icon('heroicon-o-key')->color('success')
-            ->visible(fn (User $record): bool => ! $record->isStaff())
+            ->visible(fn (User $record): bool => self::isStudentAccount($record))
             ->authorize(fn (): bool => auth()->user()?->can('create', Subscription::class) ?? false)
             ->modalHeading(fn (User $record): string => 'Give '.$record->name.' access')
             ->modalDescription('Starts now, or after the end of a subscription to the same Qbank that is still running. The student gets a notification.')
@@ -308,11 +308,17 @@ class UserResource extends Resource
             });
     }
 
+    /** A student (or roleless) account, read from the roles the list already loads: no query per row. */
+    private static function isStudentAccount(User $record): bool
+    {
+        return $record->roles->pluck('name')->every(fn (mixed $name): bool => $name === 'student');
+    }
+
     /** Email the student the normal "reset your password" link. The admin never sees or sets the password. */
     public static function passwordResetAction(): Tables\Actions\Action
     {
         return Tables\Actions\Action::make('sendPasswordReset')->iconButton()->label('Send password reset link')->icon('heroicon-o-envelope')->color('gray')
-            ->visible(fn (User $record): bool => ! $record->isStaff())
+            ->visible(fn (User $record): bool => self::isStudentAccount($record))
             ->authorize(fn (User $record): bool => auth()->user()?->can('update', $record) ?? false)
             ->requiresConfirmation()
             ->modalHeading('Send a password reset link?')

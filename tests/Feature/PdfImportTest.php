@@ -235,7 +235,7 @@ it('creates MCQs from a text PDF without AI, linked to the past paper, as drafts
         ->and($questions[0]->correct_option)->toBe('B')
         ->and($questions[0]->category_id)->toBe($this->category->id)
         ->and($questions[0]->needs_review)->toBeFalse()
-        ->and($questions[1]->category->name)->toBe('Unsorted (PDF import)')
+        ->and($questions[1]->category()->value('name'))->toBe('Unsorted (PDF import)')
         ->and($questions[1]->needs_review)->toBeTrue();
 });
 

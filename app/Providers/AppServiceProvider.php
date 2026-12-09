@@ -8,6 +8,7 @@ use App\Policies\RolePolicy;
 use Filament\Http\Responses\Auth\Contracts\LoginResponse as LoginResponseContract;
 use Filament\Http\Responses\Auth\Contracts\LogoutResponse as LogoutResponseContract;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
@@ -32,6 +33,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // Spatie's Role model lives outside App\Models, so its policy is registered by hand.
         Gate::policy(Role::class, RolePolicy::class);
+
+        // N+1 guard: outside production a relation read without eager loading throws, so tests catch it.
+        Model::preventLazyLoading(! $this->app->isProduction());
 
         // Pages that show MCQs, chapters or facts: far more than a student reads in a minute,
         // but it stops a script from copying the bank page by page. One count per student.

@@ -8,11 +8,18 @@ use App\Models\User;
 use App\Support\Impersonation;
 use Filament\Actions;
 use Filament\Resources\Pages\ViewRecord;
+use Illuminate\Database\Eloquent\Model;
 
 /** A user's own page: account, roles, subscriptions and activity. */
 class ViewUser extends ViewRecord
 {
     protected static string $resource = UserResource::class;
+
+    /** The subscriptions list reads each row's Qbank and plan: load them with the record, not one query per row. */
+    protected function resolveRecord(int|string $key): Model
+    {
+        return parent::resolveRecord($key)->load(['subscriptions' => fn ($query) => $query->with(['qbank:id,name', 'plan:id,name'])->latest('id')->limit(20)]);
+    }
 
     /** @return array<Actions\Action> */
     protected function getHeaderActions(): array
