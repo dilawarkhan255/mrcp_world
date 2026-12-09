@@ -84,28 +84,65 @@ class PracticeService
                     $questions = $questions->concat($this->pick((clone $base)->whereIn('id', $answered), $limit - $questions->count()));
                 }
             }
-            $startedAt = now();
-            $session = PracticeSession::create([
-                'user_id' => $user->id, 'exam_id' => $exam->id, 'category_id' => $categoryId, 'past_paper_id' => $paperId,
-                'source' => $questionIds === null ? $source : null,
-                'mode' => $mode, 'total_questions' => $questions->count(),
-                'duration_seconds' => $durationSeconds, 'started_at' => $startedAt,
-                'expires_at' => $durationSeconds === null ? null : $startedAt->copy()->addSeconds($durationSeconds),
-            ]);
-            $items = [];
-            foreach ($questions as $index => $question) {
-                $items[] = [
-                    'practice_session_id' => $session->id, 'question_id' => $question->id, 'position' => $index + 1,
-                    'snapshot' => json_encode($this->snapshot($question), JSON_THROW_ON_ERROR),
-                ];
-            }
-            // In chunks: each row carries a snapshot, and one huge INSERT can pass the server's packet limit.
-            foreach (array_chunk($items, 50) as $chunk) {
-                DB::table('practice_items')->insert($chunk);
-            }
 
-            return $session;
+            return $this->store($user, $exam, $questions, [
+                'category_id' => $categoryId, 'past_paper_id' => $paperId,
+                'source' => $questionIds === null ? $source : null,
+                'mode' => $mode, 'duration_seconds' => $durationSeconds,
+            ]);
         }, 3);
+    }
+
+    /**
+     * A practice session of a subject in the order the student sees its list, starting at the
+     * MCQ they clicked: Next then goes on through the subject instead of ending after one MCQ.
+     *
+     * @param  list<int>  $questionIds  In the order of the session.
+     */
+    public function startInOrder(User $user, Exam $exam, array $questionIds, int $categoryId, string $source): PracticeSession
+    {
+        $questionIds = array_slice(array_values(array_unique(array_map('intval', $questionIds))), 0, self::MAX_QUESTIONS);
+        $questions = Question::published()->where('exam_id', $exam->id)->whereIn('id', $questionIds)->with('category:id,name')->get()->keyBy('id');
+        $ordered = new EloquentCollection(array_values(array_filter(array_map(fn (int $id) => $questions->get($id), $questionIds))));
+        if ($ordered->isEmpty()) {
+            throw ValidationException::withMessages(['question_id' => 'This question is not available.']);
+        }
+
+        return DB::transaction(fn () => $this->store($user, $exam, $ordered, [
+            'category_id' => $categoryId, 'past_paper_id' => null, 'source' => $source,
+            'mode' => PracticeSession::MODE_PRACTICE, 'duration_seconds' => null,
+        ]), 3);
+    }
+
+    /**
+     * Create the session row and its items (with snapshots), in the order given.
+     *
+     * @param  EloquentCollection<int, Question>  $questions
+     * @param  array{category_id: int|null, past_paper_id: int|null, source: string|null, mode: string, duration_seconds: int|null}  $attributes
+     */
+    private function store(User $user, Exam $exam, EloquentCollection $questions, array $attributes): PracticeSession
+    {
+        $startedAt = now();
+        $durationSeconds = $attributes['duration_seconds'];
+        $session = PracticeSession::create([
+            ...$attributes,
+            'user_id' => $user->id, 'exam_id' => $exam->id, 'total_questions' => $questions->count(),
+            'started_at' => $startedAt,
+            'expires_at' => $durationSeconds === null ? null : $startedAt->copy()->addSeconds($durationSeconds),
+        ]);
+        $items = [];
+        foreach ($questions->values() as $index => $question) {
+            $items[] = [
+                'practice_session_id' => $session->id, 'question_id' => $question->id, 'position' => $index + 1,
+                'snapshot' => json_encode($this->snapshot($question), JSON_THROW_ON_ERROR),
+            ];
+        }
+        // In chunks: each row carries a snapshot, and one huge INSERT can pass the server's packet limit.
+        foreach (array_chunk($items, 50) as $chunk) {
+            DB::table('practice_items')->insert($chunk);
+        }
+
+        return $session;
     }
 
     /**

@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Exam;
-use App\Models\PracticeSession;
 use App\Models\Question;
 use App\Models\User;
 use App\Services\PracticeService;
@@ -42,11 +41,23 @@ class SubjectController extends Controller
         // Past paper MCQs are for subscribers of this Qbank only (like the past paper pages).
         abort_if($source === PracticeService::SOURCE_PAST && ! CurrentExam::hasAccess($request), 403);
         // Only a question this student may see in this list (published, this subject, demo-only without access).
-        $question = $practice->questions($exam->id, $category->id, null, $source, $source === PracticeService::SOURCE_MAIN && ! CurrentExam::hasAccess($request))
-            ->whereKey((int) $data['question_id'])->firstOrFail();
+        $list = $practice->questions($exam->id, $category->id, null, $source, $source === PracticeService::SOURCE_MAIN && ! CurrentExam::hasAccess($request));
+        $question = (clone $list)->whereKey((int) $data['question_id'])->firstOrFail();
         /** @var User $user */
         $user = $request->user();
-        $session = $practice->startFromQuestions($user, $exam, [$question->id], PracticeSession::MODE_PRACTICE);
+
+        // The subject's unfinished session already holds this MCQ: open it there.
+        $open = $practice->openSession($user, $exam, $category->id, null, $source);
+        $position = $open?->items()->where('question_id', $question->id)->value('position');
+        if ($open !== null && $position !== null) {
+            return redirect()->route('practice.show', ['session' => $open, 'position' => (int) $position]);
+        }
+
+        // Else the whole list in the order shown, from this MCQ on and round to the start,
+        // so Next goes on to the following MCQ instead of ending the session.
+        $ids = $list->orderBy('code')->orderBy('id')->pluck('id')->map(fn ($id): int => (int) $id)->all();
+        $at = (int) array_search($question->id, $ids, true);
+        $session = $practice->startInOrder($user, $exam, [...array_slice($ids, $at), ...array_slice($ids, 0, $at)], $category->id, $source);
 
         return redirect()->route('practice.show', $session);
     }

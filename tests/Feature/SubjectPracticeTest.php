@@ -186,3 +186,26 @@ it('practises one MCQ from the subject list, and only one of this subject', func
 
     $this->post('/questions/subjects/cardiology/practise-one', ['question_id' => $other->id])->assertNotFound();
 });
+
+it('opens an MCQ from the list in a session of the whole subject, so Next goes on to the following MCQ', function () {
+    $questions = collect(['ORD-1', 'ORD-2', 'ORD-3', 'ORD-4'])->map(fn (string $code) => subjectQuestion($this->exam, $this->category, null, ['code' => $code]));
+    subjectQuestion($this->exam, $this->category, $this->paper, ['code' => 'ORD-0']);
+
+    $this->actingAs($this->user)->withSession(['exam_id' => $this->exam->id])
+        ->post('/questions/subjects/cardiology/practise-one', ['question_id' => $questions[2]->id, 'source' => 'main'])
+        ->assertRedirect();
+    $session = PracticeSession::latest('id')->firstOrFail();
+
+    // The list order (by code) from the clicked MCQ, round to the start; the past paper MCQ is not in the main bank.
+    expect(sessionQuestionIds($session))->toBe([$questions[2]->id, $questions[3]->id, $questions[0]->id, $questions[1]->id])
+        ->and($session->category_id)->toBe($this->category->id)
+        ->and($session->source)->toBe('main');
+    $this->get('/questions/sessions/'.$session->id)->assertInertia(fn (Assert $page) => $page
+        ->where('session.total_questions', 4)
+        ->where('question.position', 1));
+
+    // Another MCQ of the list while that session is unfinished: the same session, at that MCQ.
+    $this->post('/questions/subjects/cardiology/practise-one', ['question_id' => $questions[0]->id, 'source' => 'main'])
+        ->assertRedirect(route('practice.show', ['session' => $session, 'position' => 3]));
+    expect(PracticeSession::count())->toBe(1);
+});
