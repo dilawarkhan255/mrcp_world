@@ -4,6 +4,7 @@ import AppContent from '@/components/AppContent.vue';
 import AppShell from '@/components/AppShell.vue';
 import AppSidebar from '@/components/AppSidebar.vue';
 import AppSidebarHeader from '@/components/AppSidebarHeader.vue';
+import ResumePrompt from '@/components/practice/ResumePrompt.vue';
 import type { BreadcrumbItemType } from '@/types';
 
 interface Props {
@@ -23,5 +24,6 @@ withDefaults(defineProps<Props>(), {
             <AccessBanner />
             <slot />
         </AppContent>
+        <ResumePrompt />
     </AppShell>
 </template>

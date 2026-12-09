@@ -10,6 +10,7 @@ use App\Models\Plan;
 use App\Models\Question;
 use App\Models\ScoreDistribution;
 use App\Models\TextbookChapter;
+use App\Support\ResumePrompt;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -23,6 +24,12 @@ class LandingController extends Controller
     public function index(Request $request): Response|RedirectResponse
     {
         if ($request->user() !== null) {
+            // A signed-in student opening the site again (a full page load, not a click inside the
+            // app) is offered the unfinished session.
+            if (! $request->header('X-Inertia')) {
+                ResumePrompt::mark($request->user());
+            }
+
             return redirect()->route('dashboard');
         }
 

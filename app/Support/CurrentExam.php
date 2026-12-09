@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Exam;
+use App\Models\PracticeSession;
 use App\Services\SubscriptionService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
@@ -62,6 +63,38 @@ final class CurrentExam
         return ['id' => self::content($request)->id, 'name' => self::selected($request)->name];
     }
 
+    /**
+     * Select an exam for this session and remember it on the student's account, so the next
+     * login (after logout or a closed browser) opens the same exam.
+     */
+    public static function choose(Request $request, int $examId): void
+    {
+        $request->session()->put('exam_id', $examId);
+        $request->attributes->remove(self::ATTRIBUTE);
+        $request->attributes->remove(self::ACCESS);
+        $user = $request->user();
+        // An admin viewing the app as this student changes nothing on the account.
+        if ($user !== null && (int) $user->last_exam_id !== $examId && ! Impersonation::active($request)) {
+            $user->forceFill(['last_exam_id' => $examId])->saveQuietly();
+        }
+    }
+
+    /** The exam the signed-in student last chose, or the exam of their latest practice session. */
+    private static function lastUsed(Request $request): ?int
+    {
+        $user = $request->user();
+        if ($user === null) {
+            return null;
+        }
+        $examId = $user->last_exam_id
+            ?? PracticeSession::where('user_id', $user->id)->latest('updated_at')->latest('id')->value('exam_id');
+        if ($examId !== null) {
+            $request->session()->put('exam_id', (int) $examId);
+        }
+
+        return $examId === null ? null : (int) $examId;
+    }
+
     /** @return array{selected: Exam|null, content: Exam|null} */
     private static function resolve(Request $request): array
     {
@@ -70,8 +103,9 @@ final class CurrentExam
         if ($cached !== null) {
             return $cached;
         }
-        // No exam chosen yet: go straight to the first active exam (no lookup of a null id).
-        $chosen = $request->session()->get('exam_id');
+        // No exam chosen in this session (a new login, or the session expired): the exam the student
+        // last worked in comes back; else straight to the first active exam (no lookup of a null id).
+        $chosen = $request->session()->get('exam_id') ?? self::lastUsed($request);
         $selected = ($chosen ? Exam::where('is_active', true)->find($chosen) : null)
             ?? Exam::where('is_active', true)->orderBy('sort_order')->orderBy('id')->first();
         $content = $selected?->sharesContent() ? (Exam::find($selected->content_exam_id) ?? $selected) : $selected;

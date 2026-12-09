@@ -9,6 +9,7 @@ use App\Support\CardPayments;
 use App\Support\CurrentExam;
 use App\Support\Impersonation;
 use App\Support\LegalText;
+use App\Support\ResumePrompt;
 use App\Support\StudentNavigation;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -56,6 +57,8 @@ class HandleInertiaRequests extends Middleware
                 'qbank' => $current->qbank?->name,
             ],
             'flash' => ['status' => fn () => $request->session()->get('status')],
+            // "Continue where you left off?" once after a login or a return to the site (App\Support\ResumePrompt).
+            'resumePrompt' => fn () => ResumePrompt::props($request),
             'protection' => fn () => $this->protection($request),
             'ai' => fn () => ['enabled' => $request->user() !== null && app(AiTutor::class)->enabled()],
             // Card payments are on when the Stripe key is set (App\Support\CardPayments).

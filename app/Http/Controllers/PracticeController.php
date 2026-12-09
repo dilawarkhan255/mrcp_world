@@ -109,6 +109,10 @@ class PracticeController extends Controller
         if ($locked = $this->locked($request, $session, $practice)) {
             return $locked;
         }
+        // Continuing a session of another exam (from the reminder after login) selects that exam again.
+        if (CurrentExam::contentId($request) !== (int) $session->exam_id && Exam::where('is_active', true)->whereKey($session->exam_id)->exists()) {
+            CurrentExam::choose($request, (int) $session->exam_id);
+        }
         $data = $request->validate(['position' => ['nullable', 'integer', 'min:1', 'max:'.$session->total_questions]]);
         $position = isset($data['position']) ? (int) $data['position'] : $practice->nextPosition($session);
         $question = $practice->question($session, $position, $request->user());

@@ -28,7 +28,7 @@ class DashboardController extends Controller
             'completed' => (int) ($aggregate->completed ?? 0),
         ], 'trend' => $performance->dailyTrend($userId, (int) $examId),
             'coverage' => $user === null ? [] : $this->coverage($practice, $user, $examId),
-            'resume' => $user === null ? null : $this->resume($user, $examId)]);
+            'resume' => $user === null ? null : $this->resume($practice, $user, $examId)]);
     }
 
     /**
@@ -55,22 +55,10 @@ class DashboardController extends Controller
      *
      * @return array{id: int, title: string, answered: int, total: int}|null
      */
-    private function resume(User $user, int $examId): ?array
+    private function resume(PracticeService $practice, User $user, int $examId): ?array
     {
-        $session = PracticeSession::where('user_id', $user->id)->where('exam_id', $examId)
-            ->where('mode', PracticeSession::MODE_PRACTICE)->whereNull('completed_at')
-            ->whereColumn('answered_count', '<', 'total_questions')
-            ->with(['category:id,name', 'pastPaper:id,title'])
-            ->latest('updated_at')->latest('id')->first();
-        if ($session === null) {
-            return null;
-        }
-        $title = match (true) {
-            $session->pastPaper !== null => $session->pastPaper->title,
-            $session->category !== null => $session->category->name.($session->source === PracticeService::SOURCE_PAST ? ' · past papers' : ''),
-            default => 'Mixed practice',
-        };
+        $session = $practice->latestUnfinished($user, $examId);
 
-        return ['id' => $session->id, 'title' => $title, 'answered' => (int) $session->answered_count, 'total' => (int) $session->total_questions];
+        return $session === null ? null : ['id' => $session->id, 'title' => $practice->sessionTitle($session), 'answered' => (int) $session->answered_count, 'total' => (int) $session->total_questions];
     }
 }

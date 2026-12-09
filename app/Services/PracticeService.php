@@ -160,6 +160,30 @@ class PracticeService
     }
 
     /**
+     * The practice session the student last worked on and has not finished, in one
+     * exam or (with no exam) in any exam: the "continue where you left off" session.
+     */
+    public function latestUnfinished(User $user, ?int $examId = null): ?PracticeSession
+    {
+        return PracticeSession::where('user_id', $user->id)
+            ->when($examId !== null, fn ($query) => $query->where('exam_id', $examId))
+            ->where('mode', PracticeSession::MODE_PRACTICE)->whereNull('completed_at')
+            ->whereColumn('answered_count', '<', 'total_questions')
+            ->with(['category:id,name', 'pastPaper:id,title'])
+            ->latest('updated_at')->latest('id')->first();
+    }
+
+    /** What a session is called for the student: its paper, its subject or "Mixed practice". */
+    public function sessionTitle(PracticeSession $session): string
+    {
+        return match (true) {
+            $session->pastPaper !== null => $session->pastPaper->title,
+            $session->category !== null => $session->category->name.($session->source === self::SOURCE_PAST ? ' · past papers' : ''),
+            default => 'Mixed practice',
+        };
+    }
+
+    /**
      * How many questions of each subject (or past paper) the student has answered,
      * and their unfinished session there, keyed by subject or paper id.
      *

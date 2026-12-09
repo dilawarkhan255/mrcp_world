@@ -58,6 +58,16 @@ export interface AccessState {
     has_access: boolean;
     qbank: string | null;
 }
+/** The unfinished practice session offered once after a login (App\Support\ResumePrompt). */
+export interface ResumePromptData {
+    id: number;
+    title: string;
+    exam: string | null;
+    answered: number;
+    total: number;
+    href: string;
+    new_href: string;
+}
 export interface SharedData {
     [key: string]: unknown;
     exams: Exam[];
@@ -67,6 +77,7 @@ export interface SharedData {
     company?: CompanyDetails;
     access?: AccessState | null;
     flash?: { status: string | null };
+    resumePrompt?: ResumePromptData | null;
     /** The AI tutor (Claude) is on when an API key is configured. */
     ai?: { enabled: boolean };
     /** Unread notifications for the bell of the student app. */

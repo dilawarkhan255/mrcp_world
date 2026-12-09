@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\Exam;
 use App\Services\SubscriptionService;
+use App\Support\CurrentExam;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -47,7 +48,7 @@ class AuthenticatedSessionController extends Controller
 
         $examId = Exam::where('slug', (string) $request->input('exam', ''))->where('is_active', true)->value('id');
         if ($examId !== null) {
-            $request->session()->put('exam_id', (int) $examId);
+            CurrentExam::choose($request, (int) $examId);
         }
 
         // Staff go to the panel; a student without a package buys one first.
