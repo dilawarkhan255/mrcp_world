@@ -3,12 +3,15 @@ import { landingCopy } from '@/content/landing';
 import { accountLinks, legalLinks, sectionLinks } from '@/content/public-nav';
 import type { SharedData } from '@/types';
 import { usePage } from '@inertiajs/vue3';
-import { MessageCircle, Smartphone } from 'lucide-vue-next';
+import { Mail, MapPin, MessageCircle, Phone, Smartphone } from 'lucide-vue-next';
 import { computed } from 'vue';
 const props = defineProps<{ appName: string }>();
 const page = usePage<SharedData>();
 /** Community links come from config/services.php; a missing link is hidden. */
 const links = computed(() => page.props.links ?? { whatsapp: null, play_store: null });
+/** Company details from config/legal.php (LEGAL_* in .env); unset ones are hidden. */
+const company = computed(() => page.props.company ?? { owner: null, address: null, email: null, phone: null });
+const tel = computed(() => (company.value.phone ? 'tel:' + company.value.phone.replace(/[^\d+]/g, '') : ''));
 const year = new Date().getFullYear();
 const columns = [
     { title: 'Explore', links: sectionLinks },
@@ -25,6 +28,20 @@ const columns = [
                     <img src="/brand/mrcp-world-logo.trim.png" :alt="props.appName" class="h-14 w-auto object-contain" height="56" loading="lazy" />
                 </a>
                 <p class="max-w-xs text-sm text-muted-soft">MCQ banks, past paper MCQs and timed mock exams for MRCP Part 1 and MRCP Part 2.</p>
+                <address v-if="company.address || company.email || company.phone" class="space-y-2 text-sm not-italic text-muted-strong">
+                    <p v-if="company.owner" class="max-w-xs font-semibold text-ink">{{ company.owner }}</p>
+                    <p v-if="company.address" class="flex max-w-xs items-start gap-2">
+                        <MapPin class="mt-0.5 size-4 shrink-0 text-amber" aria-hidden="true" /><span>{{ company.address }}</span>
+                    </p>
+                    <p v-if="company.email" class="flex items-center gap-2">
+                        <Mail class="size-4 shrink-0 text-amber" aria-hidden="true" />
+                        <a :href="'mailto:' + company.email" class="break-all font-semibold hover:text-[#d9620b]">{{ company.email }}</a>
+                    </p>
+                    <p v-if="company.phone" class="flex items-center gap-2">
+                        <Phone class="size-4 shrink-0 text-amber" aria-hidden="true" />
+                        <a :href="tel" class="font-semibold hover:text-[#d9620b]">{{ company.phone }}</a>
+                    </p>
+                </address>
                 <div v-if="links.whatsapp || links.play_store" class="flex flex-wrap gap-3">
                     <a
                         v-if="links.whatsapp"

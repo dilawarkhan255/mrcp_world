@@ -64,7 +64,22 @@ class HandleInertiaRequests extends Middleware
                 'whatsapp' => config('services.community.whatsapp_url') ?: null,
                 'play_store' => config('services.community.play_store_url') ?: null,
             ],
+            // Company details for the public footer (config/legal.php); unset ones stay hidden.
+            'company' => fn () => [
+                'owner' => self::legal('owner'),
+                'address' => self::legal('address'),
+                'email' => self::legal('email'),
+                'phone' => self::legal('phone'),
+            ],
         ];
+    }
+
+    /** A legal detail from config/legal.php, or null while it is unset or still a placeholder. */
+    private static function legal(string $key): ?string
+    {
+        $value = trim((string) config('legal.'.$key));
+
+        return $value === '' || str_starts_with($value, '[') ? null : $value;
     }
 
     /**

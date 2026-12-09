@@ -33,6 +33,13 @@ export interface CommunityLinks {
     whatsapp: string | null;
     play_store: string | null;
 }
+/** Company details from config/legal.php; null while unset. */
+export interface CompanyDetails {
+    owner: string | null;
+    address: string | null;
+    email: string | null;
+    phone: string | null;
+}
 /** A node of the student sidebar, as defined in config/student.php. */
 export interface NavNode {
     title: string;
@@ -57,6 +64,7 @@ export interface SharedData {
     currentExam: Exam | null;
     navigation: NavNode[];
     links?: CommunityLinks;
+    company?: CompanyDetails;
     access?: AccessState | null;
     flash?: { status: string | null };
     /** The AI tutor (Claude) is on when an API key is configured. */
