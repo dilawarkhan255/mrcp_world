@@ -20,7 +20,7 @@ const props = defineProps<{
     exams: LandingExam[];
     plans: LandingPlanGroup[];
     histogram: LandingHistogram;
-    /** Real totals sent by the server; not shown in this design. */
+    /** Real totals, shown under the hero. */
     stats?: LandingStats;
 }>();
 /** Every "free demo" button opens the first exam's demo; without an exam the top bar goes to the exams. */
@@ -32,7 +32,7 @@ const demoHref = computed(() => (demoSlug.value ? '/exams/' + demoSlug.value + '
     <!-- The original landing design (centred hero, exams, three feature splits, plans), with the new top bar, footer and additions. -->
     <Head :title="landingSeo.title" />
     <PublicLayout :app-name="appName" allow-dark :demo-href="demoHref">
-        <Hero :demo-slug="demoSlug" />
+        <Hero :demo-slug="demoSlug" :stats="stats" />
         <ExamGrid :exams="exams" />
         <FeatureSplit id="features" tone="white" :title="landingCopy.features.textbook.title" :body="landingCopy.features.textbook.body">
             <TextbookCard />

@@ -14,6 +14,13 @@ export const landingCopy = {
         primary: 'Find your exam',
         secondary: 'Try a free demo',
     },
+    /** Labels of the real totals under the hero (no invented numbers). */
+    stats: {
+        questions: 'MCQs with full explanations',
+        papers: 'Past papers',
+        chapters: 'Textbook chapters',
+        images: 'Image Atlas pictures',
+    },
     exams: {
         heading: 'Choose your exam',
         intro: 'Pick the exam you are sitting. MRCP 1 is in the MRCPWorld 1 Qbank and MRCP 2 in the MRCPWorld 2 Qbank.',

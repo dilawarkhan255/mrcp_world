@@ -3,6 +3,7 @@
 use App\Services\CandidateStatsService;
 use App\Services\KnowledgeTutorService;
 use App\Services\SubscriptionService;
+use App\Support\SubjectNames;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -26,6 +27,21 @@ Artisan::command('subscriptions:remind {--days=7 : Remind when access ends withi
 })->purpose('Notify students whose subscription ends soon');
 
 Schedule::command('subscriptions:remind')->dailyAt('09:00')->withoutOverlapping();
+
+// Subject names typed with a list number or misspelt ("07-Heamatology and oncology"): shows the
+// changes, and makes them with --apply (names and order only; slugs and MCQs stay).
+Artisan::command('subjects:tidy {--apply : Save the changes; without it the command only lists them}', function () {
+    $changes = $this->option('apply') ? SubjectNames::apply() : SubjectNames::plan();
+    if ($changes === []) {
+        $this->info('Every subject name is already tidy.');
+
+        return;
+    }
+    $this->table(['ID', 'Exam', 'Name now', 'New name', 'Order', 'New order'], array_map(fn (array $change): array => [
+        $change['id'], $change['exam'], $change['from'], $change['to'], $change['order_from'], $change['order_to'],
+    ], $changes));
+    $this->info($this->option('apply') ? count($changes).' subjects updated.' : count($changes).' subjects would change. Run again with --apply to save.');
+})->purpose('Tidy subject names: remove list numbers (kept as the order) and fix common misspellings');
 
 // Shared hosting has no Supervisor: each minute the scheduler starts a worker that
 // stops once the queue is empty. withoutOverlapping keeps a long PDF import running

@@ -1,13 +1,34 @@
 <script setup lang="ts">
 import { landingCopy } from '@/content/landing';
+import type { LandingStats } from '@/types/landing';
+import { computed } from 'vue';
 
-/** The centred hero of the original landing design: badge, title, one paragraph and two buttons. */
-defineProps<{ demoSlug: string | null }>();
+/**
+ * The centred hero of the original landing design: badge, title, one paragraph and
+ * two buttons, then a line of real totals (MCQs, past papers, chapters, pictures).
+ */
+const props = defineProps<{ demoSlug: string | null; stats?: LandingStats | null }>();
 const copy = landingCopy.hero;
+
+/** Real totals, shown only once there is something to show (no invented numbers). */
+const figures = computed(() =>
+    props.stats
+        ? [
+              { value: props.stats.questions, label: landingCopy.stats.questions },
+              { value: props.stats.papers, label: landingCopy.stats.papers },
+              { value: props.stats.chapters, label: landingCopy.stats.chapters },
+              { value: props.stats.images, label: landingCopy.stats.images },
+          ].filter((figure) => figure.value > 0)
+        : [],
+);
+/** 10,636 → "10600+"; small numbers stay exact. */
+function rounded(value: number): string {
+    return value >= 100 ? Math.floor(value / 50) * 50 + '+' : String(value);
+}
 </script>
 <template>
     <section class="bg-gradient-to-b from-light-teal via-surface to-surface">
-        <div class="mx-auto w-full max-w-[1280px] px-5 py-16 text-center md:px-8 md:py-24">
+        <div class="mx-auto w-full max-w-[1280px] px-5 pb-12 pt-16 text-center md:px-8 md:pb-14 md:pt-24">
             <p
                 class="inline-flex items-center rounded-full border border-amber bg-white px-4 py-2 text-xs font-semibold tracking-wide text-dark-teal shadow-sm sm:text-sm"
             >
@@ -27,6 +48,19 @@ const copy = landingCopy.hero;
                     {{ copy.secondary }}
                 </a>
             </div>
+        </div>
+
+        <!-- Real totals of what a subscriber gets today. -->
+        <div v-if="figures.length" class="mx-auto w-full max-w-[1280px] px-5 pb-14 md:px-8 md:pb-16">
+            <dl
+                class="grid gap-px overflow-hidden rounded-2xl border bg-border shadow-sm"
+                :class="figures.length === 1 ? 'grid-cols-1' : figures.length === 3 ? 'grid-cols-3' : 'grid-cols-2 md:grid-cols-4'"
+            >
+                <div v-for="figure in figures" :key="figure.label" class="flex flex-col-reverse bg-white px-5 py-6 text-center">
+                    <dt class="mt-1 text-xs font-medium text-muted-soft sm:text-sm">{{ figure.label }}</dt>
+                    <dd class="font-heading text-2xl font-bold tabular-nums text-ink sm:text-3xl">{{ rounded(figure.value) }}</dd>
+                </div>
+            </dl>
         </div>
     </section>
 </template>

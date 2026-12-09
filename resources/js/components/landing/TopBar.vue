@@ -60,12 +60,12 @@ const isCurrent = (href: string) => current.value === href;
             </nav>
 
             <!-- Right side: the light/dark switch (only where the page follows the theme), then the account buttons. -->
-            <div class="ml-auto flex items-center gap-2 lg:ml-0">
+            <div class="ml-auto flex items-center gap-1.5 lg:ml-0">
                 <ThemeToggle v-if="props.allowDark" />
-                <div class="hidden items-center gap-2 sm:flex">
+                <div class="hidden items-center gap-1.5 sm:flex">
                     <a v-if="signedIn" href="/dashboard" class="mw-btn mw-btn-primary"><LayoutGrid class="size-4" aria-hidden="true" />Dashboard</a>
                     <template v-else>
-                        <a href="/login" class="mw-btn mw-btn-ghost">Log in</a>
+                        <a href="/login" class="mw-btn mw-btn-ghost px-3">Log in</a>
                         <a :href="props.demoHref" class="mw-btn mw-btn-primary">Start free demo</a>
                     </template>
                 </div>

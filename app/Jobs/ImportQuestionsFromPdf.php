@@ -12,6 +12,7 @@ use App\Services\PdfImportException;
 use App\Services\PdfQuestionParser;
 use App\Support\Notify;
 use App\Support\QuestionContent;
+use App\Support\SubjectNames;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
@@ -227,11 +228,13 @@ class ImportQuestionsFromPdf implements ShouldQueue
 
     /**
      * A subject name for matching: case, "&" versus "and", HTML entities, spaces and
-     * punctuation do not matter ("Gastroenterology &amp; Hepatology" = "gastroenterology and hepatology").
+     * punctuation do not matter ("Gastroenterology &amp; Hepatology" = "gastroenterology and hepatology"),
+     * nor a list number or a common misspelling ("07-Heamatology" = "Haematology", see SubjectNames).
      */
     public static function subjectKey(string $name): string
     {
-        $name = Str::lower(html_entity_decode($name, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        $name = SubjectNames::forMatching(html_entity_decode($name, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        $name = Str::lower($name);
         $name = str_replace('&', ' and ', $name);
 
         return preg_replace('/[^\p{L}\p{N}]+/u', '', $name) ?? $name;
