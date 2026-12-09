@@ -24,7 +24,7 @@ const features = [
     <div class="relative flex min-h-svh bg-background">
         <!-- Brand panel (large screens): the logo's colours, what students get and the prices. -->
         <aside
-            class="relative hidden max-w-2xl flex-col justify-between overflow-hidden bg-[#0b1224] p-10 text-white lg:flex xl:p-14"
+            class="relative hidden max-w-2xl flex-col justify-between overflow-hidden bg-[#0b1220] p-10 text-white lg:flex xl:p-14"
             :class="wide ? 'w-[34%] xl:p-10' : 'w-[46%]'"
         >
             <div class="mw-auth-glow" aria-hidden="true" />
@@ -78,7 +78,7 @@ const features = [
                 <div class="relative overflow-hidden rounded-2xl border bg-card p-6 shadow-xl shadow-slate-900/5 sm:p-8">
                     <span class="mw-logo-line absolute inset-x-0 top-0 h-1" aria-hidden="true" />
                     <div class="mb-6 space-y-1.5">
-                        <h1 class="text-2xl font-semibold tracking-tight">{{ title }}</h1>
+                        <h1 class="mw-page-title">{{ title }}</h1>
                         <p class="text-sm text-muted-foreground">{{ description }}</p>
                     </div>
                     <slot />

@@ -84,9 +84,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="min-w-0">
                     <p class="truncate text-sm font-semibold text-primary" :title="run.label">{{ exam.name }} · {{ run.label }}</p>
-                    <h1 class="mt-1 flex items-center gap-2 text-2xl font-semibold">
-                        <Zap class="size-6 text-primary" aria-hidden="true" />Knowledge Tutor
-                    </h1>
+                    <h1 class="mw-page-title mt-1 flex items-center gap-2"><Zap class="size-6 text-primary" aria-hidden="true" />Knowledge Tutor</h1>
                 </div>
                 <Link href="/tutor" class="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
                     ><ArrowLeft class="size-4" aria-hidden="true" />Change filters</Link
@@ -118,7 +116,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
                 <div class="min-w-0 space-y-5">
                     <div v-if="!card" class="flex flex-col items-center gap-3 rounded-2xl border bg-card p-12 text-center shadow-sm">
                         <CheckCircle2 class="size-10 text-emerald-500" aria-hidden="true" />
-                        <h2 class="text-lg font-semibold">Session complete</h2>
+                        <h2 class="mw-card-title">Session complete</h2>
                         <p class="max-w-md text-sm text-muted-foreground">
                             You answered {{ run.answered }} facts. Nothing else is ready with these filters: the facts you studied come back when it
                             is time to review them.

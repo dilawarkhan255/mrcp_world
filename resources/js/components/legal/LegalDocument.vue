@@ -18,7 +18,7 @@ defineProps<{
     </Head>
     <PublicLayout :app-name="appName">
         <article class="mx-auto w-full max-w-3xl px-5 py-16 md:px-8 md:py-24">
-            <h1 class="text-3xl font-bold tracking-tight text-ink sm:text-4xl">{{ title }}</h1>
+            <h1 class="mw-page-title text-ink">{{ title }}</h1>
             <p class="mt-2 text-sm text-muted-soft">Last updated: {{ updated }}</p>
             <p class="mt-6 text-base leading-relaxed text-muted-strong">{{ summary }}</p>
             <nav aria-label="Contents" class="mt-8 rounded-card border bg-white p-5">
@@ -31,7 +31,7 @@ defineProps<{
             </nav>
             <div class="mt-10 space-y-8">
                 <section v-for="(section, index) in sections" :id="'section-' + (index + 1)" :key="section.title" class="scroll-mt-24">
-                    <h2 class="font-heading text-lg font-semibold text-ink">{{ index + 1 }}. {{ section.title }}</h2>
+                    <h2 class="mw-card-title font-heading text-ink">{{ index + 1 }}. {{ section.title }}</h2>
                     <p class="mt-2 text-base leading-relaxed text-muted-strong">{{ section.body }}</p>
                 </section>
             </div>

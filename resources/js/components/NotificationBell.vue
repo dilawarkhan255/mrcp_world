@@ -52,7 +52,7 @@ function ago(value: string | null): string {
     return Math.round(minutes / 1440) + ' d ago';
 }
 function tone(kind: string): string {
-    return kind === 'success' ? 'text-green-600 dark:text-green-400' : kind === 'warning' ? 'text-amber-600 dark:text-amber-400' : 'text-primary';
+    return kind === 'success' ? 'text-success-foreground' : kind === 'warning' ? 'text-amber-600 dark:text-amber-400' : 'text-primary';
 }
 onMounted(() => {
     poll = setInterval(() => {

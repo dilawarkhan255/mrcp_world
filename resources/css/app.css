@@ -47,40 +47,68 @@
         --sidebar-accent-foreground: 222 82% 24%;
         --sidebar-border: 216 32% 88%;
         --sidebar-ring: 222 82% 24%;
+        /* Semantic tokens (both modes): page, surfaces, text levels, states. Use these, not palette colours. */
+        --primary-hover: 222 82% 19%;
+        --surface-2: 216 40% 95%;
+        --text-secondary: 218 22% 32%;
+        --text-muted: 218 18% 42%;
+        --success: 142 72% 29%;
+        --success-soft: 141 60% 95%;
+        --success-foreground: 142 76% 22%;
+        --danger: 0 72% 45%;
+        --danger-soft: 0 86% 97%;
+        --danger-foreground: 0 74% 35%;
+        --warning: 32 95% 44%;
+        --warning-soft: 40 96% 94%;
+        --warning-foreground: 26 90% 30%;
         --brand-rainbow: linear-gradient(90deg, #f28c28 0%, #f5c518 22%, #2dbe4e 45%, #1bb8d6 68%, #1e6fd9 85%, #5b3fc4 100%);
     }
+    /* Dark: bg #0B1220, surface #111A2E, border #1F2A40, text #E6EAF2 / #A9B4C7 / #7C879B (all at least 4.5:1 on bg). */
     .dark {
-        --background: 224 50% 9%;
-        --foreground: 216 40% 95%;
-        --card: 223 44% 13%;
-        --card-foreground: 216 40% 95%;
-        --popover: 223 44% 13%;
-        --popover-foreground: 216 40% 95%;
+        --background: 220 49% 8%;
+        --foreground: 220 32% 93%;
+        --card: 221 46% 12%;
+        --card-foreground: 220 32% 93%;
+        --popover: 221 46% 12%;
+        --popover-foreground: 220 32% 93%;
+        --primary-hover: 190 78% 55%;
+        --surface-2: 221 40% 16%;
+        --text-secondary: 218 21% 72%;
+        --text-muted: 219 11% 58%;
+        --success: 142 60% 50%;
+        --success-soft: 145 45% 14%;
+        --success-foreground: 142 65% 78%;
+        --danger: 0 80% 64%;
+        --danger-soft: 0 45% 16%;
+        --danger-foreground: 0 90% 84%;
+        --warning: 38 92% 56%;
+        --warning-soft: 35 50% 14%;
+        --warning-foreground: 40 95% 78%;
         --primary: 190 78% 47%;
         --primary-foreground: 224 50% 9%;
         --secondary: 220 45% 20%;
         --secondary-foreground: 216 82% 92%;
-        --muted: 222 36% 17%;
-        --muted-foreground: 216 20% 70%;
+        --muted: 221 40% 16%;
+        --muted-foreground: 218 21% 72%;
         --accent: 220 45% 20%;
         --accent-foreground: 216 82% 92%;
-        --border: 222 30% 23%;
-        --input: 222 30% 23%;
+        --border: 220 35% 19%;
+        --input: 220 35% 23%;
         --ring: 190 78% 47%;
-        --sidebar-background: 224 50% 11%;
-        --sidebar-foreground: 216 40% 95%;
+        --sidebar-background: 221 46% 10%;
+        --sidebar-foreground: 220 32% 93%;
         --sidebar-primary: 190 78% 47%;
         --sidebar-primary-foreground: 224 50% 9%;
         --sidebar-accent: 220 45% 20%;
         --sidebar-accent-foreground: 216 82% 92%;
-        --sidebar-border: 222 30% 23%;
+        --sidebar-border: 220 35% 19%;
         --sidebar-ring: 190 78% 47%;
     }
     * {
         @apply border-border;
     }
     body {
-        @apply bg-background font-sans text-foreground antialiased;
+        @apply bg-background font-sans text-[15px] leading-[1.6] text-foreground antialiased sm:text-base;
     }
     h1,
     h2,
@@ -191,20 +219,17 @@
     .mcq-content h2,
     .mcq-content h3,
     .mcq-content h4 {
-        @apply mt-6 font-serif text-[1.05rem] leading-snug;
+        @apply mt-6 text-[1.05rem] font-semibold leading-snug;
     }
-    /* The question case: a book serif at a comfortable measure, like a printed paper. */
+    /* The question case: 17px at a comfortable measure for long sessions. */
     .mcq-content.mcq-stem,
     p.mcq-stem {
-        @apply max-w-[72ch] font-serif text-[1.08rem] leading-[1.7];
-    }
-    .mcq-stem table {
-        @apply font-sans;
+        @apply max-w-[75ch] text-[17px] leading-[1.7];
     }
     /* Explanations and chapters: larger text, airy paragraphs, a readable line length. */
     .mcq-content.mcq-reading,
     p.mcq-reading {
-        @apply max-w-[80ch] text-[0.97rem] leading-[1.7];
+        @apply max-w-[75ch] text-base leading-[1.7];
     }
     .mcq-reading > * + * {
         @apply mt-4;
@@ -214,7 +239,7 @@
     }
     /* Explanation section headings (App\Support\QuestionContent::explanationHtml): one colour per kind; the text stays black. */
     .mcq-content .mw-exp-h {
-        @apply mt-6 border-l-4 pl-2.5 font-serif text-[1.05rem] font-semibold leading-snug;
+        @apply mt-6 border-l-4 pl-2.5 text-[1.05rem] font-semibold leading-snug;
         border-color: var(--mw-h);
         color: var(--mw-h);
     }
@@ -293,27 +318,23 @@
             font-size: 14pt;
         }
     }
-    /* Screenshot shield (useContentProtection): the page is blurred and covered while a screenshot is likely. */
-    /* Hidden, not blurred: hiding repaints at once, so a capture a moment later finds no content. */
-    html.content-protected.mw-shield body > * {
-        visibility: hidden !important;
-    }
-    html.content-protected.mw-shield body::before {
-        content: 'Protected content. Screenshots and screen recording are not allowed on this site.';
+    /* A short notice while the developer tools are open (useContentProtection); the page stays visible. */
+    .mw-devtools-notice {
         position: fixed;
-        inset: 0;
+        top: 0.75rem;
+        left: 50%;
         z-index: 2147483647;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 2rem;
-        text-align: center;
+        transform: translateX(-50%);
+        max-width: calc(100vw - 2rem);
+        border-radius: 0.5rem;
+        padding: 0.5rem 1rem;
         font:
-            600 16px/1.5 'IBM Plex Sans',
+            500 13px/1.4 Inter,
             system-ui,
             sans-serif;
         color: #fff;
-        background: #0b1224;
+        background: #b91c1c;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
     }
 }
 
@@ -345,6 +366,72 @@
 }
 .mw-sidebar-scroll::-webkit-scrollbar-track {
     background: transparent;
+}
+
+/*
+ | Shared building blocks (landing, auth, student app): one button, card and section style.
+ | The shadcn Button uses the same tokens, so hand-made links and components match it.
+ */
+@layer components {
+    .mw-btn {
+        @apply inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-5 text-sm font-semibold ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50;
+    }
+    .mw-btn-lg {
+        @apply h-12 px-6 text-[15px];
+    }
+    .mw-btn-primary {
+        @apply bg-primary text-primary-foreground shadow-sm;
+    }
+    .mw-btn-secondary {
+        @apply border border-input bg-card text-foreground shadow-sm hover:bg-accent hover:text-accent-foreground;
+    }
+    .mw-btn-ghost {
+        @apply text-foreground hover:bg-accent hover:text-accent-foreground;
+    }
+    .mw-card {
+        @apply rounded-xl border bg-card text-card-foreground shadow-sm;
+    }
+    .mw-container {
+        @apply mx-auto w-full max-w-6xl px-5 md:px-8;
+    }
+    .mw-section {
+        @apply scroll-mt-20 py-16 md:py-24;
+    }
+    .mw-eyebrow {
+        @apply text-[13px] font-semibold uppercase tracking-wider text-primary;
+    }
+    .mw-lead {
+        @apply text-base leading-[1.6] text-muted-foreground sm:text-lg;
+    }
+}
+
+/* Answer states from the semantic tokens: a tinted surface and readable text in both modes. */
+@layer components {
+    .mw-state-correct {
+        @apply border-success bg-success-soft text-success-foreground;
+    }
+    .mw-state-wrong {
+        @apply border-danger bg-danger-soft text-danger-foreground;
+    }
+    .mw-state-warning {
+        @apply border-warning bg-warning-soft text-warning-foreground;
+    }
+}
+
+/* One type scale for the whole product (Inter): page title, section heading, card title, meta. */
+@layer components {
+    .mw-page-title {
+        @apply text-[28px] font-bold leading-tight tracking-tight sm:text-[30px];
+    }
+    .mw-section-title {
+        @apply text-[22px] font-semibold leading-snug tracking-tight;
+    }
+    .mw-card-title {
+        @apply text-[17px] font-semibold leading-snug;
+    }
+    .mw-meta {
+        @apply text-[13px] font-medium text-muted-foreground;
+    }
 }
 
 /* Yajra data tables (components/YajraTable.vue) in the app's colours, light and dark. */
@@ -432,6 +519,7 @@
 }
 /* Primary buttons and badges (shadcn Button, and the hand-made ones). */
 .bg-primary.text-primary-foreground,
+.mw-btn-primary,
 .mw-nav-item[data-active='true'] {
     background-image: var(--logo-gradient-strong);
     background-size: 140% 100%;
@@ -442,6 +530,7 @@
         filter 0.2s ease;
 }
 .bg-primary.text-primary-foreground:hover,
+.mw-btn-primary:hover,
 .mw-nav-item[data-active='true']:hover {
     background-position: 100% 0;
     filter: brightness(1.05);

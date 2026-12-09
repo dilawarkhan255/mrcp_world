@@ -25,7 +25,7 @@ function submit() {
         <div class="mx-auto w-full max-w-3xl space-y-8 p-6 md:p-10">
             <div>
                 <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
-                <h1 class="mt-2 text-3xl font-semibold">Feedback</h1>
+                <h1 class="mw-page-title mt-2">Feedback</h1>
                 <p class="mt-3 text-sm text-muted-foreground">
                     Tell the MRCPWorld team about a suggestion, a problem with a question or explanation, or a bug. Include the question code when you
                     can.
@@ -60,7 +60,7 @@ function submit() {
             </form>
 
             <section class="space-y-3">
-                <h2 class="text-lg font-semibold">Your recent feedback</h2>
+                <h2 class="mw-card-title">Your recent feedback</h2>
                 <p v-if="!items.length" class="text-sm text-muted-foreground">You have not sent any feedback yet.</p>
                 <article v-for="item in items" :key="item.id" class="rounded-xl border bg-card p-4">
                     <div class="flex flex-wrap items-center gap-2 text-xs">

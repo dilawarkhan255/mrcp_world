@@ -55,7 +55,7 @@ const attemptActions = [openAction(() => '/questions/mocks/')];
         <div class="mx-auto w-full max-w-6xl space-y-6 p-6 md:p-10">
             <div>
                 <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
-                <h1 class="mt-2 text-3xl font-semibold">Mock exams</h1>
+                <h1 class="mw-page-title mt-2">Mock exams</h1>
                 <p class="mt-3 text-sm text-muted-foreground">
                     Timed papers drawn from the published question bank. The countdown is enforced by the server, and answers are only revealed once
                     the mock is closed.
@@ -107,7 +107,7 @@ const attemptActions = [openAction(() => '/questions/mocks/')];
                 <InputError class="mt-2" :message="form.errors.count || form.errors.minutes" />
             </section>
             <section class="space-y-3">
-                <h2 class="flex items-center gap-2 text-lg font-semibold">
+                <h2 class="mw-card-title flex items-center gap-2">
                     <span class="mw-logo-bar h-5 w-1 rounded-full" aria-hidden="true" />Recent attempts
                 </h2>
                 <YajraTable

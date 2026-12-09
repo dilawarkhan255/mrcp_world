@@ -67,14 +67,14 @@ function startSubject(categoryId: number, count: number, restart = false) {
         <div class="mx-auto w-full max-w-6xl space-y-6 p-6 md:p-10">
             <div>
                 <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
-                <h1 class="mt-2 text-3xl font-semibold">Past papers</h1>
+                <h1 class="mw-page-title mt-2">Past papers</h1>
                 <p class="mt-3 text-sm text-muted-foreground">Practise published questions organised by paper.</p>
             </div>
             <InputError :message="form.errors.count || form.errors.category_id || form.errors.past_paper_id || form.errors.source" />
 
             <section class="space-y-4">
                 <div>
-                    <h2 class="text-xl font-semibold">By subject</h2>
+                    <h2 class="mw-section-title">By subject</h2>
                     <p class="mt-1 text-sm text-muted-foreground">Past paper MCQs grouped by subject, across all papers.</p>
                 </div>
                 <div v-if="!subjects.data.length" class="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
@@ -127,7 +127,7 @@ function startSubject(categoryId: number, count: number, restart = false) {
             </section>
 
             <section class="space-y-4">
-                <h2 class="text-xl font-semibold">By paper</h2>
+                <h2 class="mw-section-title">By paper</h2>
                 <div v-if="!papers.data.length" class="rounded-xl border border-dashed p-10 text-center text-muted-foreground">
                     No published past papers yet.
                 </div>

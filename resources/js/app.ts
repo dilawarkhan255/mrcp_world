@@ -1,13 +1,4 @@
 import '../css/app.css';
-// Local font packages, no external font CDN.
-// IBM Plex Sans for the interface, Source Serif 4 for reading text (MCQ stems, explanation headings).
-import '@fontsource/ibm-plex-sans/400.css';
-import '@fontsource/ibm-plex-sans/500.css';
-import '@fontsource/ibm-plex-sans/600.css';
-import '@fontsource/ibm-plex-sans/700.css';
-import '@fontsource/source-serif-4/400-italic.css';
-import '@fontsource/source-serif-4/400.css';
-import '@fontsource/source-serif-4/600.css';
 
 import { createInertiaApp } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';

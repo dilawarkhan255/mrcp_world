@@ -32,7 +32,7 @@ function back() {
             <span class="font-heading text-lg font-semibold">{{ APP_NAME }}</span>
         </a>
         <p class="font-heading text-6xl font-bold tracking-tight text-dark-teal">{{ status }}</p>
-        <h1 class="mt-4 font-heading text-2xl font-semibold">{{ message.title }}</h1>
+        <h1 class="mw-page-title mt-4 font-heading">{{ message.title }}</h1>
         <p class="mt-3 max-w-md text-muted-strong">{{ message.text }}</p>
         <div class="mt-8 flex flex-wrap justify-center gap-3">
             <button

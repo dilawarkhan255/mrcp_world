@@ -46,7 +46,7 @@ const submit = () => {
         <div
             v-if="status"
             role="status"
-            class="mb-4 rounded-lg border border-green-600/30 bg-green-600/10 p-3 text-sm font-medium text-green-700 dark:text-green-400"
+            class="mb-4 rounded-lg border border-green-600/30 bg-green-600/10 p-3 text-sm font-medium text-success-foreground"
         >
             {{ status }}
         </div>

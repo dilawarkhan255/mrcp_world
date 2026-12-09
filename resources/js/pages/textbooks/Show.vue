@@ -45,7 +45,7 @@ const aiEnabled = computed(() => !!usePage<SharedData>().props.ai?.enabled);
                             confirm-text="Delete this chapter for good? This cannot be undone."
                         />
                     </div>
-                    <h1 class="mt-2 text-3xl font-semibold">{{ chapter.title }}</h1>
+                    <h1 class="mw-page-title mt-2">{{ chapter.title }}</h1>
                     <p v-if="chapter.summary" class="mt-3 text-muted-foreground">{{ chapter.summary }}</p>
                     <span class="mw-logo-line mt-5 block h-1 w-24 rounded-full" aria-hidden="true" />
                 </header>

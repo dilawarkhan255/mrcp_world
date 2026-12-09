@@ -27,7 +27,7 @@ function barHeight(answered: number): string {
         <div class="mx-auto w-full max-w-6xl space-y-6 p-6 md:p-10">
             <div>
                 <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
-                <h1 class="mt-2 text-3xl font-semibold">Performance</h1>
+                <h1 class="mw-page-title mt-2">Performance</h1>
                 <p class="mt-3 text-sm text-muted-foreground">Your saved answers for the selected exam. Only submitted answers are counted.</p>
             </div>
             <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

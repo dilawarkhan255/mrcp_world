@@ -63,7 +63,7 @@ function moderate(commentId: number, action: string) {
         <div class="mx-auto w-full max-w-4xl space-y-6 p-6 md:p-10">
             <div>
                 <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
-                <h1 class="mt-2 text-3xl font-semibold">Comment threads</h1>
+                <h1 class="mw-page-title mt-2">Comment threads</h1>
                 <p class="mt-3 text-sm text-muted-foreground">Ask about a question or discuss an explanation. Editors can hide or pin a thread.</p>
             </div>
             <section class="rounded-xl border bg-card p-5">
@@ -111,7 +111,7 @@ function moderate(commentId: number, action: string) {
                 </p>
             </section>
             <section class="space-y-4">
-                <h2 class="text-lg font-semibold">Threads</h2>
+                <h2 class="mw-card-title">Threads</h2>
                 <div v-if="!threads.data.length" class="rounded-xl border border-dashed p-8 text-center">
                     <h3 class="font-semibold">No threads yet</h3>
                     <p class="mt-2 text-sm text-muted-foreground">Search for a question above to start the first discussion.</p>

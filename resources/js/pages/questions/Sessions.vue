@@ -36,7 +36,7 @@ const actions = [openAction((row) => (row.kind === 'Mock' ? '/questions/mocks/' 
             <div class="flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <p v-if="exam" class="text-sm font-semibold text-primary">{{ exam.name }}</p>
-                    <h1 class="mt-1 text-3xl font-semibold">Previous sessions</h1>
+                    <h1 class="mw-page-title mt-1">Previous sessions</h1>
                     <p class="mt-2 text-sm text-muted-foreground">Resume unfinished practice or review your saved answers.</p>
                 </div>
                 <Link href="/questions/bank" class="text-sm font-semibold text-primary">Open question bank →</Link>

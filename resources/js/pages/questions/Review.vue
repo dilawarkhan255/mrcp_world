@@ -23,7 +23,7 @@ function practise(ids: number[]) {
         <div class="mx-auto w-full max-w-5xl space-y-6 p-6 md:p-10">
             <div>
                 <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
-                <h1 class="mt-2 text-3xl font-semibold">Review questions</h1>
+                <h1 class="mw-page-title mt-2">Review questions</h1>
                 <p class="mt-3 text-sm text-muted-foreground">
                     Questions you answered wrongly stay here until you answer them correctly in a later session. {{ stats.queue }} in the queue from
                     {{ stats.answered }} questions answered.
@@ -52,8 +52,8 @@ function practise(ids: number[]) {
                             :key="key"
                             class="rounded-lg border p-3 text-sm"
                             :class="{
-                                'border-red-500 bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-300': key === item.student_option,
-                                'border-green-600 bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-300': key === item.correct_option,
+                                'mw-state-wrong': key === item.student_option,
+                                'mw-state-correct': key === item.correct_option,
                             }"
                         >
                             <span class="font-semibold">{{ key }}.</span> {{ text }}

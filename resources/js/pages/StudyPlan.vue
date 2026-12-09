@@ -61,9 +61,7 @@ function dayLabel(date: string): string {
         <div class="mx-auto w-full max-w-5xl space-y-8 p-6 md:p-10">
             <div>
                 <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
-                <h1 class="mt-2 flex items-center gap-2 text-3xl font-semibold">
-                    <Sparkles class="size-7 text-primary" aria-hidden="true" />AI Study Plan
-                </h1>
+                <h1 class="mw-page-title mt-2 flex items-center gap-2"><Sparkles class="size-7 text-primary" aria-hidden="true" />AI Study Plan</h1>
                 <p class="mt-2 text-sm text-muted-foreground">
                     Your weakest subjects and the ones you have not practised yet, spread over the next 7 days.
                 </p>
@@ -120,9 +118,7 @@ function dayLabel(date: string): string {
             <StudyPlanAi v-if="aiEnabled" />
 
             <section class="space-y-3">
-                <h2 class="flex items-center gap-2 text-lg font-semibold">
-                    <CalendarDays class="size-5 text-primary" aria-hidden="true" />Your next 7 days
-                </h2>
+                <h2 class="mw-card-title flex items-center gap-2"><CalendarDays class="size-5 text-primary" aria-hidden="true" />Your next 7 days</h2>
                 <p class="flex flex-wrap gap-4 text-xs text-muted-foreground">
                     <span class="flex items-center gap-1"><TrendingDown class="size-3.5 text-destructive" aria-hidden="true" />Weak area</span>
                     <span class="flex items-center gap-1"><Compass class="size-3.5 text-primary" aria-hidden="true" />Not practised yet</span>

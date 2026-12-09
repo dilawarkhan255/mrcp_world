@@ -1,5 +1,3 @@
-import defaultTheme from 'tailwindcss/defaultTheme';
-
 /** @type {import('tailwindcss').Config} */
 export default {
     // dark: applies under html.dark, except inside .force-light (the public pages stay light, demo included).
@@ -13,10 +11,9 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['"IBM Plex Sans"', ...defaultTheme.fontFamily.sans],
-                // Headings share the body face; long reading text (MCQ stems, explanations) is set in a book serif.
-                heading: ['"IBM Plex Sans"', ...defaultTheme.fontFamily.sans],
-                serif: ['"Source Serif 4"', 'Charter', '"Bitstream Charter"', '"Sitka Text"', 'Cambria', 'Georgia', 'serif'],
+                // One face for the whole product (student app, landing, admin): Inter, loaded in app.blade.php.
+                sans: ['Inter', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'sans-serif'],
+                heading: ['Inter', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'sans-serif'],
             },
             borderRadius: {
                 lg: 'var(--radius)',
@@ -66,6 +63,25 @@ export default {
                     DEFAULT: 'hsl(var(--destructive))',
                     foreground: 'hsl(var(--destructive-foreground))',
                 },
+                success: {
+                    DEFAULT: 'hsl(var(--success))',
+                    soft: 'hsl(var(--success-soft))',
+                    foreground: 'hsl(var(--success-foreground))',
+                },
+                danger: {
+                    DEFAULT: 'hsl(var(--danger))',
+                    soft: 'hsl(var(--danger-soft))',
+                    foreground: 'hsl(var(--danger-foreground))',
+                },
+                warning: {
+                    DEFAULT: 'hsl(var(--warning))',
+                    soft: 'hsl(var(--warning-soft))',
+                    foreground: 'hsl(var(--warning-foreground))',
+                },
+                'surface-2': 'hsl(var(--surface-2))',
+                'text-secondary': 'hsl(var(--text-secondary))',
+                'text-muted': 'hsl(var(--text-muted))',
+                'primary-hover': 'hsl(var(--primary-hover))',
                 border: 'hsl(var(--border))',
                 input: 'hsl(var(--input))',
                 ring: 'hsl(var(--ring))',

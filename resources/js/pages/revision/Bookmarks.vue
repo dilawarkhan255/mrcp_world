@@ -38,7 +38,7 @@ function remove(bookmark: BookmarkItem) {
         <div class="mx-auto w-full max-w-4xl space-y-6 p-6 md:p-10">
             <div>
                 <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
-                <h1 class="mt-2 text-3xl font-semibold">{{ pageTitle }}</h1>
+                <h1 class="mw-page-title mt-2">{{ pageTitle }}</h1>
                 <p class="mt-3 text-sm text-muted-foreground">
                     {{ stats.total }} saved questions, {{ stats.withNotes }} with a note. Bookmark a question while you practise to keep it here.
                 </p>

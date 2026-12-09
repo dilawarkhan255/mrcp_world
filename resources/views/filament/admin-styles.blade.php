@@ -20,7 +20,7 @@
     .dark .fi-sidebar-nav::-webkit-scrollbar-thumb { background: #26304a; }
     .fi-sidebar-nav::-webkit-scrollbar-track { background: transparent; }
     .fi-sidebar-group-label { letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.7rem; }
-    .fi-header-heading { font-family: 'IBM Plex Sans', sans-serif; letter-spacing: -0.01em; }
+    .fi-header-heading { letter-spacing: -0.01em; }
     .fi-wi-stats-overview-stat { transition: box-shadow 150ms ease, transform 150ms ease; }
     a.fi-wi-stats-overview-stat:hover { box-shadow: 0 8px 24px -12px rgba(11, 42, 111, 0.45); transform: translateY(-1px); }
     .fi-section { border-radius: 0.875rem; }
@@ -111,7 +111,7 @@
     .fi-modal-window .fi-modal-footer.fi-sticky { border-radius: 0 0 1rem 1rem; }
     .fi-modal-window .fi-modal-header.fi-sticky { padding-top: 1.5rem; background: linear-gradient(180deg, rgba(27, 184, 214, 0.06), transparent 70%), #fff; }
     .dark .fi-modal-window .fi-modal-header.fi-sticky { background: linear-gradient(180deg, rgba(27, 184, 214, 0.08), transparent 70%), rgb(var(--gray-900)); }
-    .fi-modal-window .fi-modal-heading { font-family: 'IBM Plex Sans', sans-serif; font-size: 1.15rem; letter-spacing: -0.01em; }
+    .fi-modal-window .fi-modal-heading { font-size: 1.15rem; letter-spacing: -0.01em; }
     .fi-modal-header .fi-modal-icon { stroke: url(#mw-logo-stroke); }
     .dark .fi-modal-header .fi-modal-icon { stroke: url(#mw-logo-stroke-dark); }
     .fi-modal-header .fi-modal-icon { color: inherit; }

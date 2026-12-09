@@ -67,10 +67,10 @@ function optionClass(key: string): string {
         return 'hover:border-primary/50';
     }
     if (key === answer.correct_option) {
-        return 'border-green-600 bg-green-50';
+        return 'mw-state-correct';
     }
     if (key === choices[current.id]) {
-        return 'border-red-500 bg-red-50';
+        return 'mw-state-wrong';
     }
     return '';
 }
@@ -108,7 +108,7 @@ function restart(): void {
     <PublicLayout :app-name="appName">
         <div class="mx-auto w-full max-w-6xl px-5 py-12 md:px-8 md:py-16">
             <p class="text-sm font-semibold uppercase tracking-widest text-teal">{{ exam.name }}</p>
-            <h1 class="mt-3 text-3xl font-bold tracking-tight text-ink sm:text-4xl">{{ copy.title }}</h1>
+            <h1 class="mw-page-title mt-3 text-ink">{{ copy.title }}</h1>
             <p class="mt-4 max-w-3xl text-base leading-relaxed text-muted-strong">{{ copy.intro }}</p>
 
             <p v-if="!questions.length" class="mt-10 rounded-card border border-dashed bg-white p-10 text-center text-sm text-muted-soft">
@@ -155,7 +155,7 @@ function restart(): void {
                                 class="size-8 rounded-md border text-xs font-semibold tabular-nums transition"
                                 :class="[
                                     position === index ? 'border-primary ring-2 ring-primary/30' : 'border-border bg-white',
-                                    results[item.id] ? (results[item.id].is_correct ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700') : '',
+                                    results[item.id] ? (results[item.id].is_correct ? 'mw-state-correct' : 'mw-state-wrong') : '',
                                 ]"
                                 :aria-current="position === index ? 'step' : undefined"
                                 @click="go(position)"

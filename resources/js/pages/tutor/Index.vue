@@ -158,7 +158,7 @@ const RATING_HELP = 'A++ facts come up again and again in the exam; C facts are 
                 <div class="grid gap-6 p-6 md:p-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
                     <div>
                         <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
-                        <h1 class="mt-1 flex items-center gap-2 text-3xl font-semibold">
+                        <h1 class="mw-page-title mt-1 flex items-center gap-2">
                             <Zap class="size-7 text-primary" aria-hidden="true" />Knowledge Tutor
                         </h1>
                         <p class="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
@@ -247,7 +247,7 @@ const RATING_HELP = 'A++ facts come up again and again in the exam; C facts are 
 
             <div v-if="totals.total === 0" class="rounded-2xl border border-dashed p-10 text-center">
                 <BookOpenCheck class="mx-auto size-10 text-primary" aria-hidden="true" />
-                <h2 class="mt-3 text-lg font-semibold">Facts are on their way</h2>
+                <h2 class="mw-card-title mt-3">Facts are on their way</h2>
                 <p class="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
                     The MRCPWorld team is adding the facts for {{ exam.name }}. Meanwhile the AI Tutor can teach you any topic.
                 </p>

@@ -106,7 +106,7 @@ function date(value: string | null): string {
         <div class="mx-auto w-full max-w-5xl space-y-8 p-6 md:p-10">
             <div>
                 <p class="text-xs font-semibold uppercase tracking-widest text-primary">Subscription</p>
-                <h1 class="mt-2 text-3xl font-semibold">Choose your Qbank</h1>
+                <h1 class="mw-page-title mt-2">Choose your Qbank</h1>
                 <p class="mt-3 max-w-2xl text-sm text-muted-foreground">
                     Each Qbank includes its main MCQ bank and every past paper MCQ, the extended textbook and the Image Atlas.
                 </p>
@@ -138,7 +138,7 @@ function date(value: string | null): string {
                 >
                     <div class="flex items-start justify-between gap-3">
                         <div>
-                            <h2 class="text-lg font-semibold">{{ qbank.name }}</h2>
+                            <h2 class="mw-card-title">{{ qbank.name }}</h2>
                             <p class="mt-1 text-sm text-muted-foreground">For {{ qbank.exams.join(', ') }}</p>
                         </div>
                         <span
@@ -228,7 +228,7 @@ function date(value: string | null): string {
             </div>
 
             <section v-if="history.length" class="space-y-3">
-                <h2 class="text-lg font-semibold">Your requests and subscriptions</h2>
+                <h2 class="mw-card-title">Your requests and subscriptions</h2>
                 <div class="overflow-x-auto rounded-xl border bg-card">
                     <table class="w-full text-sm">
                         <thead class="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">

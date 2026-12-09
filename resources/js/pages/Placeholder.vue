@@ -9,10 +9,10 @@ defineProps<{ title: string; href: string }>();
     <AppLayout :breadcrumbs="[{ title, href }]">
         <div class="p-6 md:p-10">
             <p class="text-xs font-semibold uppercase tracking-widest text-primary">Your learning space</p>
-            <h1 class="mt-3 text-3xl font-semibold">{{ title }}</h1>
+            <h1 class="mw-page-title mt-3">{{ title }}</h1>
             <div class="mt-8 rounded-xl border border-dashed bg-card px-6 py-16 text-center">
                 <Construction class="mx-auto size-9 text-primary" />
-                <h2 class="mt-4 text-lg font-semibold">Coming soon</h2>
+                <h2 class="mw-card-title mt-4">Coming soon</h2>
                 <p class="mt-2 text-sm text-muted-foreground">This area will be available in a future phase.</p>
             </div>
         </div>

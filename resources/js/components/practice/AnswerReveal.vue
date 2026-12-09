@@ -19,16 +19,16 @@ function seconds(value: number | null | undefined): string {
     <section role="status" class="space-y-5">
         <div
             class="flex items-start gap-3 rounded-xl border p-4"
-            :class="result.is_correct ? 'border-green-600/40 bg-green-50 dark:bg-green-950/40' : 'border-red-500/40 bg-red-50 dark:bg-red-950/40'"
+            :class="result.is_correct ? 'border-success/40 bg-success-soft' : 'border-danger/40 bg-danger-soft'"
         >
             <component
                 :is="result.is_correct ? CheckCircle2 : XCircle"
                 class="mt-0.5 size-5 shrink-0"
-                :class="result.is_correct ? 'text-green-700 dark:text-green-400' : 'text-destructive'"
+                :class="result.is_correct ? 'text-success-foreground' : 'text-destructive'"
                 aria-hidden="true"
             />
             <div class="min-w-0">
-                <h2 class="font-semibold" :class="result.is_correct ? 'text-green-800 dark:text-green-300' : 'text-destructive'">
+                <h2 class="font-semibold" :class="result.is_correct ? 'text-success-foreground' : 'text-destructive'">
                     {{ result.is_correct ? 'Correct answer' : 'Incorrect answer' }}
                 </h2>
                 <p class="mt-1 text-sm">
@@ -67,7 +67,7 @@ function seconds(value: number | null | undefined): string {
                     <span class="h-2 flex-1 overflow-hidden rounded-full bg-muted">
                         <span
                             class="block h-full rounded-full"
-                            :class="key === result.correct_option ? 'bg-green-600' : 'mw-logo-line opacity-50'"
+                            :class="key === result.correct_option ? 'bg-success' : 'mw-logo-line opacity-50'"
                             :style="{ width: (candidates.options[key] ?? 0) + '%' }"
                         />
                     </span>
@@ -80,7 +80,7 @@ function seconds(value: number | null | undefined): string {
         </div>
 
         <div v-if="result.explanation_html || result.explanation" class="space-y-2">
-            <h3 class="font-serif text-lg font-semibold">Explanation</h3>
+            <h3 class="text-lg font-semibold">Explanation</h3>
             <RichText :html="result.explanation_html" :text="result.explanation" variant="reading" />
         </div>
 

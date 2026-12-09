@@ -66,7 +66,7 @@ const tools = [
                 <span class="brand-rainbow absolute inset-x-0 top-0 h-1" aria-hidden="true" />
                 <div>
                     <p class="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-primary">Your learning space</p>
-                    <h1 class="text-2xl font-semibold tracking-tight md:text-3xl">Welcome back, {{ firstName }}.</h1>
+                    <h1 class="mw-page-title">Welcome back, {{ firstName }}.</h1>
                     <p class="mt-3 text-sm text-muted-foreground">A little progress, every day. Make your next study session count.</p>
                 </div>
                 <span class="rounded-full border bg-card px-4 py-2 text-xs font-semibold">{{
@@ -154,7 +154,7 @@ const tools = [
             </section>
             <section>
                 <div class="mb-4 flex items-center justify-between">
-                    <h2 class="text-lg font-semibold">Quick start</h2>
+                    <h2 class="mw-card-title">Quick start</h2>
                     <span class="hidden text-xs text-muted-foreground sm:block">Your revision toolkit</span>
                 </div>
                 <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

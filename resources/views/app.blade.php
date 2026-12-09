@@ -7,6 +7,9 @@
         <link rel="icon" type="image/png" sizes="512x512" href="{{ asset('brand/mrcp-world-mark.light.png') }}">
         <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        {{-- Inter, the one face of the whole product (the admin panel loads it from the same place). --}}
+        <link rel="preconnect" href="https://fonts.bunny.net" crossorigin>
+        <link rel="stylesheet" href="https://fonts.bunny.net/css?family=inter:400,500,600,700&display=swap">
         @php($seo = \App\Support\Seo::for(request()))
 
         {{-- In the first HTML for search engines and link previews (App\Support\Seo); Inertia's <Head> may refine them. --}}

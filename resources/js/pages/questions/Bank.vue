@@ -50,7 +50,7 @@ function answered(id: number): number {
         <div class="mx-auto w-full max-w-6xl space-y-6 p-6 md:p-10">
             <div>
                 <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
-                <h1 class="mt-2 text-3xl font-semibold">Question bank</h1>
+                <h1 class="mw-page-title mt-2">Question bank</h1>
                 <p class="mt-3 text-sm text-muted-foreground">
                     {{ availableQuestions.toLocaleString() }} {{ demoOnly ? 'free demo' : 'published main bank' }} questions. Choose a subject or
                     practise across the bank.

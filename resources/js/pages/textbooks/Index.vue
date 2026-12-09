@@ -14,7 +14,7 @@ defineProps<{
         <div class="mx-auto w-full max-w-5xl space-y-8 p-6 md:p-10">
             <div>
                 <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
-                <h1 class="mt-2 text-3xl font-semibold">Extended textbook</h1>
+                <h1 class="mw-page-title mt-2">Extended textbook</h1>
                 <p class="mt-2 text-sm text-muted-foreground">Chapters by subject, with tables, images and key points.</p>
             </div>
             <div v-if="!subjects.length" class="flex flex-col items-center gap-3 rounded-xl border border-dashed p-12 text-center">
@@ -22,7 +22,7 @@ defineProps<{
                 <p class="text-sm text-muted-foreground">No chapters have been published for this exam yet.</p>
             </div>
             <section v-for="subject in subjects" :key="subject.name" class="space-y-3">
-                <h2 class="flex items-center gap-2 text-lg font-semibold">
+                <h2 class="mw-card-title flex items-center gap-2">
                     <span class="mw-logo-bar h-5 w-1 rounded-full" aria-hidden="true" />{{ subject.name }}
                 </h2>
                 <ul class="grid gap-3 sm:grid-cols-2">

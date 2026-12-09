@@ -68,9 +68,7 @@ function reset(fact: Fact) {
         <div class="mx-auto w-full max-w-5xl space-y-6 p-4 md:p-8">
             <div>
                 <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
-                <h1 class="mt-1 flex items-center gap-2 text-3xl font-semibold">
-                    <History class="size-7 text-primary" aria-hidden="true" />Review facts
-                </h1>
+                <h1 class="mw-page-title mt-1 flex items-center gap-2"><History class="size-7 text-primary" aria-hidden="true" />Review facts</h1>
                 <p class="mt-2 max-w-2xl text-sm text-muted-foreground">
                     Every fact you have answered, newest first. Read the weak ones again, or reset a fact to have it asked as new.
                 </p>

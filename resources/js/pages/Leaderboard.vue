@@ -40,9 +40,7 @@ function medal(rank: number): string {
         <div class="mx-auto w-full max-w-4xl space-y-6 p-6 md:p-10">
             <div>
                 <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
-                <h1 class="mt-2 flex items-center gap-2 text-3xl font-semibold">
-                    <Trophy class="size-7 text-primary" aria-hidden="true" />Leaderboard
-                </h1>
+                <h1 class="mw-page-title mt-2 flex items-center gap-2"><Trophy class="size-7 text-primary" aria-hidden="true" />Leaderboard</h1>
                 <p class="mt-2 text-sm text-muted-foreground">
                     Ranked by correct first answers, then accuracy. Only your first answer to each question counts; review sessions and open mocks do
                     not. At least {{ minAnswers }} first answers are needed. Updated every {{ refreshMinutes }} minutes.

@@ -246,17 +246,16 @@ function toggleBookmark() {
                                 class="flex cursor-pointer gap-3 rounded-lg border p-4 transition-colors hover:border-primary/50"
                                 :class="{
                                     'mw-gradient-border': form.option === key && !question.result,
-                                    'border-green-600 bg-green-50 dark:bg-green-950/40': question.result?.correct_option === key,
-                                    'border-red-500 bg-red-50 dark:bg-red-950/40':
-                                        question.result && !question.result.is_correct && question.selected_option === key,
+                                    'mw-state-correct': question.result?.correct_option === key,
+                                    'mw-state-wrong': question.result && !question.result.is_correct && question.selected_option === key,
                                 }"
                                 ><input v-model="form.option" type="radio" name="answer" :value="key" class="sr-only" /><span
                                     class="flex size-7 shrink-0 items-center justify-center rounded-full border text-sm font-semibold transition-colors"
                                     :class="
                                         question.result?.correct_option === key
-                                            ? 'border-green-600 bg-green-600 text-white'
+                                            ? 'border-success bg-success text-background'
                                             : question.result && question.selected_option === key
-                                              ? 'border-red-500 bg-red-500 text-white'
+                                              ? 'border-danger bg-danger text-background'
                                               : form.option === key
                                                 ? 'border-primary bg-primary text-primary-foreground'
                                                 : 'bg-background text-muted-foreground'

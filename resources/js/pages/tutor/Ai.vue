@@ -141,9 +141,7 @@ async function scroll(smooth = true) {
             <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
                 <div>
                     <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
-                    <h1 class="mt-1 flex items-center gap-2 text-3xl font-semibold">
-                        <Sparkles class="size-7 text-primary" aria-hidden="true" />AI Tutor
-                    </h1>
+                    <h1 class="mw-page-title mt-1 flex items-center gap-2"><Sparkles class="size-7 text-primary" aria-hidden="true" />AI Tutor</h1>
                     <p class="mt-2 max-w-2xl text-sm text-muted-foreground">
                         Ask about any topic of the syllabus and follow up as you would with a tutor. Your conversations are saved, so you can come
                         back to them on any device.

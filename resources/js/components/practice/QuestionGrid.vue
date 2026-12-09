@@ -39,8 +39,8 @@ watch(
 );
 function tone(item: NavigatorItem): string {
     if (item.position === props.current) return 'border-primary bg-primary text-primary-foreground shadow-sm ring-2 ring-primary/25';
-    if (item.correct === true) return 'border-green-600 bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-300';
-    if (item.correct === false) return 'border-red-500 bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300';
+    if (item.correct === true) return 'mw-state-correct';
+    if (item.correct === false) return 'mw-state-wrong';
     if (item.answered) return 'border-primary/60 bg-secondary text-secondary-foreground';
     return 'bg-card hover:border-primary/50 hover:bg-primary/5';
 }
@@ -79,12 +79,8 @@ function label(item: NavigatorItem): string {
         </nav>
         <ul class="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
             <template v-if="!hideCorrectness">
-                <li class="flex items-center gap-1.5">
-                    <span class="size-2.5 rounded-sm border border-green-600 bg-green-50" />Correct {{ counts.correct }}
-                </li>
-                <li class="flex items-center gap-1.5">
-                    <span class="size-2.5 rounded-sm border border-red-500 bg-red-50" />Incorrect {{ counts.wrong }}
-                </li>
+                <li class="flex items-center gap-1.5"><span class="mw-state-correct size-2.5 rounded-sm border" />Correct {{ counts.correct }}</li>
+                <li class="flex items-center gap-1.5"><span class="mw-state-wrong size-2.5 rounded-sm border" />Incorrect {{ counts.wrong }}</li>
             </template>
             <li v-else class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm border border-primary/60 bg-secondary" />Saved</li>
             <li class="flex items-center gap-1.5"><Flag class="size-3 fill-amber text-amber" />Flagged {{ counts.flagged }}</li>

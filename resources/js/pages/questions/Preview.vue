@@ -30,8 +30,8 @@ function toggle() {
 }
 function optionClass(key: string): string {
     if (!revealed.value) return 'hover:border-primary/50';
-    if (key === props.result.correct_option) return 'border-green-600 bg-green-50 dark:bg-green-950/40';
-    if (key === chosen.value) return 'border-red-500 bg-red-50 dark:bg-red-950/40';
+    if (key === props.result.correct_option) return 'mw-state-correct';
+    if (key === chosen.value) return 'mw-state-wrong';
     return '';
 }
 </script>
@@ -48,9 +48,7 @@ function optionClass(key: string): string {
                     ><template v-if="status.paper"> · {{ status.paper }}</template>
                     <span
                         class="ml-2 rounded-full px-2 py-0.5 text-xs font-semibold"
-                        :class="
-                            status.archived ? 'bg-red-100 text-red-700' : status.published ? 'bg-green-100 text-green-800' : 'bg-amber-soft text-ink'
-                        "
+                        :class="status.archived ? 'mw-state-wrong' : status.published ? 'mw-state-correct' : 'mw-state-warning'"
                         >{{ status.archived ? 'Archived' : status.published ? 'Visible to students' : 'Not visible to students (draft)' }}</span
                     >
                 </p>
