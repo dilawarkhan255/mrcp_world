@@ -10,7 +10,7 @@ import { Check } from 'lucide-vue-next';
 defineProps<{ plans: LandingPlanGroup[] }>();
 </script>
 <template>
-    <section id="pricing" class="scroll-mt-24 bg-surface py-16 md:py-24">
+    <section id="pricing" class="scroll-mt-24 bg-surface py-12 md:py-16">
         <div class="mx-auto w-full max-w-[1280px] px-5 md:px-8">
             <h2 class="text-3xl font-bold tracking-tight text-ink sm:text-4xl">{{ landingCopy.pricing.heading }}</h2>
             <p class="mt-3 max-w-2xl text-muted-strong">{{ landingCopy.pricing.intro }}</p>

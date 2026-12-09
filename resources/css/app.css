@@ -663,6 +663,10 @@
     color: #dc2626;
     font-weight: 700;
 }
+/* The totals under the landing hero: the same blue gradient as the closing banner. */
+.mw-stats-band {
+    background: linear-gradient(120deg, #0b2a6f 0%, #12458f 55%, #0e7c86 100%);
+}
 /* The highlighted plan card of the landing page: navy in light and dark mode. */
 .mw-plan-dark {
     background: linear-gradient(160deg, #0b2a6f 0%, #0d2459 60%, #0a1d47 100%);

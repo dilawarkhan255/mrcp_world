@@ -28,7 +28,7 @@ function rounded(value: number): string {
 </script>
 <template>
     <section class="bg-gradient-to-b from-light-teal via-surface to-surface">
-        <div class="mx-auto w-full max-w-[1280px] px-5 pb-12 pt-16 text-center md:px-8 md:pb-14 md:pt-24">
+        <div class="mx-auto w-full max-w-[1280px] px-5 pb-8 pt-12 text-center md:px-8 md:pb-10 md:pt-16">
             <p
                 class="inline-flex items-center rounded-full border border-amber bg-white px-4 py-2 text-xs font-semibold tracking-wide text-dark-teal shadow-sm sm:text-sm"
             >
@@ -51,14 +51,20 @@ function rounded(value: number): string {
         </div>
 
         <!-- Real totals of what a subscriber gets today. -->
-        <div v-if="figures.length" class="mx-auto w-full max-w-[1280px] px-5 pb-14 md:px-8 md:pb-16">
+        <div v-if="figures.length" class="mx-auto w-full max-w-[1280px] px-5 pb-6 md:px-8 md:pb-8">
+            <!-- The brand's blue gradient (as on the closing banner), white figures, in light and dark mode. -->
             <dl
-                class="grid gap-px overflow-hidden rounded-2xl border bg-border shadow-sm"
+                class="mw-stats-band grid overflow-hidden rounded-2xl text-white shadow-lg"
                 :class="figures.length === 1 ? 'grid-cols-1' : figures.length === 3 ? 'grid-cols-3' : 'grid-cols-2 md:grid-cols-4'"
             >
-                <div v-for="figure in figures" :key="figure.label" class="flex flex-col-reverse bg-white px-5 py-6 text-center">
-                    <dt class="mt-1 text-xs font-medium text-muted-soft sm:text-sm">{{ figure.label }}</dt>
-                    <dd class="font-heading text-2xl font-bold tabular-nums text-ink sm:text-3xl">{{ rounded(figure.value) }}</dd>
+                <div
+                    v-for="(figure, index) in figures"
+                    :key="figure.label"
+                    class="flex flex-col-reverse px-5 py-6 text-center"
+                    :class="index > 0 ? 'md:border-l md:border-white/15' : ''"
+                >
+                    <dt class="mt-1 text-xs font-medium text-white/80 sm:text-sm">{{ figure.label }}</dt>
+                    <dd class="font-heading text-2xl font-bold tabular-nums text-white sm:text-3xl">{{ rounded(figure.value) }}</dd>
                 </div>
             </dl>
         </div>

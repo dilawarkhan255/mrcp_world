@@ -16,7 +16,7 @@ function badge(exam: LandingExam): string {
 </script>
 <template>
     <section id="subjects" class="scroll-mt-24 bg-surface">
-        <div class="mx-auto w-full max-w-[1280px] px-5 py-16 md:px-8 md:py-20">
+        <div class="mx-auto w-full max-w-[1280px] px-5 pb-10 pt-4 md:px-8 md:pb-14 md:pt-6">
             <h2 class="text-3xl font-bold tracking-tight text-ink sm:text-4xl">{{ landingCopy.exams.heading }}</h2>
             <p class="mt-3 max-w-2xl text-muted-strong">{{ landingCopy.exams.intro }}</p>
             <p v-if="!props.exams.length" class="mt-10 rounded-card border border-dashed bg-white p-10 text-center text-muted-soft">

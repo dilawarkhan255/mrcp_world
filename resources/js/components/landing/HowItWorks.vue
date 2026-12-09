@@ -2,7 +2,7 @@
 import { landingCopy } from '@/content/landing';
 </script>
 <template>
-    <section id="how-it-works" class="bg-light-teal/40 scroll-mt-24 py-16 md:py-24">
+    <section id="how-it-works" class="bg-light-teal/40 scroll-mt-24 py-12 md:py-16">
         <div class="mx-auto w-full max-w-[1280px] px-5 md:px-8">
             <div class="mx-auto max-w-3xl text-center">
                 <h2 class="text-3xl font-bold tracking-tight text-ink sm:text-4xl">{{ landingCopy.how.heading }}</h2>

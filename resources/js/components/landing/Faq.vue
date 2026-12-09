@@ -3,7 +3,7 @@ import { landingCopy } from '@/content/landing';
 import { ChevronDown } from 'lucide-vue-next';
 </script>
 <template>
-    <section id="faq" class="scroll-mt-24 bg-white py-16 md:py-24">
+    <section id="faq" class="scroll-mt-24 bg-white py-12 md:py-16">
         <div class="mx-auto w-full max-w-3xl px-5 md:px-8">
             <h2 class="text-center text-3xl font-bold tracking-tight text-ink sm:text-4xl">{{ landingCopy.faq.heading }}</h2>
             <div class="mt-10 divide-y rounded-card border bg-white shadow-sm">

@@ -296,5 +296,7 @@ it('gives the landing page a theme switch, a WhatsApp button and a back-to-top b
         ->and(file_get_contents(resource_path('js/components/landing/ExamGrid.vue')))->toContain('{{ badge(exam) }}')->toContain('qbank')
         // The hero shows the real totals (MCQs, past papers, chapters, Image Atlas pictures).
         ->and(file_get_contents(resource_path('js/pages/Welcome.vue')))->toContain('<Hero :demo-slug="demoSlug" :stats="stats" />')
-        ->and(file_get_contents(resource_path('js/components/landing/Hero.vue')))->toContain('landingCopy.stats.images')->toContain('rounded(figure.value)');
+        ->and(file_get_contents(resource_path('js/components/landing/Hero.vue')))->toContain('landingCopy.stats.images')->toContain('rounded(figure.value)')->toContain('mw-stats-band')
+        // The blue closing banner after the FAQ.
+        ->and(file_get_contents(resource_path('js/pages/Welcome.vue')))->toContain('<FinalCta :plans="plans" :demo-slug="demoSlug" />');
 });

@@ -117,6 +117,13 @@ export const landingCopy = {
             { q: 'I have another question', a: 'Send us a message and we will reply by email.', link: { label: 'Contact us', href: '/contact' } },
         ] as { q: string; a: string; link?: { label: string; href: string } }[],
     },
+    cta: {
+        heading: 'Start revising today',
+        body: (price: string | null): string =>
+            price ? `Try the free demo now, then unlock a whole Qbank from ${price}.` : 'Try the free demo now, then unlock a whole Qbank.',
+        primary: 'Try a free demo',
+        secondary: 'See plans',
+    },
     pricing: {
         heading: 'Simple plans',
         intro: 'Each Qbank is sold separately, for 3 or 5 months. It includes its main MCQ bank and every past paper MCQ.',

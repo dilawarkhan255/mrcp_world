@@ -5,7 +5,7 @@ import { Quote } from 'lucide-vue-next';
 const items = landingCopy.testimonials.items;
 </script>
 <template>
-    <section v-if="items.length" id="reviews" class="scroll-mt-24 bg-white py-16 md:py-24">
+    <section v-if="items.length" id="reviews" class="scroll-mt-24 bg-white py-12 md:py-16">
         <div class="mx-auto w-full max-w-[1280px] px-5 md:px-8">
             <h2 class="text-center text-3xl font-bold tracking-tight text-ink sm:text-4xl">{{ landingCopy.testimonials.heading }}</h2>
             <ul class="mt-12 grid gap-5 md:grid-cols-3">
