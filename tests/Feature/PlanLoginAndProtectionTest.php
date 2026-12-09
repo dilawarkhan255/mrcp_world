@@ -82,8 +82,9 @@ it('protects every public page and mounts the protection once for the whole app'
         ->and(file_get_contents(resource_path('js/layouts/app/AppSidebarLayout.vue')))->not->toContain('ContentProtection');
     $composable = file_get_contents(resource_path('js/composables/useContentProtection.ts'));
     expect($composable)->toContain('blockClipboard')->toContain('Insert')->toContain('dragstart')->toContain('contextmenu')
-        // The screenshot shield: Print Screen, the Windows/Command key and a window that loses focus hide the page.
-        ->toContain('PrintScreen')->toContain('mw-shield')->toContain("addEventListener('blur'");
+        // The screenshot shield: only capture shortcuts (Print Screen, Windows/Command key, three-finger touch) hide the page; leaving the window does not.
+        ->toContain('PrintScreen')->toContain('mw-shield')->toContain("addEventListener('focus', shieldOff)")->toContain('touchstart')
+        ->not->toContain("addEventListener('blur'")->not->toContain('mouseout');
     expect(file_get_contents(resource_path('css/app.css')))->toContain('html.content-protected.mw-shield body::before');
 });
 
