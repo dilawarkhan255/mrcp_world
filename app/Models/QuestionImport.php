@@ -16,7 +16,7 @@ class QuestionImport extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['publish' => 'boolean', 'errors' => 'array'];
+        return ['publish' => 'boolean', 'check_only' => 'boolean', 'errors' => 'array'];
     }
 
     protected static function booted(): void

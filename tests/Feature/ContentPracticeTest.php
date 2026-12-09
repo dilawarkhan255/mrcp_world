@@ -64,7 +64,7 @@ it('queues a private file upload rather than processing it in the web request', 
     $this->actingAs($this->staff);
     Filament::setCurrentPanel(Filament::getPanel('admin'));
     $file = UploadedFile::fake()->createWithContent('questions.csv', "code,category_slug,question,option_a,option_b,correct_option\nQ1,cardiology,Test question,One,Two,A\n");
-    Livewire::test(ManageQuestionImports::class)->callAction('create', data: ['exam_id' => $this->exam->id, 'path' => $file, 'publish' => true])->assertHasNoActionErrors();
+    Livewire::test(ManageQuestionImports::class)->callAction('create', data: ['exam_id' => $this->exam->id, 'path' => $file, 'publish' => true, 'check_only' => false])->assertHasNoActionErrors();
     $import = QuestionImport::firstOrFail();
     expect($import->status)->toBe('pending')->and($import->user_id)->toBe($this->staff->id);
     Storage::disk('local')->assertExists($import->path);
@@ -193,4 +193,33 @@ it('puts every MCQ of a subject in one session, not only twenty', function () {
     expect($session->total_questions)->toBe(130)
         ->and(DB::table('practice_items')->where('practice_session_id', $session->id)->distinct()->count('question_id'))->toBe(130);
     expect(PracticeService::MAX_QUESTIONS)->toBeGreaterThanOrEqual(1000);
+});
+
+it('checks a file first without saving, reports duplicates and updates, then imports it on request', function () {
+    Queue::fake();
+    contentQuestion($this->exam, $this->category, ['code' => 'OLD-1']);
+    $csv = "code,category_slug,question,option_a,option_b,correct_option\n"
+        ."OLD-1,cardiology,Updated case,One,Two,A\n"
+        ."NEW-1,cardiology,New case,One,Two,B\n"
+        ."new-1,cardiology,Same code again,One,Two,A\n"
+        ."NEW-2,cardiology,No answer,One,Two,E\n";
+    Storage::disk('local')->put('question-imports/check.csv', $csv);
+    $import = QuestionImport::create(['user_id' => $this->staff->id, 'exam_id' => $this->exam->id, 'path' => 'question-imports/check.csv', 'publish' => true, 'check_only' => true]);
+
+    (new ImportQuestions($import->id))->handle(new QuestionFileReader);
+    $import->refresh();
+    expect($import->status)->toBe('checked')
+        ->and($import->imported)->toBe(2)->and($import->updates)->toBe(1)->and($import->rejected)->toBe(2)
+        ->and($import->errors[0]['message'])->toContain('already used on row 3')
+        ->and(Question::count())->toBe(1)
+        ->and(Question::where('code', 'OLD-1')->value('body'))->not->toBe('Updated case');
+
+    $this->actingAs($this->staff);
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+    Livewire::test(ManageQuestionImports::class)->callTableAction('importChecked', $import)->assertHasNoTableActionErrors();
+    Queue::assertPushed(ImportQuestions::class, fn ($job) => $job->importId === $import->id);
+    (new ImportQuestions($import->id))->handle(new QuestionFileReader);
+    expect($import->fresh()->status)->toBe('completed')
+        ->and(Question::count())->toBe(2)
+        ->and(Question::where('code', 'OLD-1')->value('body'))->toBe('Updated case');
 });

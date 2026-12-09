@@ -1,5 +1,6 @@
 <div class="space-y-4 text-sm">
-    <p>Status: {{ $record->status }} · Accepted: {{ $record->imported }} · Rejected: {{ $record->rejected }}</p>
+    <p>Status: {{ $record->status }} · {{ $record->check_only ? 'Valid' : 'Accepted' }}: {{ $record->imported }} ({{ $record->imported - $record->updates }} new, {{ $record->updates }} updates) · Rejected: {{ $record->rejected }}</p>
+    @if ($record->check_only)<p><strong>Check only: nothing was saved.</strong> Fix the rows below if needed, or use "Import this file" on the row to save the valid rows.</p>@endif
     @if ($record->failure)<p>{{ $record->failure }}</p>@endif
     @if ($record->status === 'pending')<p>Waiting for the queue worker. Locally run: php artisan queue:listen --queue=imports,default --timeout=1200 --tries=3</p>@endif
     @if ($record->source === 'pdf')

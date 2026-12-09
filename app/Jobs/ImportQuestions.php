@@ -40,6 +40,9 @@ class ImportQuestions implements ShouldQueue
         'youtube_url', 'image_links', 'image_search', 'image_search_sites', 'needs_review', 'review_note',
     ];
 
+    /** @var array<string, int> Codes seen in this file so far => row number, to reject a code used twice. */
+    private array $seenCodes = [];
+
     public function __construct(public int $importId)
     {
         $this->onQueue('imports');
@@ -67,7 +70,7 @@ class ImportQuestions implements ShouldQueue
     private function process(QuestionFileReader $reader): void
     {
         $import = QuestionImport::findOrFail($this->importId);
-        if ($import->status === 'completed') {
+        if (in_array($import->status, ['completed', 'checked'], true)) {
             return;
         }
         if (! User::find($import->user_id)?->can('create', Question::class)) {
@@ -114,6 +117,15 @@ class ImportQuestions implements ShouldQueue
         }
         if (! $headers) {
             throw new ImportFileException('The import file is empty.');
+        }
+        if ($import->check_only) {
+            // Nothing was saved: the report tells what an import would do.
+            $import->update(['status' => 'checked']);
+            $this->tellUploader($import->refresh(), 'File checked, nothing saved',
+                number_format($import->imported).' rows are valid ('.number_format($import->imported - $import->updates).' new, '.number_format($import->updates).' updates), '.number_format($import->rejected).' have errors.',
+                $import->rejected > 0 ? 'warning' : 'success');
+
+            return;
         }
         $import->update(['status' => 'completed']);
         $this->tellUploader($import->refresh(), 'Bulk upload finished',
@@ -183,6 +195,13 @@ class ImportQuestions implements ShouldQueue
                 if (! isset($options[$correct])) {
                     $message = 'Correct option must name a populated option (A–E).';
                 }
+                $code = (string) ($row['code'] ?? '');
+                if ($message === null && $code !== '' && isset($this->seenCodes[strtolower($code)])) {
+                    $message = 'Code '.$code.' is already used on row '.$this->seenCodes[strtolower($code)].' of this file.';
+                }
+                if ($code !== '' && ! isset($this->seenCodes[strtolower($code)])) {
+                    $this->seenCodes[strtolower($code)] = $number;
+                }
                 $youtube = trim($row['youtube_url'] ?? '');
                 if ($message === null && $youtube !== '' && QuestionContent::youtubeId($youtube) === null) {
                     $message = 'youtube_url must be a YouTube watch, share or embed link.';
@@ -219,7 +238,8 @@ class ImportQuestions implements ShouldQueue
                     'is_published' => $import->publish, 'deleted_at' => null, 'created_at' => now(), 'updated_at' => now(),
                 ];
             }
-            if ($rows) {
+            $updates = $rows === [] ? 0 : Question::withTrashed()->where('exam_id', $import->exam_id)->whereIn('code', array_column($rows, 'code'))->count();
+            if ($rows && ! $import->check_only) {
                 Question::upsert($rows, ['exam_id', 'code'], [
                     'category_id', 'past_paper_id', 'body', 'options', 'correct_option', 'explanation',
                     'key_points', 'mnemonics', 'references', 'youtube_url', 'image_links', 'image_search', 'image_search_sites', 'system', 'repeat_count', 'source_reference',
@@ -228,7 +248,8 @@ class ImportQuestions implements ShouldQueue
             }
             $import->update([
                 'processed' => $import->processed + count($rows) + $rejected, 'imported' => $import->imported + count($rows),
-                'rejected' => $import->rejected + $rejected, 'last_row' => max(array_keys($batch)), 'errors' => $errors,
+                'rejected' => $import->rejected + $rejected, 'updates' => $import->updates + $updates,
+                'last_row' => max(array_keys($batch)), 'errors' => $errors,
             ]);
         }, 3);
     }

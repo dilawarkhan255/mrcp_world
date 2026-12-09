@@ -30,7 +30,9 @@ class ManageQuestionImports extends ManageRecords
                 })
                 ->after(function (QuestionImport $record) {
                     ImportQuestions::dispatch($record->id)->afterCommit();
-                    Notification::make()->title('Upload queued')->body('The import worker processes this file in the background. Progress appears in this table.')->success()->send();
+                    Notification::make()->title($record->check_only ? 'Check queued' : 'Upload queued')
+                        ->body($record->check_only ? 'The file is read in the background and nothing is saved. Open its report when it says "checked".' : 'The import worker processes this file in the background. Progress appears in this table.')
+                        ->success()->send();
                 }),
         ];
     }

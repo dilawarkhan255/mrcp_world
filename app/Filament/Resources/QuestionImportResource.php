@@ -4,10 +4,12 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\QuestionImportResource\Pages\ManageQuestionImports;
 use App\Filament\Support\CrudActions;
+use App\Jobs\ImportQuestions;
 use App\Jobs\ImportQuestionsFromPdf;
 use App\Models\Category;
 use App\Models\Exam;
 use App\Models\PastPaper;
+use App\Models\Question;
 use App\Models\QuestionImport;
 use Filament\Actions;
 use Filament\Forms;
@@ -44,6 +46,8 @@ class QuestionImportResource extends Resource
                 ->rules(fn (Get $get): array => [Rule::exists('past_papers', 'id')->where('exam_id', $get('exam_id'))]),
             Forms\Components\FileUpload::make('path')->label('CSV or XLSX file (first sheet only)')->disk('local')->directory('question-imports')->visibility('private')->acceptedFileTypes(['text/csv', 'text/plain', 'application/csv', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])->maxSize(20480)->rules(['extensions:csv,xlsx'])->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file): string => Str::uuid().'.'.strtolower($file->getClientOriginalExtension()))->required(),
             Forms\Components\Toggle::make('publish')->label('Publish imported questions')->default(false),
+            Forms\Components\Toggle::make('check_only')->label('Check the file first (nothing is saved)')->default(true)
+                ->helperText('Reads every row and lists the errors, duplicate codes, and how many MCQs would be new or updated. Then use "Import this file" on the report row.'),
             Forms\Components\Placeholder::make('instructions')->content('Use the downloadable template. Category slugs must exist in this exam. Matching question codes are updated, including archived questions. Files are private; processing runs in the background. Maximum 20 MB / 50,000 rows per file; split larger datasets into files.'),
         ]);
     }
@@ -122,11 +126,24 @@ Subject: Endocrinology (optional)'
             Tables\Columns\TextColumn::make('imported')->label('Accepted rows')
                 ->tooltip('Rows read when the file was uploaded. MCQs archived or deleted later still count here; the MCQs list shows what is live now.'),
             Tables\Columns\TextColumn::make('rejected'),
+            Tables\Columns\TextColumn::make('updates')->label('Updates')->toggleable()
+                ->tooltip('Valid rows whose code already exists: they update that MCQ instead of adding one.'),
             Tables\Columns\TextColumn::make('created_at')->dateTime(),
         ])->actions([
             // The report is the view of an upload. Admins may delete an upload record (its MCQs stay).
             Tables\Actions\Action::make('report')->label('View report')->iconButton()->icon('heroicon-o-eye')->color('gray')->modalHeading('Import report')->modalSubmitAction(false)->modalCancelActionLabel('Close')
                 ->modalContent(fn (QuestionImport $record) => view('imports.report', ['record' => $record])),
+            // After "Check the file first": import the same file for real.
+            Tables\Actions\Action::make('importChecked')->label('Import this file')->icon('heroicon-o-arrow-down-tray')->color('success')
+                ->visible(fn (QuestionImport $record): bool => $record->status === 'checked')
+                ->authorize(fn (): bool => auth()->user()?->can('create', Question::class) ?? false)
+                ->requiresConfirmation()
+                ->modalDescription(fn (QuestionImport $record): string => number_format($record->imported).' valid rows will be saved ('.number_format($record->imported - $record->updates).' new, '.number_format($record->updates).' updates). Rows with errors are skipped.')
+                ->action(function (QuestionImport $record): void {
+                    $record->update(['check_only' => false, 'status' => 'pending', 'processed' => 0, 'imported' => 0, 'rejected' => 0, 'updates' => 0, 'last_row' => 0, 'errors' => null, 'failure' => null]);
+                    ImportQuestions::dispatch($record->id)->afterCommit();
+                    Notification::make()->success()->title('Import queued')->send();
+                }),
             Tables\Actions\DeleteAction::make()->modalDescription('Deletes this upload record and its private file. The MCQs it created stay.'),
         ])->bulkActions([CrudActions::bulkDelete()])->poll('10s')->defaultSort('id', 'desc')->paginationPageOptions([25, 50, 100]);
     }
