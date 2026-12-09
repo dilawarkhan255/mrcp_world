@@ -51,12 +51,13 @@ function blockShortcuts(event: KeyboardEvent) {
 }
 
 /*
- * Screenshot shield: the page is hidden behind a notice while a screenshot is
- * likely — on Print Screen, when the Windows / Command key is pressed (Win+
- * Shift+S, Cmd+Shift+4…), on the browsers' capture shortcuts, when the pointer
- * leaves the page, on a three-finger touch, and while the window is not in
- * front (a snipping or screen-recording tool has the focus). Print Screen also replaces the
- * clipboard, so the captured picture is not kept there.
+ * Screenshot shield: the page is hidden behind a notice only when a capture
+ * shortcut is used — Print Screen, the Windows / Command key (Win+Shift+S,
+ * Cmd+Shift+4…), the browsers' capture shortcuts and a three-finger touch.
+ * The cover stays while a capture tool has the focus and goes when the window
+ * is in front again. Leaving the window or moving the mouse away does not
+ * cover the page. Print Screen also replaces the clipboard, so the captured
+ * picture is not kept there.
  */
 let shieldTimer: number | undefined;
 
@@ -90,22 +91,6 @@ function screenshotKeyDown(event: KeyboardEvent) {
     }
 }
 
-/*
- * The pointer left the page (desktop): towards the taskbar, a snipping tool, a
- * screenshot extension's button or another window. The page stays covered until
- * the pointer comes back. Entering an embedded frame is not leaving: the pointer
- * is still inside the window then.
- */
-function pointerLeft(event: MouseEvent) {
-    if (event.relatedTarget) return;
-    const inside = event.clientX > 0 && event.clientY > 0 && event.clientX < window.innerWidth && event.clientY < window.innerHeight;
-    if (!inside) shieldOn();
-}
-
-function pointerBack() {
-    if (document.documentElement.classList.contains('mw-shield') && document.hasFocus() && document.visibilityState === 'visible') shieldOff();
-}
-
 /** Three or more fingers on the screen: the screenshot gesture on many Android phones. */
 function multiTouch(event: TouchEvent) {
     if (event.touches.length >= 3) shieldOn(2500);
@@ -118,15 +103,6 @@ function screenshotKeyUp(event: KeyboardEvent) {
     }
 }
 
-function onBlur() {
-    shieldOn();
-}
-
-function onVisibility() {
-    if (document.visibilityState === 'hidden') shieldOn();
-    else if (document.hasFocus()) shieldOff();
-}
-
 const EVENTS = ['contextmenu', 'dragstart', 'selectstart'] as const;
 const CLIPBOARD_EVENTS = ['copy', 'cut'] as const;
 
@@ -137,11 +113,7 @@ export function useContentProtection(enabled: Ref<boolean>) {
         document.addEventListener('keydown', blockShortcuts, true);
         document.addEventListener('keydown', screenshotKeyDown, true);
         document.addEventListener('keyup', screenshotKeyUp, true);
-        document.addEventListener('visibilitychange', onVisibility);
-        window.addEventListener('blur', onBlur);
         window.addEventListener('focus', shieldOff);
-        document.addEventListener('mouseout', pointerLeft);
-        document.addEventListener('mouseover', pointerBack);
         document.addEventListener('touchstart', multiTouch, { capture: true, passive: true });
         document.documentElement.classList.add('content-protected');
     }
@@ -151,11 +123,7 @@ export function useContentProtection(enabled: Ref<boolean>) {
         document.removeEventListener('keydown', blockShortcuts, true);
         document.removeEventListener('keydown', screenshotKeyDown, true);
         document.removeEventListener('keyup', screenshotKeyUp, true);
-        document.removeEventListener('visibilitychange', onVisibility);
-        window.removeEventListener('blur', onBlur);
         window.removeEventListener('focus', shieldOff);
-        document.removeEventListener('mouseout', pointerLeft);
-        document.removeEventListener('mouseover', pointerBack);
         document.removeEventListener('touchstart', multiTouch, { capture: true });
         document.documentElement.classList.remove('content-protected', 'mw-shield');
     }
