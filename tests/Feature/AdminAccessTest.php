@@ -166,3 +166,15 @@ it('keeps the student top bar within the screen with a long subject name, and sh
         ->toContain("document.querySelector('[data-sidebar=content] [aria-current=page]')")
         ->toContain("scrollIntoView({ block: 'nearest' })");
 });
+
+it('lets the student app forget the full browser visit to the admin panel', function () {
+    // Logging in as staff is an Inertia location visit to the plain HTML panel (tested above). Inertia's mark
+    // of that visit stays in the tab; the next student page drops it before start-up, or a scroll while it
+    // reloads itself throws "Cannot read properties of null (reading 'page')".
+    expect(file_get_contents(resource_path('js/app.ts')))->toContain('forgetStaleLocationVisit();
+
+createInertiaApp(')
+        ->and(file_get_contents(resource_path('js/lib/location-visit.ts')))
+        ->toContain("LOCATION_VISIT_KEY = 'inertiaLocationVisit'")
+        ->toContain('if (!state?.page && window.sessionStorage.getItem(LOCATION_VISIT_KEY) !== null)');
+});

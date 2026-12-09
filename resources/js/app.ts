@@ -10,7 +10,10 @@ import LogoGradientDefs from './components/LogoGradientDefs.vue';
 import { initializeTheme } from './composables/useAppearance';
 
 import { APP_NAME } from './lib/brand';
+import { forgetStaleLocationVisit } from './lib/location-visit';
 import { watchRequiredLabels } from './lib/required-labels';
+
+forgetStaleLocationVisit();
 
 createInertiaApp({
     // A title that already starts with the brand (the home page) is used as it is.
