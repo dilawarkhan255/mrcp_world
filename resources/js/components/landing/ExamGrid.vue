@@ -9,16 +9,9 @@ function tileStyle(index: number): Record<string, string> {
     const tint = tints[index % tints.length];
     return { backgroundColor: `var(--tint-${tint}-bg)`, color: `var(--tint-${tint}-fg)` };
 }
-/** The admin's code when it reads as letters ("MRCP1"), else short initials from the name ("MRCP 1 Qbank" → "MR1"). */
+/** The exam's name without "Qbank" ("MRCP 1 Qbank" → "MRCP 1"), shown in the coloured tile. */
 function badge(exam: LandingExam): string {
-    const code = (exam.code ?? '').trim();
-    if (/[a-z]/i.test(code)) return code.slice(0, 4).toUpperCase();
-    const letters = exam.name
-        .replace(/[^a-z]/gi, '')
-        .slice(0, 2)
-        .toUpperCase();
-    const digit = exam.name.match(/\d/)?.[0] ?? '';
-    return letters + digit;
+    return exam.name.replace(/\s*qbank\s*/gi, ' ').trim() || exam.name;
 }
 </script>
 <template>
@@ -36,7 +29,7 @@ function badge(exam: LandingExam): string {
                     class="flex h-full flex-col rounded-card border bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
                 >
                     <span
-                        class="flex size-12 items-center justify-center rounded-xl font-heading text-sm font-bold"
+                        class="inline-flex h-12 items-center justify-center self-start whitespace-nowrap rounded-xl px-4 font-heading text-sm font-bold"
                         :style="tileStyle(index)"
                         aria-hidden="true"
                         >{{ badge(exam) }}</span

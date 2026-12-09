@@ -291,5 +291,7 @@ it('gives the landing page a theme switch, a WhatsApp button and a back-to-top b
     expect(file_get_contents(resource_path('js/pages/Welcome.vue')))->toContain('<FloatingActions />')->toContain('allow-dark')
         ->and(file_get_contents(resource_path('js/layouts/PublicLayout.vue')))->toContain(':allow-dark="allowDark"')
         ->and(file_get_contents(resource_path('js/components/landing/TopBar.vue')))->toContain('<ThemeToggle v-if="props.allowDark"')
-        ->and(file_get_contents(resource_path('js/components/landing/FloatingActions.vue')))->toContain('whatsapp_chat')->toContain('Back to top');
+        ->and(file_get_contents(resource_path('js/components/landing/FloatingActions.vue')))->toContain('whatsapp_chat')->toContain('Back to top')
+        // Exam cards show the exam's name ("MRCP 1"), not a short code.
+        ->and(file_get_contents(resource_path('js/components/landing/ExamGrid.vue')))->toContain('{{ badge(exam) }}')->toContain('qbank');
 });
