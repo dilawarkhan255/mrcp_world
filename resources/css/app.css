@@ -355,14 +355,14 @@
 .mw-sidebar-scroll {
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    scrollbar-color: hsl(var(--sidebar-border)) transparent;
+    scrollbar-color: hsl(var(--muted-foreground) / 0.35) transparent;
 }
 .mw-sidebar-scroll::-webkit-scrollbar {
     width: 6px;
 }
 .mw-sidebar-scroll::-webkit-scrollbar-thumb {
     border-radius: 9999px;
-    background: hsl(var(--sidebar-border));
+    background: hsl(var(--muted-foreground) / 0.35);
 }
 .mw-sidebar-scroll::-webkit-scrollbar-track {
     background: transparent;

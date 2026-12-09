@@ -153,3 +153,16 @@ it('joins the admin top bar border with the logo row and scrolls only the menu',
     expect($sidebar)->toContain('mw-sidebar-scroll')->toContain('relative z-10 h-20 shrink-0')
         ->and(file_get_contents(resource_path('js/components/AppSidebarHeader.vue')))->not->toContain('brand-rainbow');
 });
+
+it('keeps the student top bar within the screen with a long subject name, and shows the open subject in the menu', function () {
+    // The breadcrumbs take only the space left and cut a long name; the buttons on the right never shrink.
+    $header = file_get_contents(resource_path('js/components/AppSidebarHeader.vue'));
+    expect($header)->toContain('class="hidden min-w-0 flex-1 overflow-hidden xl:block"')
+        ->toContain('<BreadcrumbList class="flex-nowrap">')
+        ->toContain('class="block truncate"')
+        ->toContain('class="ml-auto flex shrink-0 items-center gap-1 sm:gap-2"');
+    // The menu scrolls to the open page's link (a subject far down the list).
+    expect(file_get_contents(resource_path('js/components/AppSidebar.vue')))
+        ->toContain("document.querySelector('[data-sidebar=content] [aria-current=page]')")
+        ->toContain("scrollIntoView({ block: 'nearest' })");
+});

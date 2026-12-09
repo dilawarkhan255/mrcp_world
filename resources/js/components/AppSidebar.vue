@@ -20,7 +20,7 @@ import { navIcon } from '@/lib/nav-icons';
 import type { SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/vue3';
 import { Lock, MessageCircle, Minus, Plus, Smartphone } from 'lucide-vue-next';
-import { computed } from 'vue';
+import { computed, nextTick, onMounted, watch } from 'vue';
 
 /**
  * Student sidebar: the logo row (the same height as the top bar, so their
@@ -43,6 +43,22 @@ const community = computed(() =>
 // Icon-only mode (desktop). On mobile the sheet always shows the full labels.
 const collapsed = computed(() => state.value === 'collapsed' && !isMobile.value);
 const closeMobile = () => setOpenMobile(false);
+
+/**
+ * The menu scrolls on its own (a long subject list); the open page's link is
+ * scrolled into view, so subject 16 is not hidden below the fold after a click.
+ */
+function showActiveLink() {
+    nextTick(() => {
+        const link = document.querySelector('[data-sidebar=content] [aria-current=page]');
+        link?.scrollIntoView({ block: 'nearest' });
+    });
+}
+onMounted(() => setTimeout(showActiveLink, 250));
+watch(
+    () => page.url,
+    () => setTimeout(showActiveLink, 250),
+);
 </script>
 
 <template>

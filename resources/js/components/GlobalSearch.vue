@@ -119,7 +119,7 @@ onBeforeUnmount(() => {
         </button>
         <form
             role="search"
-            class="absolute right-0 top-11 z-50 w-[min(92vw,28rem)] md:static md:block md:w-72 lg:w-96"
+            class="absolute right-0 top-11 z-50 w-[min(92vw,28rem)] md:static md:block md:w-60 lg:w-60 xl:w-80 2xl:w-96"
             :class="mobileOpen ? 'block' : 'hidden'"
             @submit.prevent="submit"
         >
