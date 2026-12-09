@@ -130,7 +130,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="yajra-table overflow-x-auto rounded-xl border bg-card p-4 shadow-sm">
+    <div class="yajra-table min-w-0 max-w-full overflow-x-auto rounded-xl border bg-card p-4 shadow-sm">
         <table ref="element" class="display w-full text-sm" />
     </div>
 </template>

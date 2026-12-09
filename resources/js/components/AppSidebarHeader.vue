@@ -23,7 +23,7 @@ const page = usePage<SharedData>();
 
 <template>
     <header
-        class="sticky top-0 z-30 flex h-20 shrink-0 items-center gap-3 border-b border-sidebar-border bg-background/90 px-4 backdrop-blur md:px-6"
+        class="sticky top-0 z-30 flex h-20 shrink-0 items-center gap-2 border-b border-sidebar-border bg-background/90 px-3 backdrop-blur sm:gap-3 sm:px-4 md:px-6"
     >
         <SidebarToggle />
         <nav v-if="breadcrumbs && breadcrumbs.length > 0" aria-label="Breadcrumb" class="hidden min-w-0 lg:block">
@@ -39,7 +39,7 @@ const page = usePage<SharedData>();
                 </BreadcrumbList>
             </Breadcrumb>
         </nav>
-        <div class="ml-auto flex items-center gap-2">
+        <div class="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
             <!-- Staff reach the admin panel from every page; the label shows from the sm breakpoint, icon only below. -->
             <Button v-if="page.props.auth.canManageContent" as-child variant="outline" class="h-9 gap-2 px-3">
                 <a href="/admin" title="Open the admin panel" aria-label="Admin panel"

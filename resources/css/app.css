@@ -356,7 +356,17 @@
         @apply h-9 rounded-md border bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
     }
     .yajra-table .dt-layout-row {
-        @apply my-2;
+        @apply my-2 flex-wrap gap-2;
+    }
+    .yajra-table .dt-layout-cell {
+        @apply min-w-0 max-w-full;
+    }
+    .yajra-table .dt-layout-table,
+    .yajra-table .dt-layout-table > .dt-layout-cell {
+        @apply block w-full overflow-x-auto;
+    }
+    .yajra-table .dt-search input {
+        @apply max-w-full;
     }
     .yajra-table table.dataTable thead th {
         @apply border-b bg-muted/50 px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground;
