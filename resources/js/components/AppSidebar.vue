@@ -12,7 +12,6 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
-    SidebarRail,
     useSidebar,
 } from '@/components/ui/sidebar';
 import { useNavActive } from '@/composables/useNavActive';
@@ -26,7 +25,9 @@ import { computed } from 'vue';
 /**
  * Student sidebar: the logo row (the same height as the top bar, so their
  * bottom borders line up), the exam switcher and the navigation. Appearance,
- * search, notifications and the user menu live in the top bar.
+ * search, notifications and the user menu live in the top bar. It opens and
+ * closes only from the top bar's menu button (like the admin panel); there is
+ * no rail on its edge, which used to sit over the menu's scrollbar.
  */
 const page = usePage<SharedData>();
 const { state, isMobile, setOpenMobile } = useSidebar();
@@ -133,6 +134,5 @@ const closeMobile = () => setOpenMobile(false);
                 </SidebarMenuItem>
             </SidebarMenu>
         </SidebarContent>
-        <SidebarRail />
     </Sidebar>
 </template>
