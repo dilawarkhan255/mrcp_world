@@ -71,6 +71,8 @@ class HandleInertiaRequests extends Middleware
                 'address' => self::legal('address'),
                 'email' => self::legal('email'),
                 'phone' => self::legal('phone'),
+                // The site's own address (APP_URL), e.g. https://mrcpworld.com.
+                'website' => rtrim((string) config('app.url'), '/') ?: null,
             ],
         ];
     }

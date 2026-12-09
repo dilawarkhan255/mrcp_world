@@ -24,3 +24,10 @@ it('hides company details that are unset or still placeholders', function () {
         ->where('company.address', null)
         ->where('company.phone', null));
 });
+
+it('shares the site address for the footer from APP_URL', function () {
+    config(['app.url' => 'https://example.test/']);
+
+    $this->get('/')->assertInertia(fn (Assert $page) => $page->where('company.website', 'https://example.test'));
+    expect(file_get_contents(resource_path('js/components/landing/SiteFooter.vue')))->toContain('<Globe')->toContain('{{ websiteLabel }}');
+});

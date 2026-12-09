@@ -40,6 +40,7 @@ export interface CompanyDetails {
     address: string | null;
     email: string | null;
     phone: string | null;
+    website?: string | null;
 }
 /** A node of the student sidebar, as defined in config/student.php. */
 export interface NavNode {

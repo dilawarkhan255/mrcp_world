@@ -3,7 +3,7 @@ import { landingCopy } from '@/content/landing';
 import { accountLinks, legalLinks } from '@/content/public-nav';
 import type { SharedData } from '@/types';
 import { usePage } from '@inertiajs/vue3';
-import { Mail, MapPin, MessageCircle, Phone, Smartphone } from 'lucide-vue-next';
+import { Globe, Mail, MapPin, MessageCircle, Phone, Smartphone } from 'lucide-vue-next';
 import { computed } from 'vue';
 const props = defineProps<{ appName: string }>();
 const page = usePage<SharedData>();
@@ -11,6 +11,9 @@ const page = usePage<SharedData>();
 const links = computed(() => page.props.links ?? { whatsapp: null, play_store: null });
 /** Company details from config/legal.php (LEGAL_* in .env); unset ones are hidden. */
 const company = computed(() => page.props.company ?? { owner: null, address: null, email: null, phone: null });
+/** The site's address without the scheme, e.g. mrcpworld.com. */
+const website = computed(() => company.value.website ?? null);
+const websiteLabel = computed(() => (website.value ?? '').replace(/^https?:\/\//, '').replace(/^www\./, ''));
 const tel = computed(() => (company.value.phone ? 'tel:' + company.value.phone.replace(/[^\d+]/g, '') : ''));
 const year = new Date().getFullYear();
 /** Page sections (Home, Features, Subjects, Pricing, FAQ) live in the top bar only. */
@@ -41,7 +44,10 @@ const columns = [
                     />
                 </a>
                 <p class="max-w-xs text-sm text-muted-foreground">MCQ banks, past paper MCQs and timed mock exams for MRCP Part 1 and MRCP Part 2.</p>
-                <address v-if="company.address || company.email || company.phone" class="space-y-2 text-sm not-italic text-muted-foreground">
+                <address
+                    v-if="company.address || company.email || company.phone || website"
+                    class="space-y-2 text-sm not-italic text-muted-foreground"
+                >
                     <p v-if="company.owner" class="max-w-xs font-semibold text-foreground">{{ company.owner }}</p>
                     <p v-if="company.address" class="flex max-w-xs items-start gap-2">
                         <MapPin class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" /><span>{{ company.address }}</span>
@@ -49,6 +55,10 @@ const columns = [
                     <p v-if="company.email" class="flex items-center gap-2">
                         <Mail class="size-4 shrink-0 text-primary" aria-hidden="true" />
                         <a :href="'mailto:' + company.email" class="break-all font-semibold hover:text-foreground">{{ company.email }}</a>
+                    </p>
+                    <p v-if="website" class="flex items-center gap-2">
+                        <Globe class="size-4 shrink-0 text-primary" aria-hidden="true" />
+                        <a :href="website" class="font-semibold hover:text-foreground">{{ websiteLabel }}</a>
                     </p>
                     <p v-if="company.phone" class="flex items-center gap-2">
                         <Phone class="size-4 shrink-0 text-primary" aria-hidden="true" />
