@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Category;
 use App\Models\Exam;
 use App\Models\PastPaper;
@@ -268,4 +269,27 @@ it('shows real totals and per-exam numbers on the landing page', function () {
         ->where('exams.0.question_count', 2)
         ->where('exams.0.subject_count', 1)
         ->where('exams.0.paper_count', 1));
+});
+
+it('builds the floating WhatsApp chat link from the configured number or the company phone', function () {
+    config(['services.community.whatsapp_number' => null, 'services.community.whatsapp_country_code' => '92', 'legal.phone' => '0313 4488339', 'services.community.whatsapp_url' => null]);
+    $this->get('/')->assertOk()->assertInertia(fn (Assert $page) => $page->where('links.whatsapp_chat', 'https://wa.me/923134488339'));
+
+    config(['services.community.whatsapp_number' => '+44 7700 900123']);
+    expect(HandleInertiaRequests::whatsappChat())->toBe('https://wa.me/447700900123');
+    config(['services.community.whatsapp_number' => '0044 7700 900123']);
+    expect(HandleInertiaRequests::whatsappChat())->toBe('https://wa.me/447700900123');
+
+    // No number: the community group link, else no button.
+    config(['services.community.whatsapp_number' => null, 'legal.phone' => '', 'services.community.whatsapp_url' => 'https://chat.whatsapp.com/example']);
+    expect(HandleInertiaRequests::whatsappChat())->toBe('https://chat.whatsapp.com/example');
+    config(['services.community.whatsapp_url' => null]);
+    expect(HandleInertiaRequests::whatsappChat())->toBeNull();
+});
+
+it('gives the landing page a theme switch, a WhatsApp button and a back-to-top button', function () {
+    expect(file_get_contents(resource_path('js/pages/Welcome.vue')))->toContain('<FloatingActions />')->toContain('allow-dark')
+        ->and(file_get_contents(resource_path('js/layouts/PublicLayout.vue')))->toContain(':allow-dark="allowDark"')
+        ->and(file_get_contents(resource_path('js/components/landing/TopBar.vue')))->toContain('<ThemeToggle v-if="props.allowDark"')
+        ->and(file_get_contents(resource_path('js/components/landing/FloatingActions.vue')))->toContain('whatsapp_chat')->toContain('Back to top');
 });

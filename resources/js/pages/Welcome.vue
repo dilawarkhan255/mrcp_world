@@ -3,6 +3,7 @@ import ExamGrid from '@/components/landing/ExamGrid.vue';
 import Faq from '@/components/landing/Faq.vue';
 import FeatureGrid from '@/components/landing/FeatureGrid.vue';
 import FinalCta from '@/components/landing/FinalCta.vue';
+import FloatingActions from '@/components/landing/FloatingActions.vue';
 import Hero from '@/components/landing/Hero.vue';
 import HowItWorks from '@/components/landing/HowItWorks.vue';
 import PricingPlans from '@/components/landing/PricingPlans.vue';
@@ -35,5 +36,6 @@ const demoHref = computed(() => (props.exams[0] ? '/exams/' + props.exams[0].slu
         <PricingPlans :plans="plans" />
         <Faq />
         <FinalCta :plans="plans" :demo-href="demoHref" />
+        <FloatingActions />
     </PublicLayout>
 </template>

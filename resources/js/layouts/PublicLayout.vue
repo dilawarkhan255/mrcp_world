@@ -18,7 +18,7 @@ withDefaults(defineProps<{ appName: string; allowDark?: boolean; demoHref?: stri
             class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-foreground"
             >Skip to content</a
         >
-        <TopBar :app-name="appName" :demo-href="demoHref" />
+        <TopBar :app-name="appName" :demo-href="demoHref" :allow-dark="allowDark" />
         <main id="main-content" class="flex-1">
             <slot />
         </main>

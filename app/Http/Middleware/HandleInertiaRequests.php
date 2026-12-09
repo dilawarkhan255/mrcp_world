@@ -63,6 +63,7 @@ class HandleInertiaRequests extends Middleware
             'links' => [
                 'whatsapp' => config('services.community.whatsapp_url') ?: null,
                 'play_store' => config('services.community.play_store_url') ?: null,
+                'whatsapp_chat' => self::whatsappChat(),
             ],
             // Company details for the public footer (config/legal.php); unset ones stay hidden.
             'company' => fn () => [
@@ -72,6 +73,29 @@ class HandleInertiaRequests extends Middleware
                 'phone' => self::legal('phone'),
             ],
         ];
+    }
+
+    /**
+     * The wa.me chat link for the floating WhatsApp button: WHATSAPP_NUMBER, else the
+     * company phone; a local number (leading 0) gets the configured country code.
+     * Without a number the community group link is used; null hides the button.
+     */
+    public static function whatsappChat(): ?string
+    {
+        $raw = trim((string) (config('services.community.whatsapp_number') ?: self::legal('phone')));
+        $digits = preg_replace('/\D/', '', $raw) ?? '';
+
+        if (str_starts_with($raw, '00')) {
+            $digits = substr($digits, 2);
+        } elseif (! str_starts_with($raw, '+') && str_starts_with($digits, '0')) {
+            $digits = preg_replace('/\D/', '', (string) config('services.community.whatsapp_country_code')).substr($digits, 1);
+        }
+
+        if (strlen($digits) >= 8) {
+            return 'https://wa.me/'.$digits;
+        }
+
+        return config('services.community.whatsapp_url') ?: null;
     }
 
     /** A legal detail from config/legal.php, or null while it is unset or still a placeholder. */

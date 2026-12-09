@@ -51,6 +51,10 @@ return [
     'community' => [
         'whatsapp_url' => env('COMMUNITY_WHATSAPP_URL'),
         'play_store_url' => env('COMMUNITY_PLAY_STORE_URL'),
+        // The floating WhatsApp chat button on the landing page: this number, else
+        // LEGAL_PHONE; a local number (leading 0) gets this country code.
+        'whatsapp_number' => env('WHATSAPP_NUMBER'),
+        'whatsapp_country_code' => env('WHATSAPP_COUNTRY_CODE', '92'),
     ],
 
     'slack' => [

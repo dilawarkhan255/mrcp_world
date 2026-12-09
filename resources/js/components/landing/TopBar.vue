@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ThemeToggle from '@/components/landing/ThemeToggle.vue';
 import { sectionLinks } from '@/content/public-nav';
 import type { SharedData } from '@/types';
 import { usePage } from '@inertiajs/vue3';
@@ -7,10 +8,14 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 /**
  * The public top bar (sticky): logo (home), Home, Features, Subjects, Pricing, FAQ,
- * Log in and the "Start free demo" button. There is no inline login form: a
+ * Log in and the "Start free demo" button, plus a light/dark switch on pages
+ * that follow the visitor's theme (allowDark). There is no inline login form: a
  * student logs in from the Log in page.
  */
-const props = withDefaults(defineProps<{ appName: string; demoHref?: string }>(), { demoHref: '/#subjects' });
+const props = withDefaults(defineProps<{ appName: string; demoHref?: string; allowDark?: boolean }>(), {
+    demoHref: '/#subjects',
+    allowDark: false,
+});
 const page = usePage<SharedData>();
 const signedIn = computed(() => !!page.props.auth?.user);
 const open = ref(false);
@@ -30,7 +35,7 @@ const isCurrent = (href: string) => current.value === href;
 </script>
 <template>
     <header class="sticky top-0 z-40 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
-        <div class="mx-auto flex h-16 w-full max-w-6xl items-center gap-6 px-5 md:h-[72px] md:px-8">
+        <div class="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-5 sm:gap-6 md:h-[72px] md:px-8">
             <!-- The logo always goes back to the home page. -->
             <a href="/" class="flex shrink-0 items-center" :aria-label="props.appName + ', home page'">
                 <img src="/brand/mrcp-world-logo.trim.png" :alt="props.appName" class="h-11 w-auto object-contain md:h-12 dark:hidden" height="48" />
@@ -49,7 +54,10 @@ const isCurrent = (href: string) => current.value === href;
                 >
             </nav>
 
-            <div class="ml-auto hidden items-center gap-2 sm:flex">
+            <!-- The light/dark switch only where the page follows the theme (the landing page). -->
+            <ThemeToggle v-if="props.allowDark" class="ml-auto" />
+
+            <div class="hidden items-center gap-2 sm:flex" :class="{ 'ml-auto': !props.allowDark }">
                 <a v-if="signedIn" href="/dashboard" class="mw-btn mw-btn-primary"><LayoutGrid class="size-4" aria-hidden="true" />Dashboard</a>
                 <template v-else>
                     <a href="/login" class="mw-btn mw-btn-ghost">Log in</a>
@@ -59,7 +67,8 @@ const isCurrent = (href: string) => current.value === href;
 
             <button
                 type="button"
-                class="ml-auto inline-flex size-11 items-center justify-center rounded-lg border text-foreground sm:ml-0 lg:hidden"
+                class="inline-flex size-11 items-center justify-center rounded-lg border text-foreground sm:ml-0 lg:hidden"
+                :class="{ 'ml-auto': !props.allowDark }"
                 :aria-expanded="open"
                 aria-controls="public-menu"
                 :aria-label="open ? 'Close menu' : 'Open menu'"

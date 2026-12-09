@@ -32,6 +32,7 @@ export interface Exam {
 export interface CommunityLinks {
     whatsapp: string | null;
     play_store: string | null;
+    whatsapp_chat?: string | null;
 }
 /** Company details from config/legal.php; null while unset. */
 export interface CompanyDetails {
