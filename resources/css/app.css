@@ -663,6 +663,15 @@
     color: #dc2626;
     font-weight: 700;
 }
+/* The highlighted plan card of the landing page: navy in light and dark mode. */
+.mw-plan-dark {
+    background: linear-gradient(160deg, #0b2a6f 0%, #0d2459 60%, #0a1d47 100%);
+}
+.dark .mw-plan-dark {
+    background: linear-gradient(160deg, #142f6e 0%, #10255a 60%, #0c1c45 100%);
+    box-shadow: 0 0 0 1px hsl(var(--border));
+}
+
 /*
  | The landing page (PublicLayout allow-dark, .mw-landing) is designed in light
  | colours; in dark mode its own tokens and white cards are switched here, so the

@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import ExamGrid from '@/components/landing/ExamGrid.vue';
 import Faq from '@/components/landing/Faq.vue';
-import FeatureGrid from '@/components/landing/FeatureGrid.vue';
 import FeatureSplit from '@/components/landing/FeatureSplit.vue';
-import FinalCta from '@/components/landing/FinalCta.vue';
 import FloatingActions from '@/components/landing/FloatingActions.vue';
 import Hero from '@/components/landing/Hero.vue';
 import HowItWorks from '@/components/landing/HowItWorks.vue';
@@ -22,6 +20,7 @@ const props = defineProps<{
     exams: LandingExam[];
     plans: LandingPlanGroup[];
     histogram: LandingHistogram;
+    /** Real totals sent by the server; not shown in this design. */
     stats?: LandingStats;
 }>();
 /** Every "free demo" button opens the first exam's demo; without an exam the top bar goes to the exams. */
@@ -30,25 +29,24 @@ const demoHref = computed(() => (demoSlug.value ? '/exams/' + demoSlug.value + '
 </script>
 <template>
     <!-- Description, canonical, social and structured data come from the server (App\Support\Seo in app.blade.php). -->
+    <!-- The original landing design (centred hero, exams, three feature splits, plans), with the new top bar, footer and additions. -->
     <Head :title="landingSeo.title" />
     <PublicLayout :app-name="appName" allow-dark :demo-href="demoHref">
-        <Hero :demo-slug="demoSlug" :stats="stats" />
+        <Hero :demo-slug="demoSlug" />
         <ExamGrid :exams="exams" />
-        <FeatureGrid />
-        <HowItWorks />
-        <FeatureSplit tone="surface" :title="landingCopy.features.textbook.title" :body="landingCopy.features.textbook.body">
+        <FeatureSplit id="features" tone="white" :title="landingCopy.features.textbook.title" :body="landingCopy.features.textbook.body">
             <TextbookCard />
         </FeatureSplit>
-        <FeatureSplit tone="white" visual="left" :title="landingCopy.features.build.title" :body="landingCopy.features.build.body">
+        <FeatureSplit tone="surface" visual="left" :title="landingCopy.features.build.title" :body="landingCopy.features.build.body">
             <TopicProgressCard />
         </FeatureSplit>
-        <FeatureSplit tone="surface" :title="landingCopy.features.compare.title" :body="landingCopy.features.compare.body">
+        <FeatureSplit tone="white" :title="landingCopy.features.compare.title" :body="landingCopy.features.compare.body">
             <ScoreHistogram :histogram="histogram" />
         </FeatureSplit>
+        <HowItWorks />
         <Testimonials />
         <PricingPlans :plans="plans" />
         <Faq />
-        <FinalCta :plans="plans" :demo-slug="demoSlug" />
         <FloatingActions />
     </PublicLayout>
 </template>

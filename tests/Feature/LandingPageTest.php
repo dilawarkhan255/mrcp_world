@@ -210,8 +210,7 @@ it('links the logo to the home page and the sections from every public page', fu
         ->toContain("{ label: 'Home', href: '/' }")->not->toContain("label: 'Exams'")->toContain("href: '/#features'")->toContain("href: '/#subjects'")->toContain("href: '/#pricing'")
         ->toContain("href: '/terms'")->toContain("href: '/privacy'")->toContain("href: '/contact'")->toContain("href: '/cookie-settings'");
     // The sections the links point at exist on the landing page.
-    expect(file_get_contents(resource_path('js/pages/Welcome.vue')))->toContain('<FeatureGrid />')
-        ->and(file_get_contents(resource_path('js/components/landing/FeatureGrid.vue')))->toContain('id="features"')
+    expect(file_get_contents(resource_path('js/pages/Welcome.vue')))->toContain('<FeatureSplit id="features"')
         ->and(file_get_contents(resource_path('js/components/landing/ExamGrid.vue')))->toContain('id="subjects"')
         ->and(file_get_contents(resource_path('js/components/landing/PricingPlans.vue')))->toContain('id="pricing"');
 });
