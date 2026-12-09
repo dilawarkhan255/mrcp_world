@@ -85,3 +85,25 @@ it('shows how far the student is through each subject and paper, and what to con
         ->where("paperProgress.{$paper->id}.answered", 0)
         ->where("paperProgress.{$paper->id}.open_session", $paperSession->id));
 });
+
+it('shows on the dashboard how much of each bank is done and the session to continue', function () {
+    $session = practiseSubject();
+    app(PracticeService::class)->answer($session, 1, 'A');
+    app(PracticeService::class)->answer($session, 2, 'B');
+
+    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+        ->where('coverage.main.answered', 2)
+        ->where('coverage.main.total', 4)
+        ->where('resume.id', $session->id)
+        ->where('resume.title', 'Cardiology')
+        ->where('resume.answered', 2));
+});
+
+it('lists only the subjects that have questions in that bank', function () {
+    Category::factory()->create(['exam_id' => $this->exam->id, 'name' => 'Empty subject', 'slug' => 'empty-subject']);
+
+    $this->get('/questions/bank')->assertInertia(fn (Assert $page) => $page
+        ->has('categories.data', 1)
+        ->where('categories.data.0.name', 'Cardiology'));
+    $this->get('/questions/past-papers')->assertInertia(fn (Assert $page) => $page->has('subjects.data', 0));
+});

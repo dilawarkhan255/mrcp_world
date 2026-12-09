@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
+import ListFilter from '@/components/ListFilter.vue';
 import AnsweredProgress from '@/components/practice/AnsweredProgress.vue';
 import SimplePagination from '@/components/SimplePagination.vue';
 import { Button } from '@/components/ui/button';
@@ -7,7 +8,8 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import type { PageSlice } from '@/types/practice';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { FileClock, ListChecks, Play } from 'lucide-vue-next';
-defineProps<{
+import { computed, ref } from 'vue';
+const props = defineProps<{
     exam: { id: number; name: string };
     subjects: PageSlice<{ id: number; name: string; slug: string; questions_count: number }>;
     papers: PageSlice<{
@@ -23,6 +25,19 @@ defineProps<{
     subjectProgress?: Record<number, { answered: number; open_session: number | null }>;
     paperProgress?: Record<number, { answered: number; open_session: number | null }>;
 }>();
+const subjectSearch = ref('');
+const paperSearch = ref('');
+function matches(text: string, search: string): boolean {
+    const words = search
+        .toLowerCase()
+        .split(/[\s,]+/)
+        .filter(Boolean);
+    return words.every((word) => text.toLowerCase().includes(word));
+}
+const shownSubjects = computed(() => props.subjects.data.filter((subject) => matches(subject.name, subjectSearch.value)));
+const shownPapers = computed(() =>
+    props.papers.data.filter((paper) => matches([paper.title, paper.year, paper.sitting ?? ''].join(' '), paperSearch.value)),
+);
 const form = useForm<{ count: number; category_id: number | null; past_paper_id: number | null; source: 'past' | null }>({
     count: 50,
     category_id: null,
@@ -65,8 +80,21 @@ function startSubject(categoryId: number, count: number, restart = false) {
                 <div v-if="!subjects.data.length" class="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
                     No subjects yet.
                 </div>
+                <ListFilter
+                    v-if="subjects.data.length > 6"
+                    v-model="subjectSearch"
+                    label="Find a subject"
+                    :shown="shownSubjects.length"
+                    :total="subjects.data.length"
+                />
+                <p
+                    v-if="subjectSearch && !shownSubjects.length"
+                    class="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground"
+                >
+                    No subject matches “{{ subjectSearch }}”.
+                </p>
                 <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <article v-for="subject in subjects.data" :key="subject.id" class="rounded-xl border bg-card p-5">
+                    <article v-for="subject in shownSubjects" :key="subject.id" class="rounded-xl border bg-card p-5">
                         <h3 class="font-semibold">{{ subject.name }}</h3>
                         <p class="mt-3 text-sm text-muted-foreground">{{ subject.questions_count }} past paper questions</p>
                         <AnsweredProgress
@@ -103,8 +131,18 @@ function startSubject(categoryId: number, count: number, restart = false) {
                 <div v-if="!papers.data.length" class="rounded-xl border border-dashed p-10 text-center text-muted-foreground">
                     No published past papers yet.
                 </div>
+                <ListFilter
+                    v-if="papers.data.length > 4"
+                    v-model="paperSearch"
+                    label="Find a paper (title or year)"
+                    :shown="shownPapers.length"
+                    :total="papers.data.length"
+                />
+                <p v-if="paperSearch && !shownPapers.length" class="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+                    No paper matches “{{ paperSearch }}”.
+                </p>
                 <div class="grid gap-4 md:grid-cols-2">
-                    <section v-for="paper in papers.data" :key="paper.id" class="flex overflow-hidden rounded-xl border bg-card shadow-sm">
+                    <section v-for="paper in shownPapers" :key="paper.id" class="flex overflow-hidden rounded-xl border bg-card shadow-sm">
                         <div class="relative hidden w-36 shrink-0 bg-muted sm:block">
                             <img
                                 v-if="paper.image_url"

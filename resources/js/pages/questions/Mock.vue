@@ -10,10 +10,12 @@ import ReportMcqDialog from '@/components/practice/ReportMcqDialog.vue';
 import ResourcesPanel from '@/components/practice/resources/ResourcesPanel.vue';
 import RichText from '@/components/practice/RichText.vue';
 import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { SharedData } from '@/types';
 import type { CommentThread, MockSession, NavigatorItem, PracticeQuestion } from '@/types/practice';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { Flag, Keyboard, ListOrdered } from 'lucide-vue-next';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 const page = usePage<SharedData>();
 const props = defineProps<{
@@ -32,8 +34,47 @@ watch(
     () => props.question.position,
     () => {
         shownAt = Date.now();
+        drawer.value = false;
     },
 );
+const drawer = ref(false);
+const flagging = ref(false);
+const baseUrl = computed(() => '/questions/mocks/' + props.session.id);
+/** Flag a question to come back to before closing the mock (shown in the navigator). */
+function toggleFlag() {
+    flagging.value = true;
+    router.post(
+        '/questions/sessions/' + props.session.id + '/flag/' + props.question.position,
+        { flagged: !props.question.is_flagged },
+        { preserveScroll: true, onFinish: () => (flagging.value = false) },
+    );
+}
+function go(position: number) {
+    if (position >= 1 && position <= props.session.total_questions) router.get(baseUrl.value, { position }, { preserveScroll: true });
+}
+/** Same keys as practice: A–E or 1–5 choose, Enter saves, ← → move, F flags. Not while typing. */
+function onKey(event: KeyboardEvent) {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('input:not([type=radio]), textarea, select, [contenteditable=""], [contenteditable="true"], [role=dialog]')) return;
+    const key = event.key;
+    if (key === 'ArrowLeft') return void go(props.question.position - 1);
+    if (key === 'ArrowRight') return void go(props.question.position + 1);
+    if (key === 'f' || key === 'F') return void (flagging.value || toggleFlag());
+    if (alreadyAnswered.value || isCompleted.value || form.processing) return;
+    if (key === 'Enter' && form.option && !target?.closest('button, a')) {
+        event.preventDefault();
+        return void save();
+    }
+    const keys = Object.keys(props.question.options);
+    const choice = /^[1-9]$/.test(key) ? keys[Number(key) - 1] : keys.find((option) => option.toUpperCase() === key.toUpperCase());
+    if (choice) {
+        event.preventDefault();
+        form.option = choice;
+    }
+}
+onMounted(() => window.addEventListener('keydown', onKey));
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 const bookmark = useForm({ question_id: 0 });
 watch(
     () => props.question,
@@ -123,6 +164,37 @@ function toggleBookmark() {
                     >
                         {{ clock }}
                     </div>
+                    <Sheet v-model:open="drawer">
+                        <SheetTrigger as-child>
+                            <Button variant="outline" size="sm" class="lg:hidden"><ListOrdered class="size-4" aria-hidden="true" />Questions</Button>
+                        </SheetTrigger>
+                        <SheetContent side="right" class="w-[22rem] max-w-[90vw] p-4">
+                            <SheetHeader class="mb-3 text-left">
+                                <SheetTitle>Questions</SheetTitle>
+                                <SheetDescription>Tap a number to open that question.</SheetDescription>
+                            </SheetHeader>
+                            <QuestionGrid
+                                :items="navigator"
+                                :current="question.position"
+                                :base-url="baseUrl"
+                                :hide-correctness="!isCompleted"
+                                tall
+                                @navigate="drawer = false"
+                            />
+                        </SheetContent>
+                    </Sheet>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        :disabled="flagging"
+                        :aria-pressed="question.is_flagged ? 'true' : 'false'"
+                        :class="question.is_flagged ? 'border-amber bg-amber-soft' : ''"
+                        title="Flag to come back to it (F)"
+                        @click="toggleFlag"
+                        ><Flag class="size-4" :class="question.is_flagged ? 'fill-amber text-amber' : ''" aria-hidden="true" />{{
+                            question.is_flagged ? 'Flagged' : 'Flag'
+                        }}</Button
+                    >
                     <Button v-if="!isCompleted" variant="outline" class="mw-gradient-border" @click="confirming = true">Finish mock</Button>
                     <Button
                         v-if="question.question_id"
@@ -198,9 +270,19 @@ function toggleBookmark() {
                                 'border-green-600': question.result?.correct_option === key,
                                 'border-red-500': question.result && !question.result.is_correct && question.selected_option === key,
                             }"
-                            ><input v-model="form.option" type="radio" name="answer" :value="key" class="mt-1 accent-primary" /><span
-                                class="font-semibold"
-                                >{{ key }}.</span
+                            ><input v-model="form.option" type="radio" name="answer" :value="key" class="sr-only" /><span
+                                class="flex size-7 shrink-0 items-center justify-center rounded-full border text-sm font-semibold transition-colors"
+                                :class="
+                                    question.result?.correct_option === key
+                                        ? 'border-green-600 bg-green-600 text-white'
+                                        : question.result && question.selected_option === key
+                                          ? 'border-red-500 bg-red-500 text-white'
+                                          : form.option === key || question.selected_option === key
+                                            ? 'border-primary bg-primary text-primary-foreground'
+                                            : 'bg-background text-muted-foreground'
+                                "
+                                aria-hidden="true"
+                                >{{ key }}</span
                             ><span class="whitespace-pre-wrap text-[0.95rem] leading-relaxed">{{ text }}</span></label
                         >
                     </fieldset>
@@ -231,9 +313,15 @@ function toggleBookmark() {
                         >
                     </div>
                     <AnswerReveal v-if="question.result" :result="question.result" :selected="question.selected_option" :options="question.options" />
+                    <p class="hidden items-center gap-1.5 border-t pt-4 text-xs text-muted-foreground md:flex">
+                        <Keyboard class="size-3.5" aria-hidden="true" />Shortcuts: <kbd class="mw-kbd">A</kbd>–<kbd class="mw-kbd">E</kbd> choose,
+                        <kbd class="mw-kbd">Enter</kbd> save, <kbd class="mw-kbd">←</kbd> <kbd class="mw-kbd">→</kbd> move,
+                        <kbd class="mw-kbd">F</kbd> flag
+                    </p>
                 </form>
                 <aside class="mw-sidebar-scroll space-y-3 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
                     <QuestionGrid
+                        class="hidden lg:block"
                         :items="navigator"
                         :current="question.position"
                         :base-url="'/questions/mocks/' + session.id"

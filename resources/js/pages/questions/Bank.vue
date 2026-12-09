@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
+import ListFilter from '@/components/ListFilter.vue';
 import AnsweredProgress from '@/components/practice/AnsweredProgress.vue';
 import SimplePagination from '@/components/SimplePagination.vue';
 import { Button } from '@/components/ui/button';
@@ -7,6 +8,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import type { SharedData } from '@/types';
 import type { PageSlice } from '@/types/practice';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
 const props = defineProps<{
     exam: { id: number; name: string };
     availableQuestions: number;
@@ -28,6 +30,16 @@ function start(category: { id: number; questions_count: number } | null, restart
     form.category_id = category?.id ?? null;
     form.transform((data) => ({ ...data, count: category ? category.questions_count : data.count, restart })).post('/questions/sessions');
 }
+const search = ref('');
+const shown = computed(() => {
+    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    return props.categories.data.filter((category) => words.every((word) => category.name.toLowerCase().includes(word)));
+});
+/** Answered MCQs over every subject listed, for the bar at the top. */
+const totals = computed(() => ({
+    answered: props.categories.data.reduce((sum, category) => sum + Math.min(answered(category.id), category.questions_count), 0),
+    total: props.categories.data.reduce((sum, category) => sum + category.questions_count, 0),
+}));
 function answered(id: number): number {
     return props.progress?.[id]?.answered ?? 0;
 }
@@ -72,8 +84,15 @@ function answered(id: number): number {
                     >Manage questions →</a
                 >
             </div>
+            <div v-if="categories.data.length" class="flex flex-wrap items-end justify-between gap-4">
+                <ListFilter v-model="search" label="Find a subject" :shown="shown.length" :total="categories.data.length" />
+                <AnsweredProgress v-if="!demoOnly && totals.total" class="w-full max-w-xs" :answered="totals.answered" :total="totals.total" />
+            </div>
+            <p v-if="search && !shown.length" class="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+                No subject matches “{{ search }}”.
+            </p>
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <section v-for="category in categories.data" :key="category.id" class="rounded-xl border bg-card p-5">
+                <section v-for="category in shown" :key="category.id" class="rounded-xl border bg-card p-5">
                     <h2 class="font-semibold">{{ category.name }}</h2>
                     <p class="mt-3 text-sm text-muted-foreground">{{ category.questions_count }} main bank questions</p>
                     <AnsweredProgress

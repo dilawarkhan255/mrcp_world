@@ -32,9 +32,11 @@ class PracticeController extends Controller
 
         return Inertia::render('questions/Bank', [
             'exam' => CurrentExam::props($request),
+            // Only subjects that have main bank MCQs (or demo MCQs without a subscription); 60 a page, so the search box sees them all.
             'categories' => Category::where('exam_id', $exam->id)
-                ->withCount(['questions' => fn ($query) => $query->published()->whereNull('past_paper_id')->when($demoOnly, fn ($query) => $query->where('is_demo', true))])
-                ->orderBy('sort_order')->orderBy('name')->simplePaginate(20)->withQueryString(),
+                ->whereHas('questions', $mainBank = fn ($query) => $query->published()->whereNull('past_paper_id')->when($demoOnly, fn ($query) => $query->where('is_demo', true)))
+                ->withCount(['questions' => $mainBank])
+                ->orderBy('sort_order')->orderBy('name')->simplePaginate(60)->withQueryString(),
             'availableQuestions' => $practice->questions($exam->id, source: PracticeService::SOURCE_MAIN, demoOnly: $demoOnly)->count(),
             // Per subject: questions answered so far and the unfinished session to continue.
             'progress' => (object) $practice->progress($request->user(), $exam, PracticeService::SOURCE_MAIN),
@@ -52,10 +54,11 @@ class PracticeController extends Controller
             'subjectProgress' => (object) $practice->progress($request->user(), $exam, PracticeService::SOURCE_PAST),
             'paperProgress' => (object) $practice->progress($request->user(), $exam, PracticeService::SOURCE_PAST, 'past_paper_id'),
             'subjects' => Category::where('exam_id', $exam->id)
-                ->withCount(['questions' => fn ($query) => $query->published()->whereNotNull('past_paper_id')])
-                ->orderBy('sort_order')->orderBy('name')->simplePaginate(20, ['*'], 'subjects')->withQueryString(),
+                ->whereHas('questions', $pastPapers = fn ($query) => $query->published()->whereNotNull('past_paper_id'))
+                ->withCount(['questions' => $pastPapers])
+                ->orderBy('sort_order')->orderBy('name')->simplePaginate(60, ['*'], 'subjects')->withQueryString(),
             'papers' => PastPaper::where('exam_id', $exam->id)->where('is_published', true)->withCount(['questions' => fn ($query) => $query->published()])->orderByDesc('year')->orderByDesc('id')
-                ->simplePaginate(20, ['id', 'title', 'year', 'sitting', 'description', 'image_path'])->withQueryString()
+                ->simplePaginate(60, ['id', 'title', 'year', 'sitting', 'description', 'image_path'])->withQueryString()
                 ->through(fn (PastPaper $paper): array => [
                     'id' => $paper->id, 'title' => $paper->title, 'year' => $paper->year, 'sitting' => $paper->sitting,
                     'description' => $paper->description, 'image_url' => $paper->imageUrl(), 'questions_count' => (int) $paper->getAttribute('questions_count'),

@@ -57,3 +57,15 @@ it('limits password change attempts, so the current password cannot be guessed',
     $this->put('/settings/password', ['current_password' => 'wrong-7', 'password' => 'new-password-1', 'password_confirmation' => 'new-password-1'])
         ->assertStatus(429);
 });
+
+it('flags a question during an open mock without revealing any answer', function () {
+    $mock = app(PracticeService::class)->start($this->user, $this->exam, 3, null, null, PracticeSession::MODE_MOCK, 600);
+    $this->actingAs($this->user)->post('/questions/sessions/'.$mock->id.'/flag/3', ['flagged' => true])->assertRedirect();
+
+    $this->withSession(['exam_id' => $this->exam->id])->get('/questions/mocks/'.$mock->id.'?position=3')->assertInertia(fn (Assert $page) => $page
+        ->component('questions/Mock')
+        ->where('question.is_flagged', true)
+        ->where('navigator.2.flagged', true)
+        ->where('navigator.2.correct', null)
+        ->missing('question.result'));
+});

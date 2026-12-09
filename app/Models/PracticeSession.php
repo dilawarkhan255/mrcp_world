@@ -29,6 +29,12 @@ class PracticeSession extends Model
         return $this->belongsTo(Exam::class);
     }
 
+    /** @return BelongsTo<Category, $this> */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
     /** @return BelongsTo<PastPaper, $this> */
     public function pastPaper(): BelongsTo
     {

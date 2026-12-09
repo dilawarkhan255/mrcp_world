@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AnsweredProgress from '@/components/practice/AnsweredProgress.vue';
 import StatCard from '@/components/StatCard.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { SharedData } from '@/types';
@@ -14,12 +15,28 @@ import {
     Images,
     ListChecks,
     ListTodo,
+    PlayCircle,
     RotateCcw,
     Sparkles,
     Target,
 } from 'lucide-vue-next';
 import { computed } from 'vue';
-const props = defineProps<{ stats: { answered: number; correct: number; sessions: number; completed: number }; trend: TrendPoint[] }>();
+const props = defineProps<{
+    stats: { answered: number; correct: number; sessions: number; completed: number };
+    trend: TrendPoint[];
+    /** Distinct MCQs answered at least once, per bank (main / past). */
+    coverage?: Record<string, { answered: number; total: number }>;
+    /** The unfinished practice session to continue. */
+    resume?: { id: number; title: string; answered: number; total: number } | null;
+}>();
+const banks = computed(() =>
+    [
+        { key: 'main', title: 'Main MCQ Bank', href: '/questions/bank' },
+        { key: 'past', title: 'Past Papers', href: '/questions/past-papers' },
+    ]
+        .map((bank) => ({ ...bank, ...(props.coverage?.[bank.key] ?? { answered: 0, total: 0 }) }))
+        .filter((bank) => bank.total > 0),
+);
 const page = usePage<SharedData>();
 const firstName = computed(() => page.props.auth.user.name.split(' ')[0]);
 const maxAnswered = computed(() => Math.max(1, ...props.trend.map((point) => point.answered)));
@@ -56,6 +73,31 @@ const tools = [
                     page.props.currentExam?.name || 'Choose your exam'
                 }}</span>
             </section>
+            <div v-if="resume || banks.length" class="grid gap-4 lg:grid-cols-3">
+                <Link
+                    v-if="resume"
+                    :href="'/questions/sessions/' + resume.id"
+                    class="group flex items-center gap-4 rounded-xl border bg-primary p-5 text-primary-foreground shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                >
+                    <PlayCircle class="size-10 shrink-0 opacity-90" aria-hidden="true" />
+                    <span class="min-w-0">
+                        <span class="block text-xs font-semibold uppercase tracking-widest opacity-80">Continue where you left off</span>
+                        <span class="mt-1 block truncate text-lg font-semibold">{{ resume.title }}</span>
+                        <span class="block text-sm opacity-85">{{ resume.answered }} of {{ resume.total }} answered</span>
+                    </span>
+                </Link>
+                <Link
+                    v-for="bank in banks"
+                    :key="bank.key"
+                    :href="bank.href"
+                    class="rounded-xl border bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                >
+                    <span class="flex items-center justify-between text-sm font-semibold"
+                        >{{ bank.title }}<ArrowUpRight class="size-4 text-primary" aria-hidden="true"
+                    /></span>
+                    <AnsweredProgress class="mt-3" :answered="bank.answered" :total="bank.total" />
+                </Link>
+            </div>
             <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <StatCard
                     title="Questions answered"
