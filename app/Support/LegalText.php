@@ -3,9 +3,10 @@
 namespace App\Support;
 
 /**
- * Fills the owner details from config/legal.php into the Terms of use and
- * the Privacy notice (:service, :owner, :email, :address, :law), so both
- * texts, on the site and in the admin panel, show the same details.
+ * Fills the owner details from config/legal.php into the Terms of use, the
+ * Privacy notice and the Refund policy (:service, :owner, :email, :address, :law),
+ * so the texts, on the site and in the admin panel, show the same details. The
+ * company number, place of registration and "Registered office" label are left out.
  */
 class LegalText
 {
@@ -40,10 +41,33 @@ class LegalText
 
         return strtr($text, [
             ':service' => (string) config('legal.service'),
-            ':owner' => (string) config('legal.owner'),
+            ':owner' => self::ownerName(),
             ':email' => (string) config('legal.email'),
-            ':address' => (string) config('legal.address'),
+            ':address' => self::address(),
             ':law' => (string) config('legal.governing_law'),
         ]);
+    }
+
+    /**
+     * The owner's name only (LEGAL_OWNER_NAME), without the company number or the
+     * place of registration ("MRCPWORLD LTD, a company registered in England and
+     * Wales (company number 123)" → "MRCPWORLD LTD"): the owner's choice.
+     */
+    public static function ownerName(): string
+    {
+        $owner = (string) config('legal.owner');
+        $owner = (string) preg_replace('/\(\s*(?:registered\s+)?company\s+(?:number|no\.?|reg(?:istration)?\.?\s*(?:number|no\.?)?)\b[^)]*\)/iu', '', $owner);
+        $owner = (string) preg_replace('/,?\s*(?:a\s+)?(?:private\s+limited\s+)?company\s+registered\s+in\b.*$/iu', '', $owner);
+        $owner = (string) preg_replace('/,?\s*(?:registered\s+)?company\s+(?:number|no\.?)\s*:?\s*\w+/iu', '', $owner);
+
+        return trim($owner, " \t,;") ?: (string) config('legal.owner');
+    }
+
+    /** The address (LEGAL_ADDRESS) without a "Registered office:" label. */
+    public static function address(): string
+    {
+        $address = (string) config('legal.address');
+
+        return trim((string) preg_replace('/^\s*registered\s+office\s*[:\-–]\s*/iu', '', $address)) ?: $address;
     }
 }

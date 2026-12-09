@@ -8,6 +8,7 @@ use App\Services\AiTutor;
 use App\Support\CardPayments;
 use App\Support\CurrentExam;
 use App\Support\Impersonation;
+use App\Support\LegalText;
 use App\Support\StudentNavigation;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -83,7 +84,7 @@ class HandleInertiaRequests extends Middleware
             return null;
         }
 
-        return trim((string) preg_replace('/^\s*registered\s+office\s*[:\-–]\s*/iu', '', $address)) ?: null;
+        return LegalText::address() ?: null;
     }
 
     /**
