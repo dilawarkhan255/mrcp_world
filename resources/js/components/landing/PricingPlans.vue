@@ -1,61 +1,79 @@
 <script setup lang="ts">
 import { landingCopy } from '@/content/landing';
-import type { LandingPlanGroup } from '@/types/landing';
-import { Check, PoundSterling } from 'lucide-vue-next';
-/** One card per Qbank, with one row per plan (for example 3 months and 5 months). */
+import type { LandingPlan, LandingPlanGroup } from '@/types/landing';
+import { Check } from 'lucide-vue-next';
+
+/**
+ * One block per Qbank with a card per plan, prices exactly as the admin set them.
+ * "Best value" marks the plan of a Qbank with the lowest price per day (worked out, not chosen).
+ */
 defineProps<{ plans: LandingPlanGroup[] }>();
+const copy = landingCopy.pricing;
+const amountOf = (plan: LandingPlan) => Number(plan.amount.replace(/,/g, '')) || 0;
+const perDay = (plan: LandingPlan) => (plan.duration_days > 0 ? amountOf(plan) / plan.duration_days : Infinity);
+function bestId(group: LandingPlanGroup): number | null {
+    if (group.plans.length < 2) return null;
+    return [...group.plans].sort((a, b) => perDay(a) - perDay(b))[0]?.id ?? null;
+}
+function monthly(plan: LandingPlan): string | null {
+    if (plan.currency !== 'GBP' || plan.duration_days < 60 || amountOf(plan) <= 0) return null;
+    return '£' + ((amountOf(plan) / plan.duration_days) * 30).toFixed(2);
+}
 </script>
 <template>
-    <section id="pricing" class="scroll-mt-24 bg-surface py-16 md:py-24">
-        <div class="mx-auto w-full max-w-[1280px] px-5 md:px-8">
-            <h2 class="text-3xl font-bold tracking-tight text-ink sm:text-4xl">{{ landingCopy.pricing.heading }}</h2>
-            <p class="mt-3 max-w-2xl text-muted-strong">{{ landingCopy.pricing.intro }}</p>
-            <p v-if="!plans.length" class="mt-10 rounded-card border border-dashed bg-white p-10 text-center text-sm text-muted-soft">
-                {{ landingCopy.pricing.placeholderPrice }} · {{ landingCopy.pricing.empty }}
+    <section id="pricing" class="mw-section border-y bg-surface-2/60">
+        <div class="mw-container">
+            <div class="mx-auto max-w-2xl text-center">
+                <p class="mw-eyebrow">{{ copy.eyebrow }}</p>
+                <h2 class="mt-3 text-[28px] font-bold tracking-tight text-foreground sm:text-[32px]">{{ copy.heading }}</h2>
+                <p class="mw-lead mt-4">{{ copy.intro }}</p>
+            </div>
+            <p v-if="!plans.length" class="mw-card mt-10 p-10 text-center text-sm text-muted-foreground">
+                {{ copy.placeholderPrice }} · {{ copy.empty }}
             </p>
-            <div v-else class="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2">
-                <article
-                    v-for="(group, index) in plans"
-                    :key="group.qbank ?? group.plans[0]?.id"
-                    class="relative flex h-full flex-col overflow-hidden rounded-card border bg-white p-6 text-ink shadow-sm"
-                    :class="index === 0 ? 'border-amber shadow-md' : ''"
-                >
-                    <span v-if="index === 0" class="brand-rainbow absolute inset-x-0 top-0 h-1" aria-hidden="true" />
-                    <h3 class="font-heading text-lg font-semibold text-ink">{{ group.qbank ?? group.plans[0]?.name }}</h3>
-                    <ul v-if="group.exams.length" class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-                        <li v-for="exam in group.exams" :key="exam" class="flex items-center gap-1.5">
-                            <Check class="size-4 shrink-0 text-teal" aria-hidden="true" />{{ exam }}
-                        </li>
-                    </ul>
-                    <ul class="mt-5 flex-1 space-y-3">
-                        <li
+            <div v-else class="mt-12 space-y-12">
+                <div v-for="group in plans" :key="group.qbank ?? group.plans[0]?.id">
+                    <h3 class="mw-section-title text-center text-foreground">{{ group.qbank ?? group.plans[0]?.name }}</h3>
+                    <p v-if="group.exams.length" class="mt-1 text-center text-sm text-muted-foreground">{{ group.exams.join(' · ') }}</p>
+                    <div class="mx-auto mt-6 grid max-w-4xl gap-5 md:grid-cols-2">
+                        <article
                             v-for="plan in group.plans"
                             :key="plan.id"
-                            class="flex flex-wrap items-center justify-between gap-3 rounded-control border p-4"
+                            class="mw-card relative flex flex-col p-6 md:p-8"
+                            :class="bestId(group) === plan.id ? 'border-primary ring-1 ring-primary' : ''"
                         >
-                            <div>
-                                <p class="text-sm font-semibold text-muted-strong">{{ plan.duration }}</p>
-                                <p class="flex items-center font-heading text-3xl font-bold tracking-tight">
-                                    <PoundSterling v-if="plan.currency === 'GBP'" class="size-6" aria-label="GBP" />{{
-                                        plan.currency === 'GBP' ? plan.amount : plan.price
-                                    }}
-                                </p>
-                            </div>
+                            <span
+                                v-if="bestId(group) === plan.id"
+                                class="absolute -top-3 left-6 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground"
+                                >{{ copy.best }}</span
+                            >
+                            <p class="text-[15px] font-semibold text-foreground">{{ plan.duration }}</p>
+                            <p class="mt-3 text-[40px] font-bold leading-none tracking-tight text-foreground">{{ plan.price }}</p>
+                            <p class="mt-2 min-h-5 text-[13px] font-medium text-muted-foreground">
+                                <template v-if="monthly(plan)">{{ copy.perMonth(monthly(plan) ?? '') }}</template>
+                            </p>
+                            <ul class="mt-6 flex-1 space-y-3">
+                                <li v-for="item in copy.includes" :key="item" class="flex items-start gap-2.5 text-[15px] text-foreground">
+                                    <Check class="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />{{ item }}
+                                </li>
+                            </ul>
                             <a
                                 :href="'/register?plan=' + plan.id"
-                                class="inline-flex min-h-[44px] items-center justify-center rounded-control bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2"
-                                :aria-label="landingCopy.pricing.choose + ': ' + (group.qbank ?? plan.name) + ', ' + plan.duration"
+                                class="mw-btn mt-8 w-full"
+                                :class="bestId(group) === plan.id ? 'mw-btn-primary' : 'mw-btn-secondary'"
+                                :aria-label="copy.choose + ': ' + (group.qbank ?? plan.name) + ', ' + plan.duration"
+                                >{{ copy.choose }}</a
                             >
-                                {{ landingCopy.pricing.choose }}
-                            </a>
-                        </li>
-                    </ul>
-                    <a
-                        :href="'/subscription?plan=' + group.plans[0]?.id"
-                        class="mt-4 text-center text-xs font-semibold text-muted-strong underline-offset-2 hover:underline"
-                        >{{ landingCopy.pricing.member }}</a
-                    >
-                </article>
+                        </article>
+                    </div>
+                    <p class="mt-4 text-center">
+                        <a
+                            :href="'/subscription?plan=' + group.plans[0]?.id"
+                            class="text-[13px] font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                            >{{ copy.member }}</a
+                        >
+                    </p>
+                </div>
             </div>
         </div>
     </section>

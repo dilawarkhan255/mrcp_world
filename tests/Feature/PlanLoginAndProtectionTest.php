@@ -53,7 +53,7 @@ it('protects content for students with their own email as the watermark', functi
     grantAccess($student, $this->plan->qbank_id);
     $this->actingAs($student)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
         ->where('protection.enabled', true)
-        ->where('protection.watermark', 'student@example.test · '.now()->toDateString()));
+        ->where('protection.watermark', 'student@example.test · ID '.$student->id));
 });
 
 it('does not protect content staff and can be switched off', function () {
@@ -82,10 +82,10 @@ it('protects every public page and mounts the protection once for the whole app'
         ->and(file_get_contents(resource_path('js/layouts/app/AppSidebarLayout.vue')))->not->toContain('ContentProtection');
     $composable = file_get_contents(resource_path('js/composables/useContentProtection.ts'));
     expect($composable)->toContain('blockClipboard')->toContain('Insert')->toContain('dragstart')->toContain('contextmenu')
-        // The screenshot shield: only capture shortcuts (Print Screen, Windows/Command key, three-finger touch) hide the page; leaving the window does not.
-        ->toContain('PrintScreen')->toContain('mw-shield')->toContain("addEventListener('focus', shieldOff)")->toContain('touchstart')
-        ->not->toContain("addEventListener('blur'")->not->toContain('mouseout');
-    expect(file_get_contents(resource_path('css/app.css')))->toContain('html.content-protected.mw-shield body::before');
+        // Screenshot shortcuts are blocked and reported, the clipboard is emptied, and the page is never hidden.
+        ->toContain('PrintScreen')->toContain('emptyClipboard')->toContain('MutationObserver')->toContain('FLAG_SECURE')
+        ->not->toContain('mw-shield')->not->toContain('blur(');
+    expect(file_get_contents(resource_path('css/app.css')))->toContain('@media print')->not->toContain('mw-shield');
 });
 
 it('has a login link per exam that opens that exam after logging in', function () {

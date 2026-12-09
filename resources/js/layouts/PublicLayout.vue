@@ -1,17 +1,24 @@
 <script setup lang="ts">
 import SiteFooter from '@/components/landing/SiteFooter.vue';
 import TopBar from '@/components/landing/TopBar.vue';
-defineProps<{ appName: string }>();
+/**
+ * The public pages. The landing page follows the visitor's light or dark mode
+ * (allowDark, built on the shared colour tokens); the legal pages, contact and
+ * the demo stay light (force-light), whatever the visitor's setting (see app.css).
+ */
+withDefaults(defineProps<{ appName: string; allowDark?: boolean; demoHref?: string }>(), { allowDark: false, demoHref: '/#subjects' });
 </script>
 <template>
-    <!-- force-light: the public pages are light only, whatever the visitor's dark-mode setting (see app.css). -->
-    <div class="force-light flex min-h-screen flex-col bg-surface text-ink [color-scheme:light]">
+    <div
+        class="flex min-h-screen flex-col"
+        :class="allowDark ? 'bg-background text-foreground' : 'force-light bg-surface text-ink [color-scheme:light]'"
+    >
         <a
             href="#main-content"
-            class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ink"
+            class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-foreground"
             >Skip to content</a
         >
-        <TopBar :app-name="appName" />
+        <TopBar :app-name="appName" :demo-href="demoHref" />
         <main id="main-content" class="flex-1">
             <slot />
         </main>

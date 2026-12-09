@@ -4,30 +4,18 @@ import type { SharedData } from '@/types';
 import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 /**
- * Copy protection for every page (mounted once in app.ts) and, for a signed-in
- * student, a faint watermark with their email and the date, so a screenshot
- * that is shared can be traced. Guests are protected too. Content staff are not
- * protected, because they need to copy content while editing.
+ * Content protection for every page (mounted once in app.ts), on for students and
+ * visitors and off for content staff (they copy content while editing) and on the
+ * subscription pages. A signed-in student also gets the watermark with their email
+ * and ID; the composable adds the date and time and keeps the layer in place.
  */
 const page = usePage<SharedData>();
 const protection = computed(() => page.props.protection ?? null);
 const enabled = computed(() => !!protection.value?.enabled);
-useContentProtection(enabled);
-const watermark = computed(() => {
-    const label = protection.value?.watermark;
-    if (!enabled.value || !label) return null;
-    const text = label.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] ?? char);
-    const svg =
-        `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="170">` +
-        `<text x="10" y="100" transform="rotate(-24 150 85)" font-family="sans-serif" font-size="14" fill="#64748b">${text}</text></svg>`;
-    return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
-});
+const watermark = computed(() => (enabled.value ? (protection.value?.watermark ?? null) : null));
+useContentProtection(enabled, watermark);
 </script>
 <template>
-    <div
-        v-if="watermark"
-        aria-hidden="true"
-        class="pointer-events-none fixed inset-0 z-[60] select-none opacity-[0.18] print:hidden"
-        :style="{ backgroundImage: watermark, backgroundRepeat: 'repeat' }"
-    />
+    <!-- No visible markup: the composable adds the watermark layer to the body itself. -->
+    <span hidden />
 </template>

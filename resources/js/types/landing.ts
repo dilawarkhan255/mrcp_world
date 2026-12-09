@@ -8,6 +8,8 @@ export interface LandingExam {
     /** Subjects with published MCQs, and published past papers, of the exam's bank. */
     subject_count?: number;
     paper_count?: number;
+    /** Names of the subjects students can open, in their order. */
+    subjects?: string[];
 }
 
 /** Real totals shown on the landing page. */
@@ -36,16 +38,4 @@ export interface LandingPlanGroup {
     qbank: string | null;
     exams: string[];
     plans: LandingPlan[];
-}
-
-export interface HistogramBucket {
-    start: number;
-    end: number;
-    count: number;
-}
-
-export interface LandingHistogram {
-    buckets: HistogramBucket[];
-    is_sample: boolean;
-    candidates: number;
 }

@@ -20,8 +20,7 @@ it('shows the landing page to guests', function () {
         ->where('appName', config('app.name'))
         ->has('exams', 1)
         ->has('plans')
-        ->has('histogram.buckets', 20)
-        ->where('histogram.is_sample', true)
+        ->missing('histogram')
     );
 });
 
@@ -38,6 +37,19 @@ it('passes only active exams in display order', function () {
         ->where('exams.1.code', 'MP1')
         ->where('exams.1.description', 'Part one questions')
     );
+});
+
+it('lists the subjects of each exam that have published MCQs', function () {
+    $this->category->update(['name' => 'Cardiology', 'sort_order' => 2]);
+    $first = Category::factory()->create(['exam_id' => $this->exam->id, 'name' => 'Respiratory', 'sort_order' => 1]);
+    $empty = Category::factory()->create(['exam_id' => $this->exam->id, 'name' => 'Empty subject']);
+    $unsorted = Category::factory()->create(['exam_id' => $this->exam->id, 'name' => 'Unsorted (PDF import)']);
+    foreach ([$this->category, $first, $unsorted] as $index => $category) {
+        Question::create(['exam_id' => $this->exam->id, 'category_id' => $category->id, 'code' => 'SUBJ-'.$index, 'body' => 'Q', 'options' => ['A' => 'One', 'B' => 'Two'], 'correct_option' => 'A', 'is_published' => true]);
+    }
+    Question::create(['exam_id' => $this->exam->id, 'category_id' => $empty->id, 'code' => 'SUBJ-D', 'body' => 'Q', 'options' => ['A' => 'One', 'B' => 'Two'], 'correct_option' => 'A', 'is_published' => false]);
+
+    $this->get('/')->assertInertia(fn (Assert $page) => $page->where('exams.0.subjects', ['Respiratory', 'Cardiology']));
 });
 
 it('counts the published questions of an exam', function () {
@@ -193,12 +205,12 @@ it('links the logo to the home page and the sections from every public page', fu
     expect($topBar)->toContain('<a href="/" class="flex shrink-0 items-center"')->not->toContain('href="#top"')
         ->not->toContain('type="password"')->toContain('href="/login"')->toContain('href="/#pricing"')
         ->and(file_get_contents(resource_path('js/content/public-nav.ts')))
-        ->toContain("{ label: 'Home', href: '/' }")->not->toContain("label: 'Exams'")->toContain("href: '/#features'")->toContain("href: '/#pricing'")
+        ->toContain("{ label: 'Home', href: '/' }")->not->toContain("label: 'Exams'")->toContain("href: '/#features'")->toContain("href: '/#subjects'")->toContain("href: '/#pricing'")
         ->toContain("href: '/terms'")->toContain("href: '/privacy'")->toContain("href: '/contact'")->toContain("href: '/cookie-settings'");
     // The sections the links point at exist on the landing page.
     expect(file_get_contents(resource_path('js/pages/Welcome.vue')))->toContain('<FeatureGrid />')
         ->and(file_get_contents(resource_path('js/components/landing/FeatureGrid.vue')))->toContain('id="features"')
-        ->and(file_get_contents(resource_path('js/components/landing/ExamGrid.vue')))->toContain('id="exams"')
+        ->and(file_get_contents(resource_path('js/components/landing/ExamGrid.vue')))->toContain('id="subjects"')
         ->and(file_get_contents(resource_path('js/components/landing/PricingPlans.vue')))->toContain('id="pricing"');
 });
 

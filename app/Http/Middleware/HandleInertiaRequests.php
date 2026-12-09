@@ -98,7 +98,7 @@ class HandleInertiaRequests extends Middleware
 
         return [
             'enabled' => $enabled,
-            'watermark' => $enabled && $user !== null && config('student.protection.watermark') ? $user->email.' · '.now()->toDateString() : null,
+            'watermark' => $enabled && $user !== null && config('student.protection.watermark') ? $user->email.' · ID '.$user->id : null,
         ];
     }
 }

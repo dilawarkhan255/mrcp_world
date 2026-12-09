@@ -3,11 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\AtlasImage;
+use App\Models\Category;
 use App\Models\Exam;
 use App\Models\PastPaper;
 use App\Models\Plan;
 use App\Models\Question;
-use App\Models\ScoreDistribution;
 use App\Models\TextbookChapter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,9 +16,6 @@ use Inertia\Response;
 
 class LandingController extends Controller
 {
-    /** Number of buckets in the public score histogram. */
-    private const BUCKETS = 20;
-
     public function index(Request $request): Response|RedirectResponse
     {
         if ($request->user() !== null) {
@@ -28,7 +25,6 @@ class LandingController extends Controller
         return Inertia::render('Welcome', [
             'exams' => $this->exams(),
             'plans' => $this->plans(),
-            'histogram' => $this->histogram(),
             'stats' => $this->stats(),
             'appName' => (string) config('app.name'),
         ]);
@@ -37,7 +33,7 @@ class LandingController extends Controller
     /**
      * Active exams in display order with their published question count.
      *
-     * @return list<array{id: int, name: string, slug: string, description: string|null, code: string, question_count: int}>
+     * @return list<array{id: int, name: string, slug: string, description: string|null, code: string, question_count: int, subject_count: int, paper_count: int, subjects: list<string>}>
      */
     private function exams(): array
     {
@@ -57,6 +53,14 @@ class LandingController extends Controller
             ->selectRaw('exam_id, COUNT(*) AS total')
             ->pluck('total', 'exam_id');
 
+        // The subjects students can open (a published MCQ in them), in the students' order; upload bookkeeping is hidden.
+        $subjectNames = Category::whereIn('exam_id', $contentIds)
+            ->whereHas('questions', fn ($query) => $query->published())
+            ->where('name', 'not like', 'Unsorted%')
+            ->orderBy('sort_order')->orderBy('name')
+            ->get(['exam_id', 'name'])
+            ->groupBy('exam_id');
+
         return $exams->map(fn (Exam $exam): array => [
             'id' => $exam->id,
             'name' => $exam->name,
@@ -66,6 +70,7 @@ class LandingController extends Controller
             'question_count' => (int) ($counts[$exam->contentId()] ?? 0),
             'subject_count' => (int) ($subjects[$exam->contentId()] ?? 0),
             'paper_count' => (int) ($papers[$exam->contentId()] ?? 0),
+            'subjects' => $subjectNames->get($exam->contentId(), collect())->pluck('name')->values()->all(),
         ])->all();
     }
 
@@ -119,38 +124,5 @@ class LandingController extends Controller
             ])
             ->values()
             ->all();
-    }
-
-    /**
-     * Twenty score buckets. The recorded candidates are used once the number of
-     * candidates reaches the configured minimum, otherwise a clearly labelled
-     * sample distribution is shown.
-     *
-     * @return array{buckets: list<array{start: int, end: int, count: int}>, is_sample: bool, candidates: int}
-     */
-    private function histogram(): array
-    {
-        $recorded = array_fill(0, self::BUCKETS, 0);
-        $candidates = 0;
-        foreach (ScoreDistribution::query()->get(['bucket_start', 'candidates']) as $row) {
-            $index = intdiv($row->bucket_start, 5);
-            if ($index >= 0 && $index < self::BUCKETS) {
-                $recorded[$index] += $row->candidates;
-                $candidates += $row->candidates;
-            }
-        }
-
-        $isSample = $candidates < (int) config('landing.minimum_candidates');
-        if ($isSample) {
-            $sample = array_values((array) config('landing.sample_distribution'));
-            $recorded = array_map(fn (int $index): int => (int) ($sample[$index] ?? 0), range(0, self::BUCKETS - 1));
-        }
-
-        $buckets = [];
-        foreach ($recorded as $index => $count) {
-            $buckets[] = ['start' => $index * 5, 'end' => $index * 5 + 5, 'count' => $count];
-        }
-
-        return ['buckets' => $buckets, 'is_sample' => $isSample, 'candidates' => array_sum($recorded)];
     }
 }

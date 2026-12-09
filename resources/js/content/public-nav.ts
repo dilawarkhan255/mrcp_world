@@ -11,6 +11,7 @@ export interface PublicLink {
 export const sectionLinks: PublicLink[] = [
     { label: 'Home', href: '/' },
     { label: 'Features', href: '/#features' },
+    { label: 'Subjects', href: '/#subjects' },
     { label: 'Pricing', href: '/#pricing' },
     { label: 'FAQ', href: '/#faq' },
 ];

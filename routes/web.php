@@ -18,6 +18,7 @@ use App\Http\Controllers\MockExamController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PerformanceController;
 use App\Http\Controllers\PracticeController;
+use App\Http\Controllers\ProtectionEventController;
 use App\Http\Controllers\QuestionPreviewController;
 use App\Http\Controllers\QuestionTemplateController;
 use App\Http\Controllers\QuickSearchController;
@@ -82,6 +83,9 @@ Route::get('/stripe/webhook', fn () => response(
 // Signed by Stripe (checked in the controller); exempt from CSRF in bootstrap/app.php.
 Route::post('/stripe/webhook', StripeWebhookController::class)->middleware('throttle:120,1')->name('stripe.webhook');
 // The student app: logged in, email verified and a package bought (staff always get in).
+// Suspicious actions reported by the content protection script (logged per student, read in the admin panel).
+Route::post('/protection/events', [ProtectionEventController::class, 'store'])->middleware(['auth', 'throttle:20,1'])->name('protection.event');
+
 Route::middleware(['auth', 'verified', 'subscribed'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::post('/exam', SelectExamController::class)->name('exam.select');
