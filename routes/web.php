@@ -34,6 +34,7 @@ use App\Http\Controllers\SubscriptionCheckoutController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\TextbookController;
 use App\Http\Controllers\TutorChatController;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Support\LegalText;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -49,7 +50,7 @@ Route::get('/refund-policy', fn () => Inertia::render('Legal/Refunds', ['appName
 Route::get('/contact', fn () => Inertia::render('Legal/Contact', [
     'appName' => (string) config('app.name'),
     'email' => (string) config('legal.email'),
-    'address' => (string) config('legal.address'),
+    'address' => HandleInertiaRequests::officeAddress() ?? '',
     'whatsapp' => config('services.community.whatsapp_url') ?: null,
     'phone' => (string) config('legal.phone'),
 ]))->name('contact');

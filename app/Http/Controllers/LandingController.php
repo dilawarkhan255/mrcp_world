@@ -8,6 +8,7 @@ use App\Models\Exam;
 use App\Models\PastPaper;
 use App\Models\Plan;
 use App\Models\Question;
+use App\Models\ScoreDistribution;
 use App\Models\TextbookChapter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,9 @@ use Inertia\Response;
 
 class LandingController extends Controller
 {
+    /** Number of buckets in the public score histogram. */
+    private const BUCKETS = 20;
+
     public function index(Request $request): Response|RedirectResponse
     {
         if ($request->user() !== null) {
@@ -25,6 +29,7 @@ class LandingController extends Controller
         return Inertia::render('Welcome', [
             'exams' => $this->exams(),
             'plans' => $this->plans(),
+            'histogram' => $this->histogram(),
             'stats' => $this->stats(),
             'appName' => (string) config('app.name'),
         ]);
@@ -124,5 +129,38 @@ class LandingController extends Controller
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * Twenty score buckets. The recorded candidates are used once the number of
+     * candidates reaches the configured minimum, otherwise a clearly labelled
+     * sample distribution is shown.
+     *
+     * @return array{buckets: list<array{start: int, end: int, count: int}>, is_sample: bool, candidates: int}
+     */
+    private function histogram(): array
+    {
+        $recorded = array_fill(0, self::BUCKETS, 0);
+        $candidates = 0;
+        foreach (ScoreDistribution::query()->get(['bucket_start', 'candidates']) as $row) {
+            $index = intdiv($row->bucket_start, 5);
+            if ($index >= 0 && $index < self::BUCKETS) {
+                $recorded[$index] += $row->candidates;
+                $candidates += $row->candidates;
+            }
+        }
+
+        $isSample = $candidates < (int) config('landing.minimum_candidates');
+        if ($isSample) {
+            $sample = array_values((array) config('landing.sample_distribution'));
+            $recorded = array_map(fn (int $index): int => (int) ($sample[$index] ?? 0), range(0, self::BUCKETS - 1));
+        }
+
+        $buckets = [];
+        foreach ($recorded as $index => $count) {
+            $buckets[] = ['start' => $index * 5, 'end' => $index * 5 + 5, 'count' => $count];
+        }
+
+        return ['buckets' => $buckets, 'is_sample' => $isSample, 'candidates' => array_sum($recorded)];
     }
 }

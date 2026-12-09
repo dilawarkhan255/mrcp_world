@@ -36,11 +36,9 @@ export interface CommunityLinks {
 }
 /** Company details from config/legal.php; null while unset. */
 export interface CompanyDetails {
-    owner: string | null;
     address: string | null;
     email: string | null;
     phone: string | null;
-    website?: string | null;
 }
 /** A node of the student sidebar, as defined in config/student.php. */
 export interface NavNode {

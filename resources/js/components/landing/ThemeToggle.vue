@@ -22,7 +22,7 @@ function toggle() {
 <template>
     <button
         type="button"
-        class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        class="inline-flex size-10 shrink-0 items-center justify-center rounded-full border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         :aria-label="dark ? 'Switch to light mode' : 'Switch to dark mode'"
         :title="dark ? 'Light mode' : 'Dark mode'"
         @click="toggle"

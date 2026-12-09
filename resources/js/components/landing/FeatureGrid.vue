@@ -1,26 +1,45 @@
 <script setup lang="ts">
 import { landingCopy } from '@/content/landing';
-import { BarChart3, BookCheck, FileStack, GraduationCap, MessageSquareText, Moon } from 'lucide-vue-next';
+import { BarChart3, BookOpen, Brain, FileClock, GraduationCap, Image as ImageIcon, ListChecks, Timer } from 'lucide-vue-next';
+import type { Component } from 'vue';
 
-/** Six features, each with a simple line icon. */
-const icons = { standard: GraduationCap, explain: MessageSquareText, guideline: BookCheck, papers: FileStack, progress: BarChart3, dark: Moon };
-const why = landingCopy.why;
+/** What makes the Qbank more than a list of questions: one card per feature the app really has. */
+const icons: Record<string, Component> = {
+    explain: GraduationCap,
+    papers: FileClock,
+    mock: Timer,
+    book: BookOpen,
+    atlas: ImageIcon,
+    tutor: Brain,
+    progress: ListChecks,
+    compare: BarChart3,
+};
+const tints = ['teal', 'amber', 'indigo', 'plum'];
 </script>
 <template>
-    <section id="features" class="mw-section bg-background">
-        <div class="mw-container">
-            <div class="mx-auto max-w-2xl text-center">
-                <p class="mw-eyebrow">{{ why.eyebrow }}</p>
-                <h2 class="mt-3 text-[28px] font-bold tracking-tight text-foreground sm:text-[32px]">{{ why.heading }}</h2>
-                <p class="mw-lead mt-4">{{ why.intro }}</p>
+    <section id="features" class="scroll-mt-24 bg-white py-16 md:py-24">
+        <div class="mx-auto w-full max-w-[1280px] px-5 md:px-8">
+            <div class="mx-auto max-w-3xl text-center">
+                <h2 class="text-3xl font-bold tracking-tight text-ink sm:text-4xl">{{ landingCopy.why.heading }}</h2>
+                <p class="mt-4 text-base leading-relaxed text-muted-strong sm:text-lg">{{ landingCopy.why.intro }}</p>
             </div>
-            <ul class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                <li v-for="item in why.items" :key="item.title" class="mw-card p-6">
-                    <span class="flex size-10 items-center justify-center rounded-lg border bg-surface-2 text-primary">
-                        <component :is="icons[item.icon as keyof typeof icons]" class="size-5" aria-hidden="true" />
-                    </span>
-                    <h3 class="mw-card-title mt-4 text-foreground">{{ item.title }}</h3>
-                    <p class="mt-2 text-[15px] leading-[1.6] text-muted-foreground">{{ item.body }}</p>
+            <ul class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                <li
+                    v-for="(item, index) in landingCopy.why.items"
+                    :key="item.title"
+                    class="group rounded-card border bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+                >
+                    <span
+                        class="flex size-11 items-center justify-center rounded-xl transition group-hover:scale-105"
+                        :style="{
+                            backgroundColor: `var(--tint-${tints[index % tints.length]}-bg)`,
+                            color: `var(--tint-${tints[index % tints.length]}-fg)`,
+                        }"
+                        aria-hidden="true"
+                        ><component :is="icons[item.icon]" class="size-5"
+                    /></span>
+                    <h3 class="mt-4 text-base font-semibold text-ink">{{ item.title }}</h3>
+                    <p class="mt-2 text-sm leading-relaxed text-muted-soft">{{ item.body }}</p>
                 </li>
             </ul>
         </div>

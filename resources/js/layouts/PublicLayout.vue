@@ -3,7 +3,7 @@ import SiteFooter from '@/components/landing/SiteFooter.vue';
 import TopBar from '@/components/landing/TopBar.vue';
 /**
  * The public pages. The landing page follows the visitor's light or dark mode
- * (allowDark, built on the shared colour tokens); the legal pages, contact and
+ * (allowDark: its light design gets dark colours from .mw-landing in app.css); the legal pages, contact and
  * the demo stay light (force-light), whatever the visitor's setting (see app.css).
  */
 withDefaults(defineProps<{ appName: string; allowDark?: boolean; demoHref?: string }>(), { allowDark: false, demoHref: '/#subjects' });
@@ -11,7 +11,7 @@ withDefaults(defineProps<{ appName: string; allowDark?: boolean; demoHref?: stri
 <template>
     <div
         class="flex min-h-screen flex-col"
-        :class="allowDark ? 'bg-background text-foreground' : 'force-light bg-surface text-ink [color-scheme:light]'"
+        :class="allowDark ? 'mw-landing bg-surface text-ink' : 'force-light bg-surface text-ink [color-scheme:light]'"
     >
         <a
             href="#main-content"

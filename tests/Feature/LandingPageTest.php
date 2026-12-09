@@ -21,7 +21,8 @@ it('shows the landing page to guests', function () {
         ->where('appName', config('app.name'))
         ->has('exams', 1)
         ->has('plans')
-        ->missing('histogram')
+        ->has('histogram.buckets', 20)
+        ->where('histogram.is_sample', true)
     );
 });
 

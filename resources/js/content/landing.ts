@@ -8,12 +8,16 @@ import { APP_NAME } from '@/lib/brand';
 
 export const landingCopy = {
     hero: {
-        badge: 'MRCP Part 1 and Part 2 Written',
-        title: 'Pass MRCP Part 1 & Part 2 with confidence',
-        body: 'Exam-standard MCQs with a detailed explanation for every option, referenced to NICE and WHO guidance where it applies. Practise by subject or past paper, sit timed mocks and see exactly where to focus.',
-        primary: 'Try free MCQs',
-        secondary: 'View plans',
-        points: ['Free demo, no account needed', 'Explanations for every option', 'Phone, tablet and laptop'],
+        badge: 'For MRCP Part 1 and MRCP Part 2',
+        title: 'Revise smarter. Walk into the exam knowing your score.',
+        body: 'Practise exam-style MCQs by subject or past paper, with detailed explanations that cite NICE and WHO guidance where it applies. Sit timed mock exams and see exactly which subjects still need work.',
+        primary: 'Find your exam',
+        secondary: 'Try a free demo',
+        points: [
+            'Explanations that cite NICE and WHO guidance',
+            'Picks up where you stopped, new questions first',
+            'Works on phone, tablet and laptop',
+        ],
     },
     /** A sample of the practice screen in the hero, written for the landing page (not from the bank). */
     preview: {
@@ -33,74 +37,115 @@ export const landingCopy = {
         resources: ['Extended textbook: Atrial fibrillation', 'Image Atlas: ECG in AF', 'NICE NG196'],
     },
     stats: {
-        questions: 'Published MCQs',
-        subjects: 'Subjects',
+        questions: 'MCQs with full explanations',
         papers: 'Past papers',
-        parts: 'Exams covered',
+        chapters: 'Textbook chapters',
+        images: 'Image Atlas pictures',
     },
     why: {
-        eyebrow: 'Features',
-        heading: 'Built for serious MRCP preparation',
-        intro: 'Every MCQ is written to the exam standard and connects to the guidance, textbook and pictures behind the answer.',
+        heading: 'Everything you need to pass, in one place',
+        intro: 'Not just a list of questions: every MCQ connects to the textbook, the Image Atlas and the guidance behind the answer.',
         items: [
             {
-                icon: 'standard',
-                title: 'Exam-standard difficulty',
-                body: 'Clinical vignettes in the style and depth of the MRCP Part 1 and Part 2 Written papers.',
-            },
-            {
                 icon: 'explain',
-                title: 'Every option explained',
-                body: 'Why the right answer is right and why each other option is wrong, with key points and memory aids.',
-            },
-            {
-                icon: 'guideline',
-                title: 'NICE and WHO referenced',
-                body: 'Explanations point to the relevant NICE and WHO guidance wherever a topic has it.',
+                title: 'Explanations that teach',
+                body: 'Why the answer is right and why each other option is wrong, with summary tables, key points and a mnemonic to remember it.',
             },
             {
                 icon: 'papers',
-                title: 'Subject and past-paper practice',
-                body: 'Practise one subject at a time or work through organised past paper MCQs; your place is always saved.',
+                title: 'Past paper MCQs',
+                body: 'Practise organised papers or every past paper question of one subject, and see how often a topic comes back.',
+            },
+            {
+                icon: 'mock',
+                title: 'Timed mock exams',
+                body: 'The clock runs on the server like the real exam; answers and scores appear only when the mock ends.',
+            },
+            {
+                icon: 'book',
+                title: 'Extended textbook',
+                body: 'Short chapters arranged by subject, linked from each MCQ, so a weak topic is one click away.',
+            },
+            {
+                icon: 'atlas',
+                title: 'Image Atlas',
+                body: 'Clinical pictures, ECGs and scans found from the topic of the question you just answered.',
+            },
+            {
+                icon: 'tutor',
+                title: 'Knowledge Tutor and AI help',
+                body: 'Spaced-repetition facts for revision, and an AI tutor that explains a question in other words when you are stuck.',
             },
             {
                 icon: 'progress',
-                title: 'Performance tracking',
-                body: 'Accuracy by subject and by day, timed mock exams and a review queue for the questions you got wrong.',
+                title: 'Progress you can trust',
+                body: 'Every answer is saved: continue where you stopped, new questions first, and see your accuracy per subject.',
             },
             {
-                icon: 'dark',
-                title: 'Distraction-free, with dark mode',
-                body: 'A calm reading layout for long sessions, keyboard shortcuts and a dark mode for late-night revision.',
+                icon: 'compare',
+                title: 'Compare with others',
+                body: 'See how other candidates answered each question, and where you stand on the weekly leaderboard.',
             },
         ],
     },
     cta: {
-        heading: 'Ready to start revising?',
+        heading: 'Start revising today',
         body: (price: string | null): string =>
             price ? `Try the free demo now, then unlock a whole Qbank from ${price}.` : 'Try the free demo now, then unlock a whole Qbank.',
-        primary: 'Try free MCQs',
-        secondary: 'View plans',
+        primary: 'Try a free demo',
+        secondary: 'See plans',
     },
-    subjects: {
-        eyebrow: 'Subjects',
-        heading: 'Every subject of the syllabus',
-        intro: 'Choose your exam to see the subjects in its Qbank. Each Qbank is sold separately.',
+    exams: {
+        heading: 'Choose your exam',
+        intro: 'Pick the exam you are sitting. MRCP 1 is in the MRCPWorld 1 Qbank and MRCP 2 in the MRCPWorld 2 Qbank.',
+        demo: 'Take a demo',
+        signUp: 'Sign up',
+        logIn: 'Log in',
+        questions: (count: number): string => `${count}+ questions`,
         mcqs: 'MCQs',
-        papers: 'past papers',
-        demo: 'Try the free demo',
-        empty: 'Subjects are being added. Check back shortly.',
+        subjects: 'Subjects',
+        papers: 'Past papers',
+        empty: 'Exams are being prepared. Check back shortly.',
+    },
+    features: {
+        textbook: {
+            title: 'A textbook that follows the syllabus',
+            body: 'The extended textbook is arranged by subject, in short chapters. Read up on a weak area, then go straight to the questions on the same subject.',
+        },
+        build: {
+            title: 'Build a test from exactly what you need',
+            body: 'Choose a subject or a past paper and how many questions you want, then start. For exam practice, sit a timed mock: the clock runs on the server and the answers are revealed only when the mock ends.',
+        },
+        compare: {
+            title: 'Am I on track? See how you compare',
+            body: 'After each answer, see how other candidates answered the same question. Your performance page tracks accuracy by subject and by day, and the weekly leaderboard shows where you stand.',
+        },
+    },
+    progress: {
+        heading: 'Topic',
+        attempted: 'Attempted',
+        sampleLabel: 'Sample progress',
+    },
+    histogram: {
+        title: 'Score distribution',
+        low: '20%',
+        high: '100%',
+        you: 'Your score (outlined)',
+        sample: 'Sample distribution',
+        sampleNote: 'Shown with sample numbers until enough mock exams have been completed.',
+        real: 'Real candidate results',
     },
     how: {
-        eyebrow: 'How it works',
-        heading: 'Start in three steps',
+        heading: 'How it works',
+        intro: 'From your first free question to exam day, in four steps.',
         steps: [
-            { title: 'Register', body: 'Create your account in a minute with your email.' },
+            { title: 'Try the free demo', body: 'Answer real sample questions with full explanations. No account needed.' },
+            { title: 'Choose your Qbank', body: 'MRCP Part 1 or Part 2, for 3 or 5 months. Access opens as soon as the payment is confirmed.' },
             {
-                title: 'Try the free demo',
-                body: 'Answer real sample MCQs in the full practice screen, with the complete explanation after each one.',
+                title: 'Practise by subject or paper',
+                body: 'Unanswered questions come first and your place is saved, so every session picks up where you stopped.',
             },
-            { title: 'Subscribe and practise', body: 'Unlock your Qbank for 3 or 5 months. Access opens as soon as the payment is confirmed.' },
+            { title: 'Mock, review, repeat', body: 'Sit timed mocks, flag and review weak questions, and watch your accuracy by subject.' },
         ],
     },
     /**
@@ -112,7 +157,6 @@ export const landingCopy = {
         items: [] as { quote: string; name: string; detail?: string }[],
     },
     faq: {
-        eyebrow: 'FAQ',
         heading: 'Frequently asked questions',
         items: [
             {
@@ -148,16 +192,7 @@ export const landingCopy = {
         ] as { q: string; a: string; link?: { label: string; href: string } }[],
     },
     pricing: {
-        eyebrow: 'Pricing',
-        heading: 'Simple, one-off plans',
-        best: 'Best value',
-        perMonth: (amount: string): string => `about ${amount} a month`,
-        includes: [
-            'Main MCQ bank and every past paper MCQ',
-            'Timed mock exams and performance tracking',
-            'Extended textbook, Image Atlas and Knowledge Tutor',
-            'No automatic renewal',
-        ],
+        heading: 'Simple plans',
         intro: 'Each Qbank is sold separately, for 3 or 5 months. It includes its main MCQ bank and every past paper MCQ.',
         choose: 'Subscribe',
         member: 'Already a member? Log in to renew',

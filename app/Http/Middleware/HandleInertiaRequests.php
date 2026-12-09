@@ -65,16 +65,25 @@ class HandleInertiaRequests extends Middleware
                 'play_store' => config('services.community.play_store_url') ?: null,
                 'whatsapp_chat' => self::whatsappChat(),
             ],
-            // Company details for the public footer (config/legal.php); unset ones stay hidden.
+            // Contact details for the public footer (config/legal.php); unset ones stay hidden.
+            // Only the office address is shown: no company name, number or place of registration.
             'company' => fn () => [
-                'owner' => self::legal('owner'),
-                'address' => self::legal('address'),
+                'address' => self::officeAddress(),
                 'email' => self::legal('email'),
                 'phone' => self::legal('phone'),
-                // The site's own address (APP_URL), e.g. https://mrcpworld.com.
-                'website' => rtrim((string) config('app.url'), '/') ?: null,
             ],
         ];
+    }
+
+    /** The office address (LEGAL_ADDRESS) without a "Registered office:" label, or null while unset. */
+    public static function officeAddress(): ?string
+    {
+        $address = self::legal('address');
+        if ($address === null) {
+            return null;
+        }
+
+        return trim((string) preg_replace('/^\s*registered\s+office\s*[:\-–]\s*/iu', '', $address)) ?: null;
     }
 
     /**

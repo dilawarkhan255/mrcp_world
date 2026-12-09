@@ -3,17 +3,14 @@ import { landingCopy } from '@/content/landing';
 import { accountLinks, legalLinks } from '@/content/public-nav';
 import type { SharedData } from '@/types';
 import { usePage } from '@inertiajs/vue3';
-import { Globe, Mail, MapPin, MessageCircle, Phone, Smartphone } from 'lucide-vue-next';
+import { Mail, MapPin, MessageCircle, Phone, Smartphone } from 'lucide-vue-next';
 import { computed } from 'vue';
 const props = defineProps<{ appName: string }>();
 const page = usePage<SharedData>();
 /** Community links come from config/services.php; a missing link is hidden. */
 const links = computed(() => page.props.links ?? { whatsapp: null, play_store: null });
-/** Company details from config/legal.php (LEGAL_* in .env); unset ones are hidden. */
-const company = computed(() => page.props.company ?? { owner: null, address: null, email: null, phone: null });
-/** The site's address without the scheme, e.g. mrcpworld.com. */
-const website = computed(() => company.value.website ?? null);
-const websiteLabel = computed(() => (website.value ?? '').replace(/^https?:\/\//, '').replace(/^www\./, ''));
+/** Office address, email and phone from config/legal.php (LEGAL_* in .env); unset ones are hidden. */
+const company = computed(() => page.props.company ?? { address: null, email: null, phone: null });
 const tel = computed(() => (company.value.phone ? 'tel:' + company.value.phone.replace(/[^\d+]/g, '') : ''));
 const year = new Date().getFullYear();
 /** Page sections (Home, Features, Subjects, Pricing, FAQ) live in the top bar only. */
@@ -24,7 +21,7 @@ const columns = [
 </script>
 <template>
     <footer class="border-t bg-card text-foreground">
-        <div class="mx-auto grid w-full max-w-6xl gap-10 px-5 py-12 sm:grid-cols-2 md:grid-cols-[2fr_1fr_1fr] md:gap-12 md:px-8 md:py-14">
+        <div class="mx-auto grid w-full max-w-[1280px] gap-10 px-5 py-12 sm:grid-cols-2 md:grid-cols-[2fr_1fr_1fr] md:gap-12 md:px-8 md:py-14">
             <!-- Brand and company details span the whole row on small tablets. -->
             <div class="space-y-4 sm:col-span-2 md:col-span-1">
                 <a href="/" class="inline-flex" :aria-label="props.appName + ', home page'">
@@ -44,21 +41,13 @@ const columns = [
                     />
                 </a>
                 <p class="max-w-xs text-sm text-muted-foreground">MCQ banks, past paper MCQs and timed mock exams for MRCP Part 1 and MRCP Part 2.</p>
-                <address
-                    v-if="company.address || company.email || company.phone || website"
-                    class="space-y-2 text-sm not-italic text-muted-foreground"
-                >
-                    <p v-if="company.owner" class="max-w-xs font-semibold text-foreground">{{ company.owner }}</p>
+                <address v-if="company.address || company.email || company.phone" class="space-y-2 text-sm not-italic text-muted-foreground">
                     <p v-if="company.address" class="flex max-w-xs items-start gap-2">
                         <MapPin class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" /><span>{{ company.address }}</span>
                     </p>
                     <p v-if="company.email" class="flex items-center gap-2">
                         <Mail class="size-4 shrink-0 text-primary" aria-hidden="true" />
                         <a :href="'mailto:' + company.email" class="break-all font-semibold hover:text-foreground">{{ company.email }}</a>
-                    </p>
-                    <p v-if="website" class="flex items-center gap-2">
-                        <Globe class="size-4 shrink-0 text-primary" aria-hidden="true" />
-                        <a :href="website" class="font-semibold hover:text-foreground">{{ websiteLabel }}</a>
                     </p>
                     <p v-if="company.phone" class="flex items-center gap-2">
                         <Phone class="size-4 shrink-0 text-primary" aria-hidden="true" />
@@ -99,7 +88,7 @@ const columns = [
         </div>
         <div class="border-t">
             <div
-                class="mx-auto flex w-full max-w-6xl flex-col gap-2 px-5 py-5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between md:px-8"
+                class="mx-auto flex w-full max-w-[1280px] flex-col gap-2 px-5 py-5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between md:px-8"
             >
                 <p>© {{ year }} {{ props.appName }}. {{ landingCopy.footer.rights }}</p>
                 <p>MRCP Part 1 and MRCP Part 2 Written</p>

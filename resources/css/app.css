@@ -663,6 +663,43 @@
     color: #dc2626;
     font-weight: 700;
 }
+/*
+ | The landing page (PublicLayout allow-dark, .mw-landing) is designed in light
+ | colours; in dark mode its own tokens and white cards are switched here, so the
+ | light design stays exactly as it was.
+ */
+.dark .mw-landing {
+    --ink: #e6eaf2;
+    --surface: #0b1220;
+    --muted-strong: #c3ccdb;
+    --muted-soft: #a9b4c7;
+    --light-teal: #10291e;
+    --dark-teal: #22a05a;
+    --track: #1f2a40;
+    --tint-teal-bg: #0e2c35;
+    --tint-teal-fg: #67d4ec;
+    --tint-amber-bg: #3a2810;
+    --tint-amber-fg: #f5b45a;
+    --tint-indigo-bg: #12301c;
+    --tint-indigo-fg: #6fdc8c;
+    --tint-plum-bg: #251d45;
+    --tint-plum-fg: #b6a6f5;
+    color-scheme: dark;
+}
+.dark .mw-landing main .bg-white:not(.mw-keep-white) {
+    background-color: hsl(var(--card));
+}
+.dark .mw-landing main .bg-green-50 {
+    background-color: hsl(var(--success-soft));
+}
+.dark .mw-landing main :is(.text-green-600, .text-green-700) {
+    color: hsl(var(--success));
+}
+.dark .mw-landing main .border-green-700,
+.dark .mw-landing main .border-green-600 {
+    border-color: hsl(var(--success));
+}
+
 .dark .mw-required-mark {
     color: #f87171;
 }
