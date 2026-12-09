@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { landingCopy } from '@/content/landing';
-import { accountLinks, legalLinks, sectionLinks } from '@/content/public-nav';
+import { accountLinks, legalLinks } from '@/content/public-nav';
 import type { SharedData } from '@/types';
 import { usePage } from '@inertiajs/vue3';
 import { Mail, MapPin, MessageCircle, Phone, Smartphone } from 'lucide-vue-next';
@@ -13,16 +13,17 @@ const links = computed(() => page.props.links ?? { whatsapp: null, play_store: n
 const company = computed(() => page.props.company ?? { owner: null, address: null, email: null, phone: null });
 const tel = computed(() => (company.value.phone ? 'tel:' + company.value.phone.replace(/[^\d+]/g, '') : ''));
 const year = new Date().getFullYear();
+/** Page sections (Home, Features, Subjects, Pricing, FAQ) live in the top bar only. */
 const columns = [
-    { title: 'Explore', links: sectionLinks },
     { title: 'Account', links: accountLinks },
     { title: 'Legal', links: legalLinks },
 ];
 </script>
 <template>
     <footer class="border-t bg-card text-foreground">
-        <div class="mx-auto grid w-full max-w-6xl gap-10 px-5 py-12 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:px-8">
-            <div class="space-y-4">
+        <div class="mx-auto grid w-full max-w-6xl gap-10 px-5 py-12 sm:grid-cols-2 md:grid-cols-[2fr_1fr_1fr] md:gap-12 md:px-8 md:py-14">
+            <!-- Brand and company details span the whole row on small tablets. -->
+            <div class="space-y-4 sm:col-span-2 md:col-span-1">
                 <a href="/" class="inline-flex" :aria-label="props.appName + ', home page'">
                     <img
                         src="/brand/mrcp-world-logo.trim.png"
@@ -74,8 +75,8 @@ const columns = [
                 </div>
             </div>
             <nav v-for="column in columns" :key="column.title" :aria-label="column.title">
-                <h2 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{{ column.title }}</h2>
-                <ul class="mt-3 space-y-1">
+                <h2 class="text-sm font-semibold text-foreground">{{ column.title }}</h2>
+                <ul class="mt-4 space-y-1">
                     <li v-for="link in column.links" :key="link.label">
                         <a
                             :href="link.href"
@@ -87,9 +88,12 @@ const columns = [
             </nav>
         </div>
         <div class="border-t">
-            <p class="mx-auto w-full max-w-6xl px-5 py-5 text-sm text-muted-foreground md:px-8">
-                © {{ props.appName }} {{ year }}. {{ landingCopy.footer.rights }}
-            </p>
+            <div
+                class="mx-auto flex w-full max-w-6xl flex-col gap-2 px-5 py-5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between md:px-8"
+            >
+                <p>© {{ year }} {{ props.appName }}. {{ landingCopy.footer.rights }}</p>
+                <p>MRCP Part 1 and MRCP Part 2 Written</p>
+            </div>
         </div>
     </footer>
 </template>

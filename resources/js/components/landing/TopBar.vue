@@ -3,10 +3,10 @@ import { sectionLinks } from '@/content/public-nav';
 import type { SharedData } from '@/types';
 import { usePage } from '@inertiajs/vue3';
 import { LayoutGrid, Menu, X } from 'lucide-vue-next';
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 /**
- * The public top bar (sticky): logo (home), Features, Subjects, Pricing, FAQ,
+ * The public top bar (sticky): logo (home), Home, Features, Subjects, Pricing, FAQ,
  * Log in and the "Start free demo" button. There is no inline login form: a
  * student logs in from the Log in page.
  */
@@ -14,7 +14,19 @@ const props = withDefaults(defineProps<{ appName: string; demoHref?: string }>()
 const page = usePage<SharedData>();
 const signedIn = computed(() => !!page.props.auth?.user);
 const open = ref(false);
-const links = sectionLinks.filter((link) => link.href !== '/');
+const links = sectionLinks;
+
+/** The link of the section in the address bar is marked; Home when there is none. */
+const current = ref('/');
+const syncCurrent = () => {
+    current.value = window.location.pathname === '/' ? (window.location.hash ? '/' + window.location.hash : '/') : '';
+};
+onMounted(() => {
+    syncCurrent();
+    window.addEventListener('hashchange', syncCurrent);
+});
+onBeforeUnmount(() => window.removeEventListener('hashchange', syncCurrent));
+const isCurrent = (href: string) => current.value === href;
 </script>
 <template>
     <header class="sticky top-0 z-40 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
@@ -30,7 +42,9 @@ const links = sectionLinks.filter((link) => link.href !== '/');
                     v-for="link in links"
                     :key="link.href"
                     :href="link.href"
-                    class="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                    :aria-current="isCurrent(link.href) ? 'page' : undefined"
+                    class="rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-foreground"
+                    :class="isCurrent(link.href) ? 'bg-accent text-foreground' : 'text-muted-foreground'"
                     >{{ link.label }}</a
                 >
             </nav>
@@ -61,7 +75,9 @@ const links = sectionLinks.filter((link) => link.href !== '/');
                 v-for="link in links"
                 :key="link.href"
                 :href="link.href"
+                :aria-current="isCurrent(link.href) ? 'page' : undefined"
                 class="block rounded-lg px-3 py-3 text-base font-medium text-foreground hover:bg-accent"
+                :class="{ 'bg-accent': isCurrent(link.href) }"
                 @click="open = false"
                 >{{ link.label }}</a
             >
