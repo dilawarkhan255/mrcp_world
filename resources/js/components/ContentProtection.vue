@@ -18,8 +18,8 @@ const watermark = computed(() => {
     if (!enabled.value || !label) return null;
     const text = label.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] ?? char);
     const svg =
-        `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="200">` +
-        `<text x="20" y="120" transform="rotate(-24 180 100)" font-family="sans-serif" font-size="14" fill="#64748b">${text}</text></svg>`;
+        `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="170">` +
+        `<text x="10" y="100" transform="rotate(-24 150 85)" font-family="sans-serif" font-size="14" fill="#64748b">${text}</text></svg>`;
     return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
 });
 </script>
@@ -27,7 +27,7 @@ const watermark = computed(() => {
     <div
         v-if="watermark"
         aria-hidden="true"
-        class="pointer-events-none fixed inset-0 z-[60] select-none opacity-[0.12] print:hidden"
+        class="pointer-events-none fixed inset-0 z-[60] select-none opacity-[0.18] print:hidden"
         :style="{ backgroundImage: watermark, backgroundRepeat: 'repeat' }"
     />
 </template>

@@ -294,8 +294,9 @@
         }
     }
     /* Screenshot shield (useContentProtection): the page is blurred and covered while a screenshot is likely. */
+    /* Hidden, not blurred: hiding repaints at once, so a capture a moment later finds no content. */
     html.content-protected.mw-shield body > * {
-        filter: blur(24px) !important;
+        visibility: hidden !important;
     }
     html.content-protected.mw-shield body::before {
         content: 'Protected content. Screenshots and screen recording are not allowed on this site.';
@@ -312,7 +313,7 @@
             system-ui,
             sans-serif;
         color: #fff;
-        background: rgba(11, 18, 36, 0.92);
+        background: #0b1224;
     }
 }
 

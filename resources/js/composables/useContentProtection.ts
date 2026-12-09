@@ -53,8 +53,9 @@ function blockShortcuts(event: KeyboardEvent) {
 /*
  * Screenshot shield: the page is hidden behind a notice while a screenshot is
  * likely — on Print Screen, when the Windows / Command key is pressed (Win+
- * Shift+S, Cmd+Shift+4…), and while the window is not in front (a snipping
- * or screen-recording tool has the focus). Print Screen also replaces the
+ * Shift+S, Cmd+Shift+4…), on the browsers' capture shortcuts, when the pointer
+ * leaves the page, on a three-finger touch, and while the window is not in
+ * front (a snipping or screen-recording tool has the focus). Print Screen also replaces the
  * clipboard, so the captured picture is not kept there.
  */
 let shieldTimer: number | undefined;
@@ -75,7 +76,39 @@ function shieldOff() {
 }
 
 function screenshotKeyDown(event: KeyboardEvent) {
-    if (event.key === 'PrintScreen' || event.key === 'Meta' || event.key === 'OS' || (event.metaKey && event.shiftKey)) shieldOn(1500);
+    const key = event.key.toLowerCase();
+    // Print Screen (also Alt+Print Screen), the Windows / Command key (Win+Shift+S, Win+G, Cmd+Shift+3/4/5),
+    // and the browsers' own capture shortcuts (Ctrl+Shift+S in Edge and Firefox).
+    if (
+        event.key === 'PrintScreen' ||
+        event.key === 'Meta' ||
+        event.key === 'OS' ||
+        event.metaKey ||
+        ((event.ctrlKey || event.metaKey) && event.shiftKey && (key === 's' || key === 'x'))
+    ) {
+        shieldOn(2000);
+    }
+}
+
+/*
+ * The pointer left the page (desktop): towards the taskbar, a snipping tool, a
+ * screenshot extension's button or another window. The page stays covered until
+ * the pointer comes back. Entering an embedded frame is not leaving: the pointer
+ * is still inside the window then.
+ */
+function pointerLeft(event: MouseEvent) {
+    if (event.relatedTarget) return;
+    const inside = event.clientX > 0 && event.clientY > 0 && event.clientX < window.innerWidth && event.clientY < window.innerHeight;
+    if (!inside) shieldOn();
+}
+
+function pointerBack() {
+    if (document.documentElement.classList.contains('mw-shield') && document.hasFocus() && document.visibilityState === 'visible') shieldOff();
+}
+
+/** Three or more fingers on the screen: the screenshot gesture on many Android phones. */
+function multiTouch(event: TouchEvent) {
+    if (event.touches.length >= 3) shieldOn(2500);
 }
 
 function screenshotKeyUp(event: KeyboardEvent) {
@@ -107,6 +140,9 @@ export function useContentProtection(enabled: Ref<boolean>) {
         document.addEventListener('visibilitychange', onVisibility);
         window.addEventListener('blur', onBlur);
         window.addEventListener('focus', shieldOff);
+        document.addEventListener('mouseout', pointerLeft);
+        document.addEventListener('mouseover', pointerBack);
+        document.addEventListener('touchstart', multiTouch, { capture: true, passive: true });
         document.documentElement.classList.add('content-protected');
     }
     function detach() {
@@ -118,6 +154,9 @@ export function useContentProtection(enabled: Ref<boolean>) {
         document.removeEventListener('visibilitychange', onVisibility);
         window.removeEventListener('blur', onBlur);
         window.removeEventListener('focus', shieldOff);
+        document.removeEventListener('mouseout', pointerLeft);
+        document.removeEventListener('mouseover', pointerBack);
+        document.removeEventListener('touchstart', multiTouch, { capture: true });
         document.documentElement.classList.remove('content-protected', 'mw-shield');
     }
     onMounted(() => {
