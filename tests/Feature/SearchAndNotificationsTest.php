@@ -69,7 +69,7 @@ it('does not search locked content for a student without a subscription', functi
     $this->actingAs($this->student)->getJson('/search/quick?q=atrial')->assertForbidden();
     // Paid for the other Qbank only: the selected exam's content stays locked.
     grantAccess($this->student, Qbank::where('slug', 'qbank-2')->firstOrFail());
-    $response = $this->getJson('/search/quick?q=atrial')->assertOk();
+    $response = $this->withSession(['exam_id' => $this->exam->id])->getJson('/search/quick?q=atrial')->assertOk();
 
     expect($response->json('locked'))->toBeTrue()
         ->and(collect($response->json('groups'))->pluck('label')->all())->not->toContain('Questions')->not->toContain('Textbook');

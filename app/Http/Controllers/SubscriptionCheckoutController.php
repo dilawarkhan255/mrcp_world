@@ -6,6 +6,7 @@ use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Services\StripeCheckout;
+use App\Support\CurrentExam;
 use App\Support\ImmediateAccessConsent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,6 +42,9 @@ class SubscriptionCheckoutController extends Controller
         $subscription = $sessionId === '' ? null : $checkout->complete($user, $sessionId);
 
         if ($subscription?->status === Subscription::STATUS_ACTIVE) {
+            // Open the Qbank just bought, not the demo of the exam selected before.
+            CurrentExam::chooseQbank($request, (int) $subscription->qbank_id);
+
             return redirect()->route('dashboard')
                 ->with('status', 'Thank you! Your payment was received and '.($subscription->qbank->name ?? 'your Qbank').' is open until '.$subscription->ends_at?->toFormattedDateString().'.');
         }

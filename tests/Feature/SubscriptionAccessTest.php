@@ -70,7 +70,8 @@ it('gives 5 months of access for the £12 plan', function () {
 
 it('lets a student who paid for the other Qbank practise only the demo questions of this one', function () {
     grantAccess($this->student, $this->qbank2);
-    $this->actingAs($this->student);
+    // The student chose MRCP 1 in the sidebar (else the exam of the bought Qbank opens).
+    $this->actingAs($this->student)->withSession(['exam_id' => $this->mrcp1->id]);
     $this->get('/questions/bank')->assertInertia(fn (Assert $page) => $page
         ->where('demoOnly', true)->where('availableQuestions', 2)->where('categories.data.0.questions_count', 2)
         ->where('access.has_access', false)->where('access.qbank', 'MRCPWorld 1 Qbank'));
@@ -149,7 +150,7 @@ it('rejects a request for a plan of another Qbank or a plan that is off sale', f
 
 it('marks locked sidebar items and hides the discussion of demo questions from non-subscribers', function () {
     grantAccess($this->student, $this->qbank2);
-    $this->actingAs($this->student)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+    $this->actingAs($this->student)->withSession(['exam_id' => $this->mrcp1->id])->get('/dashboard')->assertInertia(fn (Assert $page) => $page
         ->where('navigation', fn ($items) => collect($items)->firstWhere('title', 'Mock Tests')['locked'] === true));
     $this->post('/questions/sessions', ['count' => 1]);
     $session = PracticeSession::where('user_id', $this->student->id)->firstOrFail();

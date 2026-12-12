@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Exam;
 use App\Models\Plan;
 use App\Models\Qbank;
 use App\Models\StripeEvent;
@@ -7,10 +8,12 @@ use App\Models\Subscription;
 use App\Models\User;
 use App\Services\StripeCheckout;
 use App\Services\SubscriptionService;
+use App\Support\CurrentExam;
 use App\Support\StripeWebhookHealth;
 use Database\Seeders\ExamSeeder;
 use Database\Seeders\PlanSeeder;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -370,4 +373,37 @@ it('sends the test event to the webhook URL and reports the answer', function ()
         && str_contains($request->body(), StripeEvent::TEST_TYPE));
 
     expect(StripeWebhookHealth::sendTest())->toMatchArray(['ok' => false]);
+});
+
+it('opens the bought Qbank after payment, not the demo of the exam selected before', function () {
+    $qbank2 = Qbank::where('slug', 'qbank-2')->firstOrFail();
+    $plan = $qbank2->plans()->where('duration_days', 90)->firstOrFail();
+    $exam2 = Exam::where('qbank_id', $qbank2->id)->where('is_active', true)->orderBy('sort_order')->firstOrFail();
+    $first = Exam::where('is_active', true)->orderBy('sort_order')->orderBy('id')->firstOrFail();
+    expect($first->qbank_id)->not->toBe($qbank2->id);
+
+    $student = User::factory()->create();
+    $this->actingAs($student)->withSession(['exam_id' => $first->id])
+        ->post('/subscription/checkout', ['immediate_access' => true, 'plan_id' => $plan->id]);
+    $this->stripe->sessions['cs_test_1'] = ['id' => 'cs_test_1', 'payment_status' => 'paid', 'amount_total' => (int) round($plan->price * 100), 'currency' => strtolower($plan->currency), 'payment_intent' => 'pi_q2'];
+
+    $this->get('/subscription/checkout/success?session_id=cs_test_1')->assertRedirect('/dashboard')->assertSessionHas('exam_id', $exam2->id);
+    expect($student->fresh()->last_exam_id)->toBe($exam2->id);
+});
+
+it('selects an exam of a bought Qbank when the student has chosen none', function () {
+    $qbank2 = Qbank::where('slug', 'qbank-2')->firstOrFail();
+    $exam2 = Exam::where('qbank_id', $qbank2->id)->where('is_active', true)->orderBy('sort_order')->firstOrFail();
+    $student = User::factory()->create();
+    // Paid through the webhook only: nothing in the session, nothing remembered on the account.
+    app(SubscriptionService::class)->activate(Subscription::create([
+        'user_id' => $student->id, 'qbank_id' => $qbank2->id, 'plan_id' => $qbank2->plans()->firstOrFail()->id,
+        'status' => Subscription::STATUS_PENDING, 'amount' => 8, 'currency' => 'GBP',
+    ]), null);
+
+    $request = Request::create('/dashboard');
+    $request->setLaravelSession(app('session.store'));
+    $request->setUserResolver(fn () => $student);
+    expect(CurrentExam::selected($request)->id)->toBe($exam2->id)
+        ->and(CurrentExam::hasAccess($request))->toBeTrue();
 });

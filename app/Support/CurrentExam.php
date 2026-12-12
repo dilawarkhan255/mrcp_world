@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Exam;
 use App\Models\PracticeSession;
+use App\Models\Subscription;
 use App\Services\SubscriptionService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
@@ -95,6 +96,38 @@ final class CurrentExam
         return $examId === null ? null : (int) $examId;
     }
 
+    /**
+     * The first active exam whose Qbank the student has bought (so a new subscriber does not land
+     * on the demo of a Qbank they did not buy); else the first active exam.
+     */
+    private static function firstOpen(Request $request): ?Exam
+    {
+        $exams = Exam::where('is_active', true)->orderBy('sort_order')->orderBy('id');
+        $user = $request->user();
+        if ($user !== null && ! $user->isStaff()) {
+            $qbanks = Subscription::where('user_id', $user->id)->current()->pluck('qbank_id')->filter()->all();
+            if ($qbanks !== []) {
+                $open = (clone $exams)->whereIn('qbank_id', $qbanks)->first();
+                if ($open !== null) {
+                    return $open;
+                }
+            }
+        }
+
+        return $exams->first();
+    }
+
+    /**
+     * Select the first active exam of a Qbank, as after buying it. Does nothing when it has none.
+     */
+    public static function chooseQbank(Request $request, int $qbankId): void
+    {
+        $examId = Exam::where('is_active', true)->where('qbank_id', $qbankId)->orderBy('sort_order')->orderBy('id')->value('id');
+        if ($examId !== null) {
+            self::choose($request, (int) $examId);
+        }
+    }
+
     /** @return array{selected: Exam|null, content: Exam|null} */
     private static function resolve(Request $request): array
     {
@@ -107,7 +140,7 @@ final class CurrentExam
         // last worked in comes back; else straight to the first active exam (no lookup of a null id).
         $chosen = $request->session()->get('exam_id') ?? self::lastUsed($request);
         $selected = ($chosen ? Exam::where('is_active', true)->find($chosen) : null)
-            ?? Exam::where('is_active', true)->orderBy('sort_order')->orderBy('id')->first();
+            ?? self::firstOpen($request);
         $content = $selected?->sharesContent() ? (Exam::find($selected->content_exam_id) ?? $selected) : $selected;
         $resolved = ['selected' => $selected, 'content' => $content];
         $request->attributes->set(self::ATTRIBUTE, $resolved);
