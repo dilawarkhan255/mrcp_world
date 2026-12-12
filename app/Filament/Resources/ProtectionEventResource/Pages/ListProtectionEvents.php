@@ -15,7 +15,7 @@ class ListProtectionEvents extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return 'Suspicious actions by students on protected pages. Many events from one account may mean content is being shared; a leaked screenshot also carries the student\'s email and ID in its watermark.';
+        return 'Suspicious actions by students on protected pages. Many events from one account may mean content is being shared.';
     }
 
     /** @return array<Actions\Action> */

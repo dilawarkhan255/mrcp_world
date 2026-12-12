@@ -48,11 +48,14 @@ it('points the landing pricing at sign-up with the plan, and members at the subs
         ->toContain("'/subscription?plan=' + group.plans[0]?.id");
 });
 
-it('protects content for students with their own email as the watermark', function () {
+it('protects content for students without a watermark, which can be turned back on', function () {
     $student = User::factory()->create(['email' => 'student@example.test']);
     grantAccess($student, $this->plan->qbank_id);
     $this->actingAs($student)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
-        ->where('protection.enabled', true)
+        ->where('protection.enabled', true)->where('protection.watermark', null));
+
+    config(['student.protection.watermark' => true]);
+    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page
         ->where('protection.watermark', 'student@example.test · ID '.$student->id));
 });
 

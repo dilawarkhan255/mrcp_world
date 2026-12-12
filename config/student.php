@@ -99,14 +99,15 @@ return [
     /*
     |--------------------------------------------------------------------------
     | Copy protection on every page, for students and guests: copying, cutting,
-    | selecting, dragging, the context menu and printing are blocked, and a
-    | signed-in student sees a faint watermark with their email. Content staff are never protected. This deters copying; it cannot
-    | stop screenshots, which the watermark makes traceable.
+    | selecting, dragging, the context menu and printing are blocked. Content staff are never protected.
+    | The watermark (the signed-in student's email and ID over the page) is off since 2026-12-12 (owner's
+    | choice: it spoils the page); CONTENT_WATERMARK=true turns it back on. This deters copying; it cannot
+    | stop screenshots.
     |--------------------------------------------------------------------------
     */
     'protection' => [
         'enabled' => (bool) env('CONTENT_PROTECTION', true),
-        'watermark' => (bool) env('CONTENT_WATERMARK', true),
+        'watermark' => (bool) env('CONTENT_WATERMARK', false),
     ],
 
     'mocks' => [
