@@ -1,0 +1,14 @@
+<footer>
+    <nav aria-label="Footer">
+        <ul>
+            @foreach (\App\Models\Exam::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get(['name', 'slug']) as $footerExam)
+                <li><a href="{{ route('landing.demo', $footerExam->slug) }}">Free {{ $footerExam->name }} demo questions</a></li>
+            @endforeach
+            <li><a href="{{ route('contact') }}">Contact</a></li>
+            <li><a href="{{ route('legal.terms') }}">Terms of use</a></li>
+            <li><a href="{{ route('legal.privacy') }}">Privacy notice</a></li>
+            <li><a href="{{ route('legal.refunds') }}">Refund policy</a></li>
+        </ul>
+    </nav>
+    <p>© {{ now()->year }} {{ config('app.name') }}</p>
+</footer>

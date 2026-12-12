@@ -14,6 +14,7 @@ use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\KnowledgeTutorController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LeaderboardController;
+use App\Http\Controllers\LlmsTxtController;
 use App\Http\Controllers\MockExamController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PerformanceController;
@@ -58,6 +59,8 @@ Route::get('/contact', fn () => Inertia::render('Legal/Contact', [
 Route::post('/contact', [ContactMessageController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
 Route::get('/cookie-settings', fn () => Inertia::render('Legal/Cookies', ['appName' => (string) config('app.name'), ...LegalText::document('cookies')]))->name('cookie-settings');
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
+// A Markdown summary of the site for AI search engines (the llms.txt convention).
+Route::get('/llms.txt', LlmsTxtController::class)->name('llms');
 // Subscribing and paying (manual or by card on Stripe Checkout). Logged in, but
 // no email check yet: a new student pays straight after creating the account.
 Route::middleware('auth')->group(function () {

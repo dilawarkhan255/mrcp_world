@@ -1,29 +1,20 @@
 /**
- * Every piece of copy on the public landing page lives in this file.
+ * The copy of the public landing page: the texts shared with the server HTML come from
+ * landing-copy.json; the rest (labels, functions) lives here.
  *
  * Keep every claim true to what the app does: no pass rates, question counts
  * or guideline titles that are not in the product.
  */
 import { APP_NAME } from '@/lib/brand';
+// Copy that the server HTML for search engines also shows (App\Support\LandingCopy): edit it there.
+import shared from './landing-copy.json';
 
 export const landingCopy = {
-    hero: {
-        badge: 'For MRCP Part 1 and MRCP Part 2',
-        title: 'Revise smarter. Walk into the exam knowing your score.',
-        body: 'Practise exam-style MCQs by subject or past paper, with detailed explanations that cite NICE and WHO guidance where it applies. Sit timed mock exams and see exactly which subjects still need work.',
-        primary: 'Find your exam',
-        secondary: 'Try a free demo',
-    },
+    hero: shared.hero,
     /** Labels of the real totals under the hero (no invented numbers). */
-    stats: {
-        questions: 'MCQs with full explanations',
-        papers: 'Past papers',
-        chapters: 'Textbook chapters',
-        images: 'Image Atlas pictures',
-    },
+    stats: shared.stats,
     exams: {
-        heading: 'Choose your exam',
-        intro: 'Pick the exam you are sitting. MRCP 1 is in the MRCPWorld 1 Qbank and MRCP 2 in the MRCPWorld 2 Qbank.',
+        ...shared.exams,
         demo: 'Take a demo',
         signUp: 'Sign up',
         logIn: 'Log in',
@@ -33,20 +24,7 @@ export const landingCopy = {
         papers: 'Past papers',
         empty: 'Exams are being prepared. Check back shortly.',
     },
-    features: {
-        textbook: {
-            title: 'A textbook that follows the syllabus',
-            body: 'The extended textbook is arranged by subject, in short chapters. Read up on a weak area, then go straight to the questions on the same subject.',
-        },
-        build: {
-            title: 'Build a test from exactly what you need',
-            body: 'Choose a subject or a past paper and how many questions you want, then start. For exam practice, sit a timed mock: the clock runs on the server and the answers are revealed only when the mock ends.',
-        },
-        compare: {
-            title: 'Am I on track? See how you compare',
-            body: 'After each answer, see how other candidates answered the same question. Your performance page tracks accuracy by subject and by day, and the weekly leaderboard shows where you stand.',
-        },
-    },
+    features: shared.features,
     progress: {
         heading: 'Topic',
         attempted: 'Attempted',
@@ -61,19 +39,7 @@ export const landingCopy = {
         sampleNote: 'Shown with sample numbers until enough mock exams have been completed.',
         real: 'Real candidate results',
     },
-    how: {
-        heading: 'How it works',
-        intro: 'From your first free question to exam day, in four steps.',
-        steps: [
-            { title: 'Try the free demo', body: 'Answer real sample questions with full explanations. No account needed.' },
-            { title: 'Choose your Qbank', body: 'MRCP Part 1 or Part 2, for 3 or 5 months. Access opens as soon as the payment is confirmed.' },
-            {
-                title: 'Practise by subject or paper',
-                body: 'Unanswered questions come first and your place is saved, so every session picks up where you stopped.',
-            },
-            { title: 'Mock, review, repeat', body: 'Sit timed mocks, flag and review weak questions, and watch your accuracy by subject.' },
-        ],
-    },
+    how: shared.how,
     /**
      * Real reviews only, added by the site owner with the student's permission. While the list is
      * empty the section is not shown. Shape: { quote: '…', name: 'First name or initials', detail: 'MRCP Part 1, 2026' }.
@@ -83,50 +49,18 @@ export const landingCopy = {
         items: [] as { quote: string; name: string; detail?: string }[],
     },
     faq: {
-        heading: 'Frequently asked questions',
-        items: [
-            {
-                q: 'What is in each Qbank?',
-                a: 'MRCP Part 1 and MRCP Part 2 Written each have their own Qbank. Each one has a main MCQ bank organised by subject, past paper MCQs, timed mock exams, the extended textbook, the image atlas and the Knowledge Tutor.',
-            },
-            {
-                q: 'How long does a subscription last?',
-                a: 'You choose 3 or 5 months when you subscribe; the current prices are in the plans above. Each Qbank is bought separately.',
-            },
-            {
-                q: 'Can I try it before paying?',
-                a: 'Yes. Every exam has free demo questions in the real practice screen, with the full explanation after each answer.',
-            },
-            {
-                q: 'Does it remember where I stopped?',
-                a: 'Yes. Every answer is saved. Opening a subject or past paper again continues your session, with the questions you have not answered yet first. You can also start again at any time.',
-            },
-            {
-                q: 'Are the explanations referenced?',
-                a: 'Explanations are written in detail and point to the relevant NICE and WHO guidance where a topic has it, with key points and memory aids.',
-            },
-            {
-                q: 'Can I use it on my phone?',
-                a: 'Yes. It works in any up-to-date browser on a phone, tablet or computer. There is nothing to install.',
-            },
-            {
-                q: 'Can I get a refund?',
-                a: 'Our refund policy explains when you can get your money back and how to ask.',
-                link: { label: 'Read the refund policy', href: '/refund-policy' },
-            },
-            { q: 'I have another question', a: 'Send us a message and we will reply by email.', link: { label: 'Contact us', href: '/contact' } },
-        ] as { q: string; a: string; link?: { label: string; href: string } }[],
+        heading: shared.faq.heading,
+        items: shared.faq.items as { q: string; a: string; link?: { label: string; href: string } }[],
     },
     cta: {
-        heading: 'Start revising today',
+        heading: shared.cta.heading,
         body: (price: string | null): string =>
             price ? `Try the free demo now, then unlock a whole Qbank from ${price}.` : 'Try the free demo now, then unlock a whole Qbank.',
         primary: 'Try a free demo',
         secondary: 'See plans',
     },
     pricing: {
-        heading: 'Simple plans',
-        intro: 'Each Qbank is sold separately, for 3 or 5 months. It includes its main MCQ bank and every past paper MCQ.',
+        ...shared.pricing,
         choose: 'Subscribe',
         member: 'Already a member? Log in to renew',
         placeholderPrice: '[PRICE]',
@@ -136,8 +70,7 @@ export const landingCopy = {
         rights: 'All rights reserved.',
     },
     demo: {
-        title: 'Free demo questions',
-        intro: 'Answer each sample question to see the explanation, as in the full question bank.',
+        ...shared.demo,
         empty: 'No demo questions are available for this exam yet.',
         banner: (count: number): string => `Demo mode: ${count} sample questions. Subscribe to unlock the full question bank and past papers.`,
         progress: (current: number, total: number): string => `Question ${current} of ${total}`,

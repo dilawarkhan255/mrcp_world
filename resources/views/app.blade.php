@@ -23,16 +23,28 @@
         <meta property="og:description" content="{{ $seo['description'] }}">
         <meta property="og:url" content="{{ $seo['canonical'] }}">
         <meta property="og:image" content="{{ $seo['image'] }}">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
         <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:image" content="{{ $seo['image'] }}">
         @if ($seo['json_ld'] !== '')
             <script type="application/ld+json">{!! $seo['json_ld'] !!}</script>
         @endif
+
+        {{-- The server copy of a public page's text (App\Support\Prerender) is for crawlers: hidden until Vue replaces it. --}}
+        <style>.mw-prerender{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style>
 
         @routes
         @vite(['resources/js/app.ts'])
         @inertiaHead
     </head>
     <body class="font-sans antialiased">
-        @inertia
+        @php($prerender = \App\Support\Prerender::view($page))
+        @if ($prerender !== null)
+            {{-- Same element as @inertia; Vue empties it when it mounts. --}}
+            <div id="app" data-page="{{ json_encode($page) }}"><div class="mw-prerender">@include($prerender, ['props' => $page['props'], 'component' => $page['component']])</div></div>
+        @else
+            @inertia
+        @endif
     </body>
 </html>

@@ -5,6 +5,7 @@ use App\Models\Category;
 use App\Models\Exam;
 use App\Models\PastPaper;
 use App\Models\Plan;
+use App\Models\Qbank;
 use App\Models\Question;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -223,7 +224,7 @@ it('shows a real contact page and cookie list', function () {
     $this->get('/cookie-settings')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('Legal/Cookies')->where('sections.0.title', 'Session cookie')
         ->where('summary', fn (string $summary) => ! str_contains($summary, ':service')));
-    $this->get('/sitemap.xml')->assertOk()->assertSee(route('contact'), false)->assertSee(route('cookie-settings'), false);
+    $this->get('/sitemap.xml')->assertOk()->assertSee(route('contact'), false)->assertDontSee(route('cookie-settings'), false);
 });
 
 it('shows the main bank demo questions before the past paper ones, with their mnemonic', function () {
@@ -299,4 +300,50 @@ it('gives the landing page a theme switch, a WhatsApp button and a back-to-top b
         ->and(file_get_contents(resource_path('js/components/landing/Hero.vue')))->toContain('landingCopy.stats.images')->toContain('rounded(figure.value)')->toContain('mw-stats-band')
         // The blue closing banner after the FAQ.
         ->and(file_get_contents(resource_path('js/pages/Welcome.vue')))->toContain('<FinalCta :plans="plans" :demo-slug="demoSlug" />');
+});
+
+it('writes the landing page text, FAQ and plans into the first HTML for crawlers', function () {
+    Question::create(['exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'code' => 'SEO-1', 'body' => 'Q', 'options' => ['A' => 'One', 'B' => 'Two'], 'correct_option' => 'A', 'is_published' => true]);
+    $plan = Plan::create(['name' => 'Three months', 'duration_days' => 90, 'price' => 8, 'currency' => 'GBP', 'is_active' => true]);
+    $html = $this->get('/')->assertOk()->getContent();
+
+    expect($html)
+        ->toContain('<div class="mw-prerender">')
+        ->toContain('<h1>Revise smarter. Walk into the exam knowing your score.</h1>')
+        ->toContain('Frequently asked questions')->toContain('What is in each Qbank?')
+        ->toContain('Try free MRCP Part 1 demo questions')
+        ->toContain('"@type":"FAQPage"')
+        ->toContain('og-image.png')
+        // The Inertia page data stays on the same element, so the app still starts.
+        ->toContain('<div id="app" data-page="');
+});
+
+it('describes each Qbank on sale as a product with its real plans', function () {
+    $qbank = Qbank::create(['name' => 'Test Qbank', 'slug' => 'test-qbank', 'description' => 'MRCP 1', 'is_active' => true, 'sort_order' => 1]);
+    Plan::create(['name' => 'Three months', 'qbank_id' => $qbank->id, 'duration_days' => 90, 'price' => 8, 'currency' => 'GBP', 'is_active' => true]);
+
+    expect($this->get('/')->getContent())->toContain('"@type":"Product"')->toContain('"name":"Test Qbank (MRCP 1)"')
+        ->toContain('"price":"8.00"')->toContain('"priceCurrency":"GBP"');
+});
+
+it('writes the text of the demo, legal and contact pages into the first HTML', function () {
+    Question::create(['exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'code' => 'SEO-D', 'options' => ['A' => 'One', 'B' => 'Two'], 'correct_option' => 'A', 'is_published' => true, 'is_demo' => true, 'body' => 'A **demo** stem about asthma']);
+
+    expect($this->get('/exams/mrcp-part-1/demo')->getContent())->toContain('<h1>Free MRCP Part 1 practice questions</h1>')->toContain('A demo stem about asthma')
+        ->and($this->get('/terms')->getContent())->toContain('<h1>Terms of use</h1>')
+        ->and($this->get('/contact')->getContent())->toContain('<h1>Contact '.config('app.name').'</h1>');
+    // App pages keep the plain Inertia element.
+    expect($this->get('/login')->getContent())->not->toContain('mw-prerender"><');
+});
+
+it('serves llms.txt with the real totals, exams and plans', function () {
+    foreach ([1, 2, 3] as $n) {
+        Question::create(['exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'code' => 'SEO-L'.$n, 'body' => 'Q', 'options' => ['A' => 'One', 'B' => 'Two'], 'correct_option' => 'A', 'is_published' => true]);
+    }
+    Plan::create(['name' => 'Three months', 'duration_days' => 90, 'price' => 8, 'currency' => 'GBP', 'is_active' => true]);
+
+    $response = $this->get('/llms.txt')->assertOk()->assertHeader('Content-Type', 'text/plain; charset=UTF-8');
+    expect($response->getContent())->toStartWith('# '.config('app.name'))
+        ->toContain('3 exam-style MCQs')->toContain('### MRCP Part 1')->toContain('/exams/mrcp-part-1/demo')
+        ->toContain('3 months £8')->toContain('**Can I try it before paying?**');
 });

@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Exam;
+use App\Models\Plan;
 use Illuminate\Http\Request;
 
 /**
@@ -44,7 +45,8 @@ final class Seo
             'description' => $description,
             'canonical' => $canonical,
             'robots' => in_array($route, self::INDEXED, true) ? 'index, follow' : 'noindex, nofollow',
-            'image' => asset('brand/mrcp-world-logo-full.light.png'),
+            // 1200×630, the size link previews (WhatsApp, Facebook, LinkedIn, X) show as a large card.
+            'image' => asset('brand/og-image.png'),
             'json_ld' => $route === 'home' ? self::structuredData($name, $url) : '',
         ];
     }
@@ -55,6 +57,60 @@ final class Seo
         $exam = Exam::where('slug', (string) $request->route('slug'))->value('name') ?? 'MRCP';
 
         return ['Free '.$exam.' practice questions - '.$name, 'Try free '.$exam.' exam-style MCQs with answers and explanations from the '.$name.' question bank.'];
+    }
+
+    /**
+     * The landing page FAQ (the same questions and answers the page shows), for FAQ results.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function faqPage(string $url): array
+    {
+        $questions = array_map(fn (array $item): array => [
+            '@type' => 'Question',
+            'name' => $item['q'],
+            'acceptedAnswer' => ['@type' => 'Answer', 'text' => $item['a'].($item['href'] !== null ? ' '.$url.$item['href'] : '')],
+        ], LandingCopy::faq());
+
+        return $questions === [] ? [] : [['@type' => 'FAQPage', '@id' => $url.'/#faq', 'mainEntity' => $questions]];
+    }
+
+    /**
+     * Each Qbank on sale as a product with its plans as offers (real prices from Plans).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function products(string $name, string $url): array
+    {
+        $plans = Plan::where('is_active', true)->whereNotNull('qbank_id')
+            ->with(['qbank:id,name,description,is_active'])
+            ->orderBy('sort_order')->orderBy('duration_days')->get()
+            ->filter(fn (Plan $plan): bool => $plan->qbank !== null && $plan->qbank->is_active)
+            ->groupBy('qbank_id');
+
+        $products = [];
+        foreach ($plans as $group) {
+            /** @var Plan $first */
+            $first = $group->first();
+            $qbank = $first->qbank;
+            $products[] = [
+                '@type' => 'Product',
+                'name' => $qbank->name.($qbank->description ? ' ('.$qbank->description.')' : ''),
+                'description' => 'Question bank'.($qbank->description ? ' for '.$qbank->description : '').': exam-style MCQs with detailed explanations, past paper MCQs, timed mock exams, the extended textbook and the image atlas.',
+                'image' => asset('brand/og-image.png'),
+                'brand' => ['@type' => 'Brand', 'name' => $name],
+                'offers' => $group->map(fn (Plan $plan): array => [
+                    '@type' => 'Offer',
+                    'name' => $plan->durationLabel(),
+                    'price' => number_format((float) $plan->price, 2, '.', ''),
+                    'priceCurrency' => strtoupper((string) $plan->currency),
+                    'availability' => 'https://schema.org/InStock',
+                    'url' => $url.'/#pricing',
+                ])->values()->all(),
+            ];
+        }
+
+        return $products;
     }
 
     /** Organization and WebSite data, so search engines can show the brand name and logo. */
@@ -73,6 +129,8 @@ final class Seo
                     'logo' => asset('brand/mrcp-world-mark.light.png'),
                     ...(! str_starts_with($owner, '[') && $owner !== '' ? ['legalName' => explode(',', $owner)[0]] : []),
                 ],
+                ...self::faqPage($url),
+                ...self::products($name, $url),
                 [
                     '@type' => 'WebSite',
                     '@id' => $url.'/#website',
