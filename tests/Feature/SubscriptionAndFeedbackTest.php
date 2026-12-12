@@ -1,10 +1,12 @@
 <?php
 
 use App\Filament\Resources\FeedbackResource\Pages\ListFeedback;
+use App\Models\Category;
 use App\Models\Exam;
 use App\Models\Feedback;
 use App\Models\Plan;
 use App\Models\Qbank;
+use App\Models\Question;
 use App\Models\User;
 use Database\Seeders\ExamSeeder;
 use Database\Seeders\RoleSeeder;
@@ -91,4 +93,29 @@ it('lets an editor mark feedback reviewed but not delete it', function () {
         ->assertHasNoTableActionErrors();
 
     expect($feedback->fresh()->status)->toBe(Feedback::STATUS_REVIEWED);
+});
+
+it('gives a student without a package the focused checkout page, with real totals and the best value plan', function () {
+    $qbank = Qbank::where('slug', 'qbank-1')->firstOrFail();
+    Plan::create(['qbank_id' => $qbank->id, 'name' => '3 months', 'duration_days' => 90, 'price' => 8, 'currency' => 'GBP', 'is_active' => true]);
+    Plan::create(['qbank_id' => $qbank->id, 'name' => '5 months', 'duration_days' => 150, 'price' => 12, 'currency' => 'GBP', 'is_active' => true]);
+    $category = Category::factory()->create(['exam_id' => $this->exam->id]);
+    foreach (range(1, 3) as $n) {
+        Question::create(['exam_id' => $this->exam->id, 'category_id' => $category->id, 'code' => 'CNT-'.$n, 'body' => 'Case', 'options' => ['A' => 'One', 'B' => 'Two'], 'correct_option' => 'A', 'is_published' => $n < 3]);
+    }
+
+    // Opening the app without a package lands here, without a banner: the page explains itself.
+    $this->actingAs($this->student)->get('/dashboard')->assertRedirect('/subscription')->assertSessionMissing('status');
+
+    $this->get('/subscription')->assertInertia(fn (Assert $page) => $page
+        ->where('onboarding', true)
+        ->where('qbanks.0.questions', 2)
+        ->where('qbanks.0.plans.0.per_month', '£2.67 a month')
+        ->where('qbanks.0.plans.0.best_value', false)
+        ->where('qbanks.0.plans.1.per_month', '£2.40 a month')
+        ->where('qbanks.0.plans.1.best_value', true));
+
+    // A subscriber gets the page inside the app, with the history of their payments.
+    grantAccess($this->student, $qbank);
+    $this->get('/subscription')->assertInertia(fn (Assert $page) => $page->where('onboarding', false));
 });

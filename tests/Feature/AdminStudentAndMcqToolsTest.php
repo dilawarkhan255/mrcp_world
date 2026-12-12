@@ -2,10 +2,12 @@
 
 use App\Filament\Resources\QuestionResource\Pages\ManageQuestions;
 use App\Filament\Resources\StripeEventResource;
+use App\Filament\Resources\StripeEventResource\Pages\ListStripeEvents;
 use App\Filament\Resources\UserResource\Pages\ManageUsers;
 use App\Models\Category;
 use App\Models\Exam;
 use App\Models\Question;
+use App\Models\StripeEvent;
 use App\Models\Subscription;
 use App\Models\User;
 use Database\Seeders\ExamSeeder;
@@ -111,4 +113,19 @@ it('shows the Stripe webhook log to billing staff only, read-only', function () 
     $student->assignRole('student');
     expect(StripeEventResource::canCreate())->toBeFalse();
     $this->actingAs($student)->get(StripeEventResource::getUrl())->assertForbidden();
+});
+
+it('lets only admins delete lines of the Stripe webhook log', function () {
+    $event = StripeEvent::create(['event_id' => 'evt_old_test', 'type' => StripeEvent::TEST_TYPE, 'status' => StripeEvent::STATUS_IGNORED]);
+    $other = StripeEvent::create(['event_id' => 'evt_other', 'type' => 'checkout.session.expired', 'status' => StripeEvent::STATUS_PROCESSED]);
+
+    $billing = User::factory()->create();
+    $billing->givePermissionTo('billing.subscriptions.view');
+    expect($billing->can('viewAny', StripeEvent::class))->toBeTrue()
+        ->and($billing->can('delete', $event))->toBeFalse();
+
+    $this->actingAs($this->admin);
+    Livewire::test(ListStripeEvents::class)->callTableAction('delete', $event)->assertHasNoTableActionErrors();
+    expect(StripeEvent::whereKey($event->id)->exists())->toBeFalse()
+        ->and(StripeEvent::whereKey($other->id)->exists())->toBeTrue();
 });

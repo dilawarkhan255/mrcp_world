@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Exam;
 use App\Models\Plan;
 use App\Models\Qbank;
+use App\Models\Question;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Services\SubscriptionService;
@@ -30,7 +31,7 @@ class SubscriptionController extends Controller
         $mine = Subscription::where('user_id', $user->id)->with('qbank:id,name')->orderByDesc('id')->limit(20)->get();
         $qbanks = Qbank::where('is_active', true)->orderBy('sort_order')->orderBy('id')
             ->with([
-                'exams' => fn ($query) => $query->where('is_active', true)->orderBy('sort_order')->select(['id', 'qbank_id', 'name']),
+                'exams' => fn ($query) => $query->where('is_active', true)->orderBy('sort_order')->select(['id', 'qbank_id', 'name', 'content_exam_id']),
                 'plans' => fn ($query) => $query->where('is_active', true)->orderBy('sort_order')->orderBy('duration_days'),
             ])
             ->get();
@@ -49,13 +50,11 @@ class SubscriptionController extends Controller
                     'has_access' => $subscriptions->hasAccess($user, $qbank->id),
                     'ends_at' => $current?->ends_at?->toIso8601String(),
                     'pending' => $mine->contains(fn (Subscription $row): bool => $row->qbank_id === $qbank->id && $row->status === Subscription::STATUS_PENDING),
-                    'plans' => $qbank->plans->map(fn (Plan $plan): array => [
-                        'id' => $plan->id,
-                        'name' => $plan->name,
-                        'price' => $plan->priceLabel(),
-                        'duration_days' => $plan->duration_days,
-                        'duration' => $plan->durationLabel(),
-                    ])->all(),
+                    // Real totals for the plan cards: published MCQs of the Qbank's exams.
+                    'questions' => Question::published()
+                        ->whereIn('exam_id', $qbank->exams->map(fn (Exam $exam): int => (int) ($exam->content_exam_id ?? $exam->id))->unique()->all())
+                        ->count(),
+                    'plans' => self::plans($qbank),
                 ];
             })->all(),
             'history' => $mine->map(fn (Subscription $row): array => [
@@ -67,11 +66,37 @@ class SubscriptionController extends Controller
                 'ends_at' => $row->ends_at?->toIso8601String(),
                 'created_at' => $row->created_at?->toIso8601String(),
             ])->all(),
+            // A student with no running package gets the focused checkout page, without the app's menu.
+            'onboarding' => ! $user->isStaff() && ! $subscriptions->hasAnyAccess($user),
             'paymentInstructions' => (string) config('student.subscription.payment_instructions'),
             'selectedPlan' => $this->chosenPlan($request),
             // Back from Stripe Checkout without paying.
             'checkoutCancelled' => $request->query('checkout') === 'cancelled',
         ]);
+    }
+
+    /**
+     * The plans of a Qbank with the price per month, and the cheapest per month marked
+     * as the best value when there is a choice.
+     *
+     * @return list<array{id: int, name: string, price: string, duration_days: int, duration: string, per_month: string|null, best_value: bool}>
+     */
+    private static function plans(Qbank $qbank): array
+    {
+        $monthly = $qbank->plans->mapWithKeys(fn (Plan $plan): array => [
+            $plan->id => $plan->duration_days >= 30 ? (float) $plan->price / round($plan->duration_days / 30) : null,
+        ]);
+        $cheapest = $qbank->plans->count() > 1 ? $monthly->filter(fn (?float $value): bool => $value !== null)->sort()->keys()->first() : null;
+
+        return $qbank->plans->map(fn (Plan $plan): array => [
+            'id' => $plan->id,
+            'name' => $plan->name,
+            'price' => $plan->priceLabel(),
+            'duration_days' => (int) $plan->duration_days,
+            'duration' => $plan->durationLabel(),
+            'per_month' => $monthly[$plan->id] === null ? null : $plan->moneyLabel((float) $monthly[$plan->id]).' a month',
+            'best_value' => $plan->id === $cheapest,
+        ])->values()->all();
     }
 
     /** The ?plan= of the landing page, when it names a plan on sale. */

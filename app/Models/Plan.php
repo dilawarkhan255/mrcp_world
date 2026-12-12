@@ -22,8 +22,14 @@ class Plan extends Model
     /** Price with the currency, for example "£8" or "PKR 1,500". */
     public function priceLabel(): string
     {
+        return $this->moneyLabel((float) $this->price);
+    }
+
+    /** Any amount in the plan's currency, as the price is shown: "£8", "£2.67". */
+    public function moneyLabel(float $value): string
+    {
         $symbol = self::SYMBOLS[$this->currency] ?? null;
-        $amount = number_format((float) $this->price, fmod((float) $this->price, 1.0) === 0.0 ? 0 : 2);
+        $amount = number_format($value, fmod(round($value, 2), 1.0) === 0.0 ? 0 : 2);
 
         return $symbol !== null ? $symbol.$amount : $this->currency.' '.$amount;
     }

@@ -29,6 +29,7 @@ class EnsureSubscribed
             return response()->json(['message' => $message], 403);
         }
 
-        return redirect()->route('subscription.index')->with('status', $message);
+        // The checkout page explains itself (steps, plans): no extra banner.
+        return redirect()->route('subscription.index');
     }
 }

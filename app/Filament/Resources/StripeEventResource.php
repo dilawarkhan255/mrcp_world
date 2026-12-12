@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\StripeEventResource\Pages\ListStripeEvents;
+use App\Filament\Support\CrudActions;
 use App\Models\StripeEvent;
 use App\Models\Subscription;
 use Filament\Resources\Pages\PageRegistration;
@@ -12,8 +13,9 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Read-only log of the Stripe webhook events (StripeWebhookController): what arrived,
- * and whether it was processed, ignored or failed. Staff who may see subscriptions.
+ * Log of the Stripe webhook events (StripeWebhookController): what arrived,
+ * and whether it was processed, ignored, rejected or failed. Staff who may see subscriptions;
+ * admins may delete rows.
  */
 class StripeEventResource extends Resource
 {
@@ -44,14 +46,15 @@ class StripeEventResource extends Resource
         return false;
     }
 
+    /** Admins only (StripeEventPolicy): a row is a log line, deleting it changes no payment. */
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return auth()->user()?->can('delete', $record) ?? false;
     }
 
     public static function canDeleteAny(): bool
     {
-        return false;
+        return auth()->user()?->can('deleteAny', StripeEvent::class) ?? false;
     }
 
     public static function getNavigationBadge(): ?string
@@ -85,7 +88,9 @@ class StripeEventResource extends Resource
             Tables\Filters\SelectFilter::make('status')->options([
                 StripeEvent::STATUS_PROCESSED => 'Processed', StripeEvent::STATUS_IGNORED => 'Ignored', StripeEvent::STATUS_FAILED => 'Failed', StripeEvent::STATUS_REJECTED => 'Rejected',
             ]),
-        ])->actions([])->bulkActions([])->defaultSort('id', 'desc')->paginationPageOptions([25, 50, 100]);
+        ])->actions([
+            Tables\Actions\DeleteAction::make()->modalDescription('Removes this line from the log only. No payment, subscription or refund changes.'),
+        ])->bulkActions([CrudActions::bulkDelete()])->defaultSort('id', 'desc')->paginationPageOptions([25, 50, 100]);
     }
 
     /** @return array<string, PageRegistration> */
