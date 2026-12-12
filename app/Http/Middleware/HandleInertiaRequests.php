@@ -3,7 +3,6 @@
 namespace App\Http\Middleware;
 
 use App\Http\Controllers\NotificationController;
-use App\Models\Exam;
 use App\Services\AiTutor;
 use App\Support\CardPayments;
 use App\Support\CurrentExam;
@@ -23,7 +22,8 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $exams = $request->user()
-            ? Exam::where('exams.is_active', true)
+            // Only the exams the student may select: those of the Qbanks they bought.
+            ? CurrentExam::available($request)
                 ->leftJoin('qbanks', 'qbanks.id', '=', 'exams.qbank_id')
                 ->orderByRaw('CASE WHEN qbanks.sort_order IS NULL THEN 1 ELSE 0 END')
                 ->orderBy('qbanks.sort_order')->orderBy('exams.sort_order')->orderBy('exams.id')

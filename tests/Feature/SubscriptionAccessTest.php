@@ -68,20 +68,16 @@ it('gives 5 months of access for the £12 plan', function () {
     expect($active->ends_at->diffInDays($active->starts_at, true))->toEqualWithDelta(150, 0.01);
 });
 
-it('lets a student who paid for the other Qbank practise only the demo questions of this one', function () {
+it('never shows a student who paid for the other Qbank the questions of this one', function () {
     grantAccess($this->student, $this->qbank2);
-    // The student chose MRCP 1 in the sidebar (else the exam of the bought Qbank opens).
+    // MRCP 1 is still in the session from before: MRCP 2, the Qbank bought, is shown instead.
     $this->actingAs($this->student)->withSession(['exam_id' => $this->mrcp1->id]);
     $this->get('/questions/bank')->assertInertia(fn (Assert $page) => $page
-        ->where('demoOnly', true)->where('availableQuestions', 2)->where('categories.data.0.questions_count', 2)
-        ->where('access.has_access', false)->where('access.qbank', 'MRCPWorld 1 Qbank'));
+        ->where('demoOnly', false)->where('availableQuestions', 0)
+        ->where('access.has_access', true)->where('access.qbank', 'MRCPWorld 2 Qbank'));
 
-    $this->post('/questions/sessions', ['count' => 5])->assertRedirect();
-    $session = PracticeSession::where('user_id', $this->student->id)->firstOrFail();
-    expect($session->total_questions)->toBe(2)
-        ->and($session->items()->join('questions', 'questions.id', '=', 'practice_items.question_id')->where('questions.is_demo', false)->exists())->toBeFalse();
-    $this->get('/questions/sessions/'.$session->id)->assertOk();
-    $this->post('/questions/sessions', ['count' => 5, 'source' => 'past'])->assertRedirect('/subscription');
+    $this->post('/questions/sessions', ['count' => 5]);
+    expect(PracticeSession::where('user_id', $this->student->id)->where('exam_id', $this->mrcp1->id)->exists())->toBeFalse();
 });
 
 it('opens the full bank once an admin activates a request, and locks it again when it ends', function () {
@@ -146,16 +142,6 @@ it('rejects a request for a plan of another Qbank or a plan that is off sale', f
     $this->plan1->update(['is_active' => false]);
     $this->actingAs($this->student)->post('/subscription', ['immediate_access' => true, 'plan_id' => $this->plan1->id, 'payment_reference' => 'TXN-1'])->assertSessionHasErrors('plan_id');
     expect(fn () => app(SubscriptionService::class)->request($this->student, $this->qbank2, $this->plan1, 'x', null))->toThrow(ValidationException::class);
-});
-
-it('marks locked sidebar items and hides the discussion of demo questions from non-subscribers', function () {
-    grantAccess($this->student, $this->qbank2);
-    $this->actingAs($this->student)->withSession(['exam_id' => $this->mrcp1->id])->get('/dashboard')->assertInertia(fn (Assert $page) => $page
-        ->where('navigation', fn ($items) => collect($items)->firstWhere('title', 'Mock Tests')['locked'] === true));
-    $this->post('/questions/sessions', ['count' => 1]);
-    $session = PracticeSession::where('user_id', $this->student->id)->firstOrFail();
-    $this->post('/questions/sessions/'.$session->id.'/answer/1', ['option' => 'A']);
-    $this->get('/questions/sessions/'.$session->id.'?position=1')->assertInertia(fn (Assert $page) => $page->where('comments', null));
 });
 
 it('lets an admin activate, extend and deactivate from the panel, and hides billing from editors', function () {
@@ -232,4 +218,26 @@ it('switches the old 6-month plans off and keeps them for requests that wait for
     // The waiting request still gets the 6 months it asked for.
     $active = app(SubscriptionService::class)->activate($waiting, $this->admin);
     expect($active->ends_at->diffInDays($active->starts_at, true))->toEqualWithDelta(180, 0.01);
+});
+
+it('lists only the exams of the Qbanks a student bought, and adds an exam when its Qbank is bought', function () {
+    $mrcp2 = Exam::where('qbank_id', $this->qbank2->id)->where('is_active', true)->orderBy('sort_order')->firstOrFail();
+    grantAccess($this->student, $this->qbank2);
+
+    // Even with MRCP 1 remembered from before, the student is on MRCP 2 and MRCP 1 is not offered.
+    $this->student->forceFill(['last_exam_id' => $this->mrcp1->id])->save();
+    $this->actingAs($this->student)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+        ->has('exams', 1)->where('exams.0.id', $mrcp2->id)->where('currentExam.id', $mrcp2->id)->where('access.has_access', true));
+    $this->post('/exam', ['exam_id' => $this->mrcp1->id])->assertForbidden();
+
+    // Buying MRCP 1 as well adds it to the list, and it can be selected.
+    grantAccess($this->student, $this->qbank1);
+    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->has('exams', 2));
+    $this->post('/exam', ['exam_id' => $this->mrcp1->id])->assertSessionHas('exam_id', $this->mrcp1->id);
+});
+
+it('lists every exam for staff', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole('admin');
+    $this->actingAs($admin)->get('/dashboard')->assertInertia(fn (Assert $page) => $page->has('exams', 2));
 });

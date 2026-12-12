@@ -29,7 +29,9 @@ it('seeds the two Qbanks and their two exams idempotently', function () {
 
 it('shares database exams and persists the selected exam', function () {
     $student = User::factory()->create();
+    // Both Qbanks bought, so both exams are in the list.
     grantAccess($student, Qbank::where('slug', 'qbank-1')->firstOrFail());
+    grantAccess($student, Qbank::where('slug', 'qbank-2')->firstOrFail());
     $this->actingAs($student);
     $exams = Exam::whereNull('content_exam_id')->orderBy('id')->get();
     $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->component('Dashboard')->has('exams', 2)->where('exams.1.qbank', 'MRCPWorld 2 Qbank')->where('currentExam.id', $exams[0]->id));
@@ -63,12 +65,15 @@ it('sends a student without a package to the subscription page before anything e
     }
 });
 
-it('keeps the pages of an unpaid Qbank locked for a student who paid for the other one', function () {
+it('does not let a student who paid for one Qbank select the exam of the other one', function () {
     $student = User::factory()->create();
     grantAccess($student, Qbank::where('slug', 'qbank-1')->firstOrFail());
-    $this->actingAs($student)->post('/exam', ['exam_id' => Exam::where('slug', 'mrcp-part-2-written')->value('id')]);
-    $this->get('/dashboard')->assertOk();
-    $this->get('/questions/mocks')->assertRedirect('/subscription');
+    $mrcp1 = Exam::where('slug', 'mrcp-part-1')->value('id');
+    $this->actingAs($student)->post('/exam', ['exam_id' => Exam::where('slug', 'mrcp-part-2-written')->value('id')])->assertForbidden();
+    // Even if the session still names it, the bought Qbank's exam is shown.
+    $this->withSession(['exam_id' => Exam::where('slug', 'mrcp-part-2-written')->value('id')])
+        ->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('currentExam.id', $mrcp1)->has('exams', 1));
+    $this->get('/questions/mocks')->assertOk();
 });
 
 it('lets staff into the student app without a package', function () {

@@ -13,6 +13,11 @@
     RewriteCond %{HTTP:x-xsrf-token} .
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
+    # One address for the site: www.mrcpworld.com goes to mrcpworld.com, so the login cookie
+    # is the same one Stripe's return link (APP_URL) reaches.
+    RewriteCond %{HTTP_HOST} ^www\.mrcpworld\.com$ [NC]
+    RewriteRule ^ https://mrcpworld.com%{REQUEST_URI} [L,R=301]
+
     # Redirect Trailing Slashes If Not A Folder...
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_URI} (.+)/$

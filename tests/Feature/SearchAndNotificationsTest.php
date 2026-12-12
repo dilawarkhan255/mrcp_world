@@ -67,11 +67,11 @@ it('finds MCQs, subjects, chapters and pages from the top bar for a subscriber',
 
 it('does not search locked content for a student without a subscription', function () {
     $this->actingAs($this->student)->getJson('/search/quick?q=atrial')->assertForbidden();
-    // Paid for the other Qbank only: the selected exam's content stays locked.
+    // Paid for the other Qbank only: the search reads that Qbank, never the unpaid one's content.
     grantAccess($this->student, Qbank::where('slug', 'qbank-2')->firstOrFail());
     $response = $this->withSession(['exam_id' => $this->exam->id])->getJson('/search/quick?q=atrial')->assertOk();
 
-    expect($response->json('locked'))->toBeTrue()
+    expect($response->json('locked'))->toBeFalse()
         ->and(collect($response->json('groups'))->pluck('label')->all())->not->toContain('Questions')->not->toContain('Textbook');
 });
 

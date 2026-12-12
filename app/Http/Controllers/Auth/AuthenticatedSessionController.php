@@ -46,7 +46,7 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerate();
         $this->endOtherDevices($request);
 
-        $examId = Exam::where('slug', (string) $request->input('exam', ''))->where('is_active', true)->value('id');
+        $examId = CurrentExam::available($request)->where('slug', (string) $request->input('exam', ''))->value('exams.id');
         if ($examId !== null) {
             CurrentExam::choose($request, (int) $examId);
         }
