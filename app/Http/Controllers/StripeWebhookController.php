@@ -28,7 +28,10 @@ class StripeWebhookController extends Controller
 
         try {
             $event = Webhook::constructEvent($request->getContent(), (string) $request->header('Stripe-Signature'), $secret);
-        } catch (SignatureVerificationException|\UnexpectedValueException) {
+        } catch (SignatureVerificationException|\UnexpectedValueException $e) {
+            // Shown in the admin log: a wrong STRIPE_WEBHOOK_SECRET is the usual cause.
+            StripeEvent::recordRejected($request->getContent(), 'Signature check failed: '.$e->getMessage().' Check that STRIPE_WEBHOOK_SECRET matches the signing secret of this endpoint in Stripe.');
+
             return response()->json(['error' => 'Invalid signature.'], 400);
         }
 

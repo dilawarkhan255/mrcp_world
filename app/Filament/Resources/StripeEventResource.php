@@ -56,9 +56,10 @@ class StripeEventResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $failed = StripeEvent::where('status', StripeEvent::STATUS_FAILED)->where('created_at', '>=', now()->subDays(7))->count();
+        $problems = StripeEvent::where('status', StripeEvent::STATUS_FAILED)->where('created_at', '>=', now()->subDays(7))->count()
+            + StripeEvent::where('status', StripeEvent::STATUS_REJECTED)->where('updated_at', '>=', now()->subDay())->count();
 
-        return $failed > 0 ? (string) $failed : null;
+        return $problems > 0 ? (string) $problems : null;
     }
 
     public static function getNavigationBadgeColor(): ?string
@@ -70,10 +71,11 @@ class StripeEventResource extends Resource
     {
         return $table->columns([
             Tables\Columns\TextColumn::make('updated_at')->label('Received')->dateTime()->sortable(),
-            Tables\Columns\TextColumn::make('type')->searchable()->weight('bold'),
+            Tables\Columns\TextColumn::make('type')->searchable()->weight('bold')
+                ->description(fn (StripeEvent $record): ?string => $record->type === StripeEvent::TEST_TYPE ? 'Test from the admin panel' : null),
             Tables\Columns\TextColumn::make('status')->badge()
                 ->color(fn (string $state): string => match ($state) {
-                    StripeEvent::STATUS_PROCESSED => 'success', StripeEvent::STATUS_FAILED => 'danger', default => 'gray'
+                    StripeEvent::STATUS_PROCESSED => 'success', StripeEvent::STATUS_FAILED, StripeEvent::STATUS_REJECTED => 'danger', default => 'gray'
                 }),
             Tables\Columns\TextColumn::make('object_id')->label('Stripe object')->searchable()->copyable()->placeholder('—')->limit(32),
             Tables\Columns\TextColumn::make('event_id')->label('Event')->searchable()->copyable()->limit(32)->toggleable(),
@@ -81,7 +83,7 @@ class StripeEventResource extends Resource
             Tables\Columns\TextColumn::make('message')->label('Error')->limit(80)->wrap()->placeholder('—'),
         ])->filters([
             Tables\Filters\SelectFilter::make('status')->options([
-                StripeEvent::STATUS_PROCESSED => 'Processed', StripeEvent::STATUS_IGNORED => 'Ignored', StripeEvent::STATUS_FAILED => 'Failed',
+                StripeEvent::STATUS_PROCESSED => 'Processed', StripeEvent::STATUS_IGNORED => 'Ignored', StripeEvent::STATUS_FAILED => 'Failed', StripeEvent::STATUS_REJECTED => 'Rejected',
             ]),
         ])->actions([])->bulkActions([])->defaultSort('id', 'desc')->paginationPageOptions([25, 50, 100]);
     }

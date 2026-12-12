@@ -105,7 +105,8 @@ it('lists subjects in the order the editors chose, then by name', function () {
 });
 
 it('shows the Stripe webhook log to billing staff only, read-only', function () {
-    $this->actingAs($this->admin)->get(StripeEventResource::getUrl())->assertOk();
+    $this->actingAs($this->admin)->get(StripeEventResource::getUrl())->assertOk()
+        ->assertSee('Stripe webhook')->assertSee('Card payments')->assertSee('Last test event');
     $student = User::factory()->create();
     $student->assignRole('student');
     expect(StripeEventResource::canCreate())->toBeFalse();

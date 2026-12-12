@@ -7,9 +7,11 @@ use App\Models\Subscription;
 use App\Models\User;
 use App\Services\StripeCheckout;
 use App\Services\SubscriptionService;
+use App\Support\StripeWebhookHealth;
 use Database\Seeders\ExamSeeder;
 use Database\Seeders\PlanSeeder;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -318,7 +320,54 @@ it('logs every signed webhook event for the admins, and counts the retries of th
         ->and($event->object_id)->toBe('cs_test_gone')
         ->and($event->attempts)->toBe(2);
 
-    // A badly signed request is not logged.
+    // A badly signed request changes nothing in that row; it gets its own "rejected" row.
     stripeWebhook('checkout.session.expired', ['id' => 'cs_x'], 'whsec_wrong')->assertStatus(400);
+    expect($event->fresh()->attempts)->toBe(2)
+        ->and(StripeEvent::where('status', StripeEvent::STATUS_REJECTED)->count())->toBe(1);
+});
+
+it('logs a delivery with a wrong signature as rejected, but never junk requests', function () {
+    stripeWebhook('checkout.session.completed', ['id' => 'cs_test_9', 'payment_status' => 'paid'], 'whsec_wrong')->assertStatus(400);
+
+    $rejected = StripeEvent::firstOrFail();
+    expect($rejected->status)->toBe(StripeEvent::STATUS_REJECTED)
+        ->and($rejected->event_id)->toBe('rejected:evt_test')
+        ->and($rejected->type)->toBe('checkout.session.completed')
+        ->and($rejected->object_id)->toBe('cs_test_9')
+        ->and($rejected->message)->toContain('STRIPE_WEBHOOK_SECRET');
+
+    // A body that is not a Stripe event is answered 400 and not logged.
+    $this->call('POST', '/stripe/webhook', [], [], [], ['HTTP_STRIPE_SIGNATURE' => 't=1,v1=x', 'CONTENT_TYPE' => 'application/json'], '{"hello":"world"}')->assertStatus(400);
     expect(StripeEvent::count())->toBe(1);
+});
+
+it('tells the admins whether the webhook works', function () {
+    expect(StripeWebhookHealth::check()['state'])->toBe(StripeWebhookHealth::WAITING);
+
+    // The admin's own test event does not count as an event from Stripe.
+    [$payload, $signature] = StripeWebhookHealth::signedTestEvent(WEBHOOK_SECRET);
+    $this->call('POST', '/stripe/webhook', [], [], [], ['HTTP_STRIPE_SIGNATURE' => $signature, 'CONTENT_TYPE' => 'application/json'], $payload)->assertOk();
+    expect(StripeEvent::firstOrFail()->type)->toBe(StripeEvent::TEST_TYPE)
+        ->and(StripeWebhookHealth::check()['state'])->toBe(StripeWebhookHealth::WAITING)
+        ->and(StripeWebhookHealth::check()['last_test'])->not->toBeNull();
+
+    stripeWebhook('checkout.session.expired', ['id' => 'cs_unknown']);
+    expect(StripeWebhookHealth::check()['state'])->toBe(StripeWebhookHealth::WORKING);
+
+    $this->travel(1)->minutes();
+    stripeWebhook('checkout.session.expired', ['id' => 'cs_unknown'], 'whsec_wrong');
+    expect(StripeWebhookHealth::check()['state'])->toBe(StripeWebhookHealth::REJECTED);
+
+    config(['services.stripe.webhook_secret' => null]);
+    expect(StripeWebhookHealth::check()['state'])->toBe(StripeWebhookHealth::OFF);
+});
+
+it('sends the test event to the webhook URL and reports the answer', function () {
+    Http::fake(['*/stripe/webhook' => Http::sequence()->push(['received' => true])->push('Forbidden', 403)]);
+    expect(StripeWebhookHealth::sendTest())->toMatchArray(['ok' => true]);
+    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/stripe/webhook')
+        && str_starts_with($request->header('Stripe-Signature')[0] ?? '', 't=')
+        && str_contains($request->body(), StripeEvent::TEST_TYPE));
+
+    expect(StripeWebhookHealth::sendTest())->toMatchArray(['ok' => false]);
 });
