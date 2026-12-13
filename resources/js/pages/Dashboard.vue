@@ -2,6 +2,7 @@
 import AnsweredProgress from '@/components/practice/AnsweredProgress.vue';
 import StatCard from '@/components/StatCard.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { firstName as personFirstName } from '@/lib/names';
 import type { SharedData } from '@/types';
 import type { TrendPoint } from '@/types/practice';
 import { Head, Link, usePage } from '@inertiajs/vue3';
@@ -38,7 +39,7 @@ const banks = computed(() =>
         .filter((bank) => bank.total > 0),
 );
 const page = usePage<SharedData>();
-const firstName = computed(() => page.props.auth.user.name.split(' ')[0]);
+const firstName = computed(() => personFirstName(page.props.auth.user.name));
 const maxAnswered = computed(() => Math.max(1, ...props.trend.map((point) => point.answered)));
 const trendAnswered = computed(() => props.trend.reduce((total, point) => total + point.answered, 0));
 function barHeight(answered: number): string {
