@@ -2,6 +2,7 @@
 
 use App\Filament\Resources\SubscriptionResource\Pages\ManageSubscriptions;
 use App\Filament\Resources\TextbookChapterResource\Pages\ManageTextbookChapters;
+use App\Mail\SubscriptionActivated;
 use App\Models\Category;
 use App\Models\Exam;
 use App\Models\Plan;
@@ -16,6 +17,7 @@ use Database\Seeders\ExamSeeder;
 use Database\Seeders\PlanSeeder;
 use Database\Seeders\RoleSeeder;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Livewire\Livewire;
@@ -240,4 +242,20 @@ it('lists every exam for staff', function () {
     $admin = User::factory()->create();
     $admin->assignRole('admin');
     $this->actingAs($admin)->get('/dashboard')->assertInertia(fn (Assert $page) => $page->has('exams', 2));
+});
+
+it('emails the student a welcome when the subscription is activated, once', function () {
+    Mail::fake();
+    $this->actingAs($this->student)->post('/subscription', ['immediate_access' => true, 'plan_id' => $this->plan1->id, 'payment_reference' => 'TXN-W'])->assertSessionHas('status');
+    Mail::assertNothingQueued();
+
+    $active = app(SubscriptionService::class)->activate(Subscription::firstOrFail(), $this->admin);
+
+    Mail::assertQueued(SubscriptionActivated::class, 1);
+    Mail::assertQueued(SubscriptionActivated::class, fn ($mail): bool => $mail->hasTo($this->student->email)
+        && str_contains($mail->envelope()->subject, 'MRCPWorld 1 Qbank'));
+    $html = (new SubscriptionActivated($active))->render();
+    expect($html)->toContain('Welcome, '.e($this->student->name))
+        ->toContain($active->ends_at->toFormattedDateString())
+        ->toContain(url('/dashboard'));
 });

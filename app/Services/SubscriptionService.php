@@ -2,13 +2,17 @@
 
 namespace App\Services;
 
+use App\Mail\SubscriptionActivated;
 use App\Models\Plan;
 use App\Models\Qbank;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Support\Notify;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * Who may open the content of a Qbank, and the manual subscription flow:
@@ -99,9 +103,24 @@ class SubscriptionService
             Notify::student($locked->user, 'Your subscription is active',
                 ($locked->qbank->name ?? 'Your Qbank').' is open until '.$locked->ends_at?->toFormattedDateString().'. Happy studying!',
                 '/dashboard', 'CheckCircle2', 'success');
+            $this->sendWelcome($locked);
 
             return $locked;
         }, 3);
+    }
+
+    /** The welcome email, queued after the commit; a mail problem never undoes the activation. */
+    private function sendWelcome(Subscription $subscription): void
+    {
+        $email = $subscription->user->email ?? null;
+        if (! is_string($email) || ! str_contains($email, '@')) {
+            return;
+        }
+        try {
+            Mail::to($subscription->user)->queue(new SubscriptionActivated($subscription));
+        } catch (Throwable $exception) {
+            Log::warning('Subscription welcome email failed', ['subscription' => $subscription->id, 'error' => $exception->getMessage()]);
+        }
     }
 
     /**
