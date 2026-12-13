@@ -13,7 +13,9 @@ export const sectionLinks: PublicLink[] = [
     { label: 'Features', href: '/#features' },
     { label: 'Subjects', href: '/#subjects' },
     { label: 'Pricing', href: '/#pricing' },
+    { label: 'How to buy', href: '/how-to-subscribe' },
     { label: 'FAQ', href: '/#faq' },
+    { label: 'About', href: '/about' },
 ];
 
 export const accountLinks: PublicLink[] = [
@@ -23,6 +25,7 @@ export const accountLinks: PublicLink[] = [
 
 export const companyLinks: PublicLink[] = [
     { label: 'About us', href: '/about' },
+    { label: 'How to subscribe', href: '/how-to-subscribe' },
     { label: 'Contact', href: '/contact' },
 ];
 

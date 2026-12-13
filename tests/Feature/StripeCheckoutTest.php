@@ -12,6 +12,7 @@ use App\Services\StripeCheckout;
 use App\Services\SubscriptionService;
 use App\Support\CurrentExam;
 use App\Support\PaymentAlerts;
+use App\Support\PurchaseWelcome;
 use App\Support\StripeWebhookHealth;
 use Database\Seeders\ExamSeeder;
 use Database\Seeders\PlanSeeder;
@@ -449,9 +450,25 @@ it('welcomes the student once after paying, with the Qbank, the end date and its
     $this->stripe->sessions['cs_test_1'] = ['id' => 'cs_test_1', 'payment_status' => 'paid', 'amount_total' => 800, 'currency' => 'gbp', 'payment_intent' => 'pi_w'];
 
     $this->get('/subscription/checkout/success?session_id=cs_test_1')->assertRedirect('/dashboard')
-        ->assertSessionHas('welcome', fn (array $welcome): bool => $welcome['qbank'] === $this->qbank1->name && $welcome['plan'] === '3 months'
+        ->assertSessionHas(PurchaseWelcome::SESSION_KEY, fn (array $welcome): bool => $welcome['qbank'] === $this->qbank1->name && $welcome['plan'] === '3 months'
             && $welcome['ends_at'] === Subscription::firstOrFail()->ends_at->toFormattedDateString() && array_keys($welcome['stats']) === ['questions', 'papers', 'chapters', 'images']);
 
+    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('flash.welcome.qbank', $this->qbank1->name));
+    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('flash.welcome', null));
+});
+
+it('keeps the welcome for a new student who must confirm the email first, then shows it once', function () {
+    $student = User::factory()->unverified()->create();
+    $this->actingAs($student)->post('/subscription/checkout', ['immediate_access' => true, 'plan_id' => $this->threeMonths->id]);
+    $this->stripe->sessions['cs_test_1'] = ['id' => 'cs_test_1', 'payment_status' => 'paid', 'amount_total' => 800, 'currency' => 'gbp', 'payment_intent' => 'pi_v'];
+
+    $this->get('/subscription/checkout/success?session_id=cs_test_1')->assertRedirect('/dashboard');
+    // The app waits for the email: the welcome is not used up on the way.
+    $this->get('/dashboard')->assertRedirect(route('verification.notice'));
+    $this->get(route('verification.notice'))->assertOk();
+    expect(session(PurchaseWelcome::SESSION_KEY))->not->toBeNull();
+
+    $student->markEmailAsVerified();
     $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('flash.welcome.qbank', $this->qbank1->name));
     $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('flash.welcome', null));
 });

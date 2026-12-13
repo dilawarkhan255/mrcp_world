@@ -8,6 +8,7 @@ use App\Support\CardPayments;
 use App\Support\CurrentExam;
 use App\Support\Impersonation;
 use App\Support\LegalText;
+use App\Support\PurchaseWelcome;
 use App\Support\ResumePrompt;
 use App\Support\StudentNavigation;
 use Illuminate\Http\Request;
@@ -56,7 +57,7 @@ class HandleInertiaRequests extends Middleware
                 'has_access' => (bool) $access,
                 'qbank' => $current->qbank?->name,
             ],
-            'flash' => ['status' => fn () => $request->session()->get('status'), 'welcome' => fn () => $request->session()->get('welcome')],
+            'flash' => ['status' => fn () => $request->session()->get('status'), 'welcome' => fn () => $request->session()->get('welcome') ?? PurchaseWelcome::take($request)],
             // "Continue where you left off?" once after a login or a return to the site (App\Support\ResumePrompt).
             'resumePrompt' => fn () => ResumePrompt::props($request),
             'protection' => fn () => $this->protection($request),

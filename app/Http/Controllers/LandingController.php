@@ -36,7 +36,7 @@ class LandingController extends Controller
 
         return Inertia::render('Welcome', [
             'exams' => $this->exams(),
-            'plans' => $this->plans(),
+            'plans' => self::plans(),
             'histogram' => $this->histogram(),
             'stats' => $this->stats(),
             'sample' => $this->sample(),
@@ -204,7 +204,7 @@ class LandingController extends Controller
      *
      * @return list<array{qbank: string|null, exams: list<string>, plans: list<array<string, mixed>>}>
      */
-    private function plans(): array
+    public static function plans(): array
     {
         return Plan::where('is_active', true)
             ->with(['qbank:id,name,is_active', 'qbank.exams' => fn ($query) => $query->where('is_active', true)->orderBy('sort_order')->select(['id', 'qbank_id', 'name'])])

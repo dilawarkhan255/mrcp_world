@@ -4,6 +4,7 @@ use App\Models\Category;
 use App\Models\Exam;
 use App\Models\Question;
 use Database\Seeders\ExamSeeder;
+use Database\Seeders\PlanSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -33,4 +34,17 @@ it('shows the About us page with real totals, the exams and the contact email', 
         ->toContain('index, follow');
     expect($this->get('/sitemap.xml')->getContent())->toContain(route('about'));
     expect(file_get_contents(resource_path('js/content/public-nav.ts')))->toContain("{ label: 'About us', href: '/about' }");
+});
+
+it('shows how to subscribe in four steps, with the real plans, linked from the top bar and the sign-up page', function () {
+    $this->seed(PlanSeeder::class);
+
+    $this->get('/how-to-subscribe')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('Legal/HowToSubscribe')->has('plans', 2)->where('demoSlug', fn ($slug) => is_string($slug)));
+    $html = $this->get('/how-to-subscribe')->getContent();
+    expect($html)->toContain('<title inertia>How to subscribe - ')->toContain('Confirm your email')->toContain('3 months for £8')->toContain('index, follow');
+    expect($this->get('/sitemap.xml')->getContent())->toContain(route('how-to-subscribe'));
+    expect(file_get_contents(resource_path('js/content/public-nav.ts')))->toContain("{ label: 'How to buy', href: '/how-to-subscribe' }")->toContain("{ label: 'About', href: '/about' }")
+        ->and(file_get_contents(resource_path('js/pages/auth/Register.vue')))->toContain('/how-to-subscribe')
+        ->and(file_get_contents(resource_path('js/pages/Welcome.vue')))->toContain('<SubscribeSteps :plans="plans" />');
 });

@@ -20,6 +20,7 @@ final class Prerender
         'Legal/Cookies' => 'prerender.legal',
         'Legal/Contact' => 'prerender.contact',
         'Legal/About' => 'prerender.about',
+        'Legal/HowToSubscribe' => 'prerender.how-to-subscribe',
     ];
 
     /** @param  array<string, mixed>  $page */

@@ -38,6 +38,8 @@ use App\Http\Controllers\TextbookController;
 use App\Http\Controllers\TutorChatController;
 use App\Http\Controllers\WelcomePreviewController;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Models\Exam;
+use App\Support\CardPayments;
 use App\Support\LegalText;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -59,6 +61,13 @@ Route::get('/contact', fn () => Inertia::render('Legal/Contact', [
 ]))->name('contact');
 // About us: what the site is, who it is for, real totals and how to reach the team.
 Route::get('/about', AboutController::class)->name('about');
+// How to subscribe: the four real steps (sign up and choose, pay by card, confirm the email, start), with drawings.
+Route::get('/how-to-subscribe', fn () => Inertia::render('Legal/HowToSubscribe', [
+    'appName' => (string) config('app.name'),
+    'plans' => LandingController::plans(),
+    'demoSlug' => Exam::where('is_active', true)->orderBy('sort_order')->orderBy('id')->value('slug'),
+    'card' => CardPayments::provider() !== null,
+]))->name('how-to-subscribe');
 // The Contact page form (public; a few messages a minute per visitor).
 Route::post('/contact', [ContactMessageController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
 Route::get('/cookie-settings', fn () => Inertia::render('Legal/Cookies', ['appName' => (string) config('app.name'), ...LegalText::document('cookies')]))->name('cookie-settings');

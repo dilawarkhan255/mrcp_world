@@ -46,9 +46,11 @@ class SubscriptionCheckoutController extends Controller
             // Open the Qbank just bought, not the demo of the exam selected before.
             CurrentExam::chooseQbank($request, (int) $subscription->qbank_id);
 
+            // A new student confirms the email before the app opens: the welcome waits for that.
+            PurchaseWelcome::remember($subscription);
+
             return redirect()->route('dashboard')
-                ->with('status', 'Thank you! Your payment was received and '.($subscription->qbank->name ?? 'your Qbank').' is open until '.$subscription->ends_at?->toFormattedDateString().'.')
-                ->with('welcome', PurchaseWelcome::props($subscription));
+                ->with('status', 'Thank you! Your payment was received and '.($subscription->qbank->name ?? 'your Qbank').' is open until '.$subscription->ends_at?->toFormattedDateString().'.');
         }
 
         // Some payment methods confirm a little later; the webhook will open access then.

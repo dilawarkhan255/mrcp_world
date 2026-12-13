@@ -8,6 +8,7 @@ use App\Models\PastPaper;
 use App\Models\Question;
 use App\Models\Subscription;
 use App\Models\TextbookChapter;
+use Illuminate\Http\Request;
 
 /**
  * The welcome a student sees once after paying (flash "welcome", shown by
@@ -16,6 +17,31 @@ use App\Models\TextbookChapter;
  */
 final class PurchaseWelcome
 {
+    /** Session key: the welcome waits here until the student can see the app (email confirmed). */
+    public const SESSION_KEY = 'purchase_welcome';
+
+    /** Keep the welcome for the first app page the student sees, even after confirming the email first. */
+    public static function remember(Subscription $subscription): void
+    {
+        session()->put(self::SESSION_KEY, self::props($subscription));
+    }
+
+    /**
+     * The welcome to show now, once: only to a student who can open the app (email confirmed),
+     * so a new student who must confirm the email first still sees it afterwards.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function take(Request $request): ?array
+    {
+        if ($request->user() === null || ! $request->user()->hasVerifiedEmail()) {
+            return null;
+        }
+        $welcome = $request->session()->pull(self::SESSION_KEY);
+
+        return is_array($welcome) ? $welcome : null;
+    }
+
     /** @return array{qbank: string, plan: string|null, ends_at: string|null, stats: array{questions: int, papers: int, chapters: int, images: int}} */
     public static function props(Subscription $subscription): array
     {

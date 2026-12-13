@@ -203,6 +203,10 @@ const submit = () => {
                     You can log in straight away. Your Qbank opens once the team confirms the payment.
                 </p>
                 <p class="text-center text-sm text-muted-foreground">
+                    Not sure how it works?
+                    <TextLink href="/how-to-subscribe" class="underline underline-offset-4">See the 4 steps</TextLink>
+                </p>
+                <p class="text-center text-sm text-muted-foreground">
                     Already have an account?
                     <TextLink :href="route('login')" class="underline underline-offset-4">Log in</TextLink>
                 </p>
