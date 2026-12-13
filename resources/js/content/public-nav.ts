@@ -21,10 +21,14 @@ export const accountLinks: PublicLink[] = [
     { label: 'Subscribe', href: '/#pricing' },
 ];
 
+export const companyLinks: PublicLink[] = [
+    { label: 'About us', href: '/about' },
+    { label: 'Contact', href: '/contact' },
+];
+
 export const legalLinks: PublicLink[] = [
     { label: 'Terms of use', href: '/terms' },
     { label: 'Privacy notice', href: '/privacy' },
     { label: 'Refund policy', href: '/refund-policy' },
-    { label: 'Contact', href: '/contact' },
     { label: 'Cookie settings', href: '/cookie-settings' },
 ];

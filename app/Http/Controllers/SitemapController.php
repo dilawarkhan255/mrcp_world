@@ -19,6 +19,7 @@ class SitemapController extends Controller
             $urls[] = ['loc' => route('landing.demo', $exam->slug), 'changefreq' => 'monthly', 'priority' => '0.7'];
         }
 
+        $urls[] = ['loc' => route('about'), 'changefreq' => 'monthly', 'priority' => '0.5'];
         $urls[] = ['loc' => route('legal.terms'), 'changefreq' => 'yearly', 'priority' => '0.3'];
         $urls[] = ['loc' => route('legal.privacy'), 'changefreq' => 'yearly', 'priority' => '0.3'];
         $urls[] = ['loc' => route('legal.refunds'), 'changefreq' => 'yearly', 'priority' => '0.3'];

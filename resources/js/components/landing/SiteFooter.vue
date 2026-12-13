@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { landingCopy } from '@/content/landing';
-import { accountLinks, legalLinks } from '@/content/public-nav';
+import { accountLinks, companyLinks, legalLinks } from '@/content/public-nav';
 import type { SharedData } from '@/types';
 import { usePage } from '@inertiajs/vue3';
 import { Mail, MapPin, MessageCircle, Phone, Smartphone } from 'lucide-vue-next';
@@ -16,12 +16,13 @@ const year = new Date().getFullYear();
 /** Page sections (Home, Features, Subjects, Pricing, FAQ) live in the top bar only. */
 const columns = [
     { title: 'Account', links: accountLinks },
+    { title: 'Company', links: companyLinks },
     { title: 'Legal', links: legalLinks },
 ];
 </script>
 <template>
     <footer class="border-t bg-card text-foreground">
-        <div class="mx-auto grid w-full max-w-[1280px] gap-10 px-5 py-12 sm:grid-cols-2 md:grid-cols-[2fr_1fr_1fr] md:gap-12 md:px-8 md:py-14">
+        <div class="mx-auto grid w-full max-w-[1280px] gap-10 px-5 py-12 sm:grid-cols-2 md:grid-cols-[2fr_1fr_1fr_1fr] md:gap-12 md:px-8 md:py-14">
             <!-- Brand and company details span the whole row on small tablets. -->
             <div class="space-y-4 sm:col-span-2 md:col-span-1">
                 <a href="/" class="inline-flex" :aria-label="props.appName + ', home page'">

@@ -178,6 +178,16 @@ class LandingController extends Controller
      */
     private function stats(): array
     {
+        return self::totals();
+    }
+
+    /**
+     * The same real totals, for other public pages (About us).
+     *
+     * @return array{questions: int, papers: int, chapters: int, images: int}
+     */
+    public static function totals(): array
+    {
         $exams = Exam::where('is_active', true)->get(['id', 'content_exam_id'])->map(fn (Exam $exam): int => $exam->contentId())->unique()->values();
 
         return [

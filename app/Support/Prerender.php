@@ -19,6 +19,7 @@ final class Prerender
         'Legal/Refunds' => 'prerender.legal',
         'Legal/Cookies' => 'prerender.legal',
         'Legal/Contact' => 'prerender.contact',
+        'Legal/About' => 'prerender.about',
     ];
 
     /** @param  array<string, mixed>  $page */

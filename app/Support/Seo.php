@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 final class Seo
 {
     /** Public pages search engines may index. */
-    private const INDEXED = ['home', 'landing.demo', 'legal.terms', 'legal.privacy', 'legal.refunds', 'contact', 'cookie-settings', 'register'];
+    private const INDEXED = ['home', 'landing.demo', 'legal.terms', 'legal.privacy', 'legal.refunds', 'contact', 'about', 'cookie-settings', 'register'];
 
     /**
      * @return array{title: string, description: string, canonical: string, robots: string, image: string, json_ld: string}
@@ -32,6 +32,7 @@ final class Seo
             'legal.terms' => ['Terms of use - '.$name, 'The terms that apply when you use '.$name.', the MRCP Part 1 and Part 2 question bank.'],
             'legal.privacy' => ['Privacy notice - '.$name, 'How '.$name.' collects, uses and protects your personal data.'],
             'legal.refunds' => ['Refund policy - '.$name, 'When you can get your money back for a '.$name.' subscription, and how to ask.'],
+            'about' => ['About us - '.$name, $name.' is an online question bank for the MRCP Part 1 and MRCP Part 2 written exams: exam-style MCQs with detailed explanations, past papers and timed mocks.'],
             'contact' => ['Contact - '.$name, 'Contact the '.$name.' team about subscriptions, payments or the MRCP question bank.'],
             'register' => ['Create your account - '.$name, 'Choose your MRCP Qbank and create your '.$name.' account.'],
             default => [$name, $default],

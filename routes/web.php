@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AboutController;
 use App\Http\Controllers\AdminContentDeleteController;
 use App\Http\Controllers\AiTutorController;
 use App\Http\Controllers\AtlasController;
@@ -56,6 +57,8 @@ Route::get('/contact', fn () => Inertia::render('Legal/Contact', [
     'whatsapp' => config('services.community.whatsapp_url') ?: null,
     'phone' => (string) config('legal.phone'),
 ]))->name('contact');
+// About us: what the site is, who it is for, real totals and how to reach the team.
+Route::get('/about', AboutController::class)->name('about');
 // The Contact page form (public; a few messages a minute per visitor).
 Route::post('/contact', [ContactMessageController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
 Route::get('/cookie-settings', fn () => Inertia::render('Legal/Cookies', ['appName' => (string) config('app.name'), ...LegalText::document('cookies')]))->name('cookie-settings');
