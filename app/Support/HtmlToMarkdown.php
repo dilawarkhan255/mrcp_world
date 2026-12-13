@@ -95,7 +95,11 @@ final class HtmlToMarkdown
                     ? $this->wrap(trim($this->inlineChildren($child)), '**')
                     : trim($this->inlineChildren($child)))."\n\n",
                 // A flow chart (boxes joined by arrows) reads as one line: Step → Step → Step.
-                'div' => preg_match('/\bflow\b/', $child->getAttribute('class')) === 1 ? "\n\n".$this->flow($child)."\n\n" : "\n\n".$this->blocks($child)."\n\n",
+                'div' => match (true) {
+                    preg_match('/\bflow\b/', $child->getAttribute('class')) === 1 => "\n\n".$this->flow($child)."\n\n",
+                    ($bar = $this->barRow($child)) !== null => "\n\n".$bar."\n\n",
+                    default => "\n\n".$this->blocks($child)."\n\n",
+                },
                 'section', 'article', 'figure' => "\n\n".$this->blocks($child)."\n\n",
                 'figcaption' => "\n\n".$this->wrap(trim($this->inlineChildren($child)), '*')."\n\n",
                 'img' => "\n\n".$this->image($child)."\n\n",
@@ -137,6 +141,38 @@ final class HtmlToMarkdown
             'p', 'div', 'ul', 'ol', 'table' => ' '.trim(preg_replace('/\s+/u', ' ', $this->blocks($node)) ?? '').' ',
             default => $inner,
         };
+    }
+
+    /**
+     * A row of a bar chart drawn with HTML (a label, an empty bar whose width
+     * is the value, then the value): "ANA: 97%", not "ANA97%". Null for any
+     * other block.
+     */
+    private function barRow(DOMElement $row): ?string
+    {
+        $bar = false;
+        foreach ($row->getElementsByTagName('*') as $element) {
+            if (trim($element->textContent) === ''
+                && preg_match('/(^|;)\s*width\s*:\s*[\d.]+%/i', $element->getAttribute('style')) === 1) {
+                $bar = true;
+                break;
+            }
+        }
+        if (! $bar) {
+            return null;
+        }
+        $parts = [];
+        foreach ($row->childNodes as $child) {
+            $text = trim(preg_replace('/\s+/u', ' ', $this->inlineNode($child)) ?? '');
+            if ($text !== '') {
+                $parts[] = $text;
+            }
+        }
+        if (count($parts) < 2) {
+            return null;
+        }
+
+        return array_shift($parts).': '.implode(' ', $parts);
     }
 
     /** The boxes of a flow chart, in order, joined by arrows. */

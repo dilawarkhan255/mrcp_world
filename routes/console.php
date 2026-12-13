@@ -3,6 +3,7 @@
 use App\Services\CandidateStatsService;
 use App\Services\KnowledgeTutorService;
 use App\Services\SubscriptionService;
+use App\Support\QuestionDiagram;
 use App\Support\SubjectNames;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -42,6 +43,11 @@ Artisan::command('subjects:tidy {--apply : Save the changes; without it the comm
     ], $changes));
     $this->info($this->option('apply') ? count($changes).' subjects updated.' : count($changes).' subjects would change. Run again with --apply to save.');
 })->purpose('Tidy subject names: remove list numbers (kept as the order) and fix common misspellings');
+
+Artisan::command('diagrams:refresh {--dry-run : Only count the diagrams that would change}', function () {
+    $result = QuestionDiagram::refreshAll((bool) $this->option('dry-run'));
+    $this->info($result['checked'].' diagrams checked, '.$result['changed'].($this->option('dry-run') ? ' would change.' : ' updated.'));
+})->purpose('Apply the current diagram cleaning and default colours to every saved MCQ diagram again');
 
 // Shared hosting has no Supervisor: each minute the scheduler starts a worker that
 // stops once the queue is empty. withoutOverlapping keeps a long PDF import running
