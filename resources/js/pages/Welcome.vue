@@ -34,7 +34,7 @@ const demoHref = computed(() => (demoSlug.value ? '/exams/' + demoSlug.value + '
     <Head :title="landingSeo.title" />
     <PublicLayout :app-name="appName" allow-dark :demo-href="demoHref">
         <Hero :demo-slug="demoSlug" :stats="stats" />
-        <ExamGrid :exams="exams" />
+        <ExamGrid :exams="exams" :plans="plans" />
         <FeatureSplit id="features" tone="white" :title="landingCopy.features.textbook.title" :body="landingCopy.features.textbook.body">
             <TextbookCard />
         </FeatureSplit>

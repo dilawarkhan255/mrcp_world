@@ -8,6 +8,8 @@ export interface LandingExam {
     /** Subjects with published MCQs, and published past papers, of the exam's bank. */
     subject_count?: number;
     paper_count?: number;
+    /** Names of the subjects students can open, in the students' order. */
+    subjects?: string[];
 }
 
 /** Real totals shown on the landing page. */

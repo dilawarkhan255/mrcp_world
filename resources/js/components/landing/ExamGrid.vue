@@ -1,10 +1,18 @@
 <script setup lang="ts">
 import { landingCopy } from '@/content/landing';
-import type { LandingExam } from '@/types/landing';
+import type { LandingExam, LandingPlan, LandingPlanGroup } from '@/types/landing';
+import { ArrowRight, BookOpen, FileText, Layers, PlayCircle } from 'lucide-vue-next';
 
-/** "Choose your exam": one card per exam with its real MCQ count, a demo and a sign-up button. */
-const props = defineProps<{ exams: LandingExam[] }>();
+/**
+ * "Choose your exam": one card per exam with its real totals (MCQs, past papers, subjects),
+ * a few of its subjects, the lowest real price of its Qbank, a demo and a sign-up button.
+ */
+const props = defineProps<{ exams: LandingExam[]; plans?: LandingPlanGroup[] }>();
+const copy = landingCopy.exams;
 const tints = ['teal', 'amber', 'indigo', 'plum'];
+/** How many subject names a card shows before "+N more". */
+const SUBJECTS_SHOWN = 6;
+
 function tileStyle(index: number): Record<string, string> {
     const tint = tints[index % tints.length];
     return { backgroundColor: `var(--tint-${tint}-bg)`, color: `var(--tint-${tint}-fg)` };
@@ -13,42 +21,112 @@ function tileStyle(index: number): Record<string, string> {
 function badge(exam: LandingExam): string {
     return exam.name.replace(/\s*qbank\s*/gi, ' ').trim() || exam.name;
 }
+/** Real totals only; a zero is left out rather than shown. */
+function figures(exam: LandingExam): { icon: typeof Layers; value: number; label: string }[] {
+    return [
+        { icon: Layers, value: exam.question_count, label: copy.mcqs },
+        { icon: FileText, value: exam.paper_count ?? 0, label: copy.papers },
+        { icon: BookOpen, value: exam.subject_count ?? 0, label: copy.subjects },
+    ].filter((figure) => figure.value > 0);
+}
+/** 10,636 → "10,600+"; small numbers stay exact. */
+function rounded(value: number): string {
+    return value >= 100 ? (Math.floor(value / 50) * 50).toLocaleString('en-GB') + '+' : String(value);
+}
+/** The cheapest real plan of the Qbank that holds this exam, if it is on sale. */
+function cheapest(exam: LandingExam): LandingPlan | null {
+    const group = (props.plans ?? []).find((g) => g.exams.includes(exam.name));
+    if (!group?.plans.length) return null;
+    return [...group.plans].sort((a, b) => Number(a.amount.replace(/,/g, '')) - Number(b.amount.replace(/,/g, '')))[0];
+}
 </script>
 <template>
     <section id="subjects" class="scroll-mt-24 bg-surface">
-        <div class="mx-auto w-full max-w-[1280px] px-5 pb-10 pt-4 md:px-8 md:pb-14 md:pt-6">
-            <h2 class="text-3xl font-bold tracking-tight text-ink sm:text-4xl">{{ landingCopy.exams.heading }}</h2>
-            <p class="mt-3 max-w-2xl text-muted-strong">{{ landingCopy.exams.intro }}</p>
+        <div class="mx-auto w-full max-w-[1280px] px-5 pb-12 pt-6 md:px-8 md:pb-16 md:pt-10">
+            <div class="mx-auto max-w-2xl text-center">
+                <h2 class="text-3xl font-bold tracking-tight text-ink sm:text-4xl">{{ copy.heading }}</h2>
+                <p class="mt-3 text-muted-strong">{{ copy.intro }}</p>
+            </div>
             <p v-if="!props.exams.length" class="mt-10 rounded-card border border-dashed bg-white p-10 text-center text-muted-soft">
-                {{ landingCopy.exams.empty }}
+                {{ copy.empty }}
             </p>
-            <div v-else class="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div
+                v-else
+                class="mx-auto mt-10 grid grid-cols-1 gap-6"
+                :class="props.exams.length === 2 ? 'max-w-5xl md:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3'"
+            >
                 <article
                     v-for="(exam, index) in props.exams"
                     :key="exam.id"
-                    class="flex h-full flex-col rounded-card border bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                    class="group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
                 >
-                    <span
-                        class="inline-flex h-12 items-center justify-center self-start whitespace-nowrap rounded-xl px-4 font-heading text-sm font-bold"
-                        :style="tileStyle(index)"
-                        aria-hidden="true"
-                        >{{ badge(exam) }}</span
-                    >
-                    <h3 class="mt-5 font-heading text-lg font-semibold text-ink">{{ exam.name }}</h3>
-                    <p class="mt-2 flex-1 text-sm leading-relaxed text-muted-soft">
-                        <template v-if="exam.question_count > 0">{{ landingCopy.exams.questions(exam.question_count) }}</template>
-                        <template v-if="exam.paper_count"> · {{ exam.paper_count }} {{ landingCopy.exams.papers.toLowerCase() }}</template>
-                    </p>
-                    <div class="mt-6 grid grid-cols-2 gap-3">
-                        <a
-                            :href="'/exams/' + exam.slug + '/demo'"
-                            class="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-control border border-border bg-white px-4 text-sm font-semibold text-ink transition hover:border-amber hover:text-[#d9620b] focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2"
+                    <!-- The logo gradient as a thin top edge. -->
+                    <span class="mw-stats-band absolute inset-x-0 top-0 h-1.5" aria-hidden="true"></span>
+                    <div class="flex flex-1 flex-col p-6 pt-7 sm:p-7 sm:pt-8">
+                        <div class="flex items-start justify-between gap-4">
+                            <div class="flex items-center gap-4">
+                                <span
+                                    class="inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl px-4 font-heading text-sm font-bold"
+                                    :style="tileStyle(index)"
+                                    aria-hidden="true"
+                                    >{{ badge(exam) }}</span
+                                >
+                                <h3 class="font-heading text-xl font-semibold text-ink">{{ exam.name }}</h3>
+                            </div>
+                            <p v-if="cheapest(exam)" class="shrink-0 text-right leading-tight">
+                                <span class="block text-xs font-medium text-muted-soft">{{ copy.from }}</span>
+                                <span class="font-heading text-xl font-bold text-ink">{{ cheapest(exam)!.price }}</span>
+                                <span v-if="cheapest(exam)!.duration" class="block text-xs text-muted-soft">/ {{ cheapest(exam)!.duration }}</span>
+                            </p>
+                        </div>
+
+                        <dl
+                            v-if="figures(exam).length"
+                            class="mt-6 grid gap-2 rounded-xl bg-surface p-3"
+                            :class="['grid-cols-1', 'grid-cols-2', 'grid-cols-3'][figures(exam).length - 1]"
                         >
-                            {{ landingCopy.exams.demo }}
-                        </a>
-                        <a :href="'/register?exam=' + exam.slug" class="mw-btn mw-btn-primary min-h-[44px] whitespace-nowrap">
-                            {{ landingCopy.exams.signUp }}
-                        </a>
+                            <div v-for="figure in figures(exam)" :key="figure.label" class="flex flex-col-reverse items-center px-1 text-center">
+                                <dt class="mt-0.5 text-[11px] font-medium uppercase tracking-wide text-muted-soft sm:text-xs">{{ figure.label }}</dt>
+                                <dd class="inline-flex items-center gap-1.5 font-heading text-lg font-bold tabular-nums text-ink sm:text-xl">
+                                    <component :is="figure.icon" class="hidden size-4 text-teal sm:block" aria-hidden="true" />
+                                    {{ rounded(figure.value) }}
+                                </dd>
+                            </div>
+                        </dl>
+
+                        <div v-if="exam.subjects?.length" class="mt-5 flex-1">
+                            <p class="text-xs font-semibold uppercase tracking-wide text-muted-soft">{{ copy.includes }}</p>
+                            <ul class="mt-2 flex flex-wrap gap-2">
+                                <li
+                                    v-for="subject in exam.subjects.slice(0, SUBJECTS_SHOWN)"
+                                    :key="subject"
+                                    class="rounded-full border bg-white px-3 py-1 text-xs font-medium text-muted-strong"
+                                >
+                                    {{ subject }}
+                                </li>
+                                <li
+                                    v-if="exam.subjects.length > SUBJECTS_SHOWN"
+                                    class="rounded-full bg-light-teal px-3 py-1 text-xs font-semibold text-dark-teal"
+                                >
+                                    {{ copy.more(exam.subjects.length - SUBJECTS_SHOWN) }}
+                                </li>
+                            </ul>
+                        </div>
+                        <div v-else class="flex-1"></div>
+
+                        <div class="mt-7 grid grid-cols-2 gap-3">
+                            <a
+                                :href="'/exams/' + exam.slug + '/demo'"
+                                class="inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-control border border-border bg-white px-4 text-sm font-semibold text-ink transition hover:border-amber hover:text-[#d9620b] focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2"
+                            >
+                                <PlayCircle class="size-4" aria-hidden="true" />
+                                {{ copy.demo }}
+                            </a>
+                            <a :href="'/register?exam=' + exam.slug" class="mw-btn mw-btn-primary min-h-[46px] gap-2 whitespace-nowrap">
+                                {{ copy.signUp }}
+                                <ArrowRight class="size-4 transition group-hover:translate-x-0.5" aria-hidden="true" />
+                            </a>
+                        </div>
                     </div>
                 </article>
             </div>

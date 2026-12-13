@@ -35,6 +35,7 @@ use App\Http\Controllers\SubscriptionCheckoutController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\TextbookController;
 use App\Http\Controllers\TutorChatController;
+use App\Http\Controllers\WelcomePreviewController;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Support\LegalText;
 use Illuminate\Support\Facades\Route;
@@ -155,6 +156,8 @@ Route::middleware(['auth', 'verified', 'subscribed'])->group(function () {
     });
     // "Preview as student" from the admin panel (staff who may view MCQs).
     Route::get('/staff/questions/{question}/preview', QuestionPreviewController::class)->whereNumber('question')->name('staff.question.preview');
+    // Staff only: the welcome window a student sees after paying, opened on the dashboard (nothing is saved).
+    Route::get('/staff/welcome-preview/{qbank?}', WelcomePreviewController::class)->whereNumber('qbank')->name('staff.welcome-preview');
     // Admin-only Delete buttons in the student app.
     Route::delete('/staff/questions/{question}', [AdminContentDeleteController::class, 'question'])->name('admin-delete.question');
     Route::delete('/staff/comments/{comment}', [AdminContentDeleteController::class, 'comment'])->name('admin-delete.comment');

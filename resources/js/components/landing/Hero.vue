@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { landingCopy } from '@/content/landing';
 import type { LandingStats } from '@/types/landing';
+import { CheckCircle2, Lock, Smartphone, Zap } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 /**
  * The centred hero of the original landing design: badge, title, one paragraph and
- * two buttons, then a line of real totals (MCQs, past papers, chapters, pictures).
+ * two buttons, four true promises, then a line of real totals (MCQs, past papers, chapters, pictures).
  */
 const props = defineProps<{ demoSlug: string | null; stats?: LandingStats | null }>();
 const copy = landingCopy.hero;
+/** One icon per promise, in the order of landing-copy.json (Stripe, instant access, any device, NICE/WHO). */
+const trustIcons = [Lock, Zap, Smartphone, CheckCircle2];
 
 /** Real totals, shown only once there is something to show (no invented numbers). */
 const figures = computed(() =>
@@ -48,6 +51,12 @@ function rounded(value: number): string {
                     {{ copy.secondary }}
                 </a>
             </div>
+            <ul class="mx-auto mt-8 flex max-w-3xl flex-wrap items-center justify-center gap-x-6 gap-y-3 text-sm font-medium text-muted-strong">
+                <li v-for="(promise, index) in copy.trust" :key="promise" class="inline-flex items-center gap-2">
+                    <component :is="trustIcons[index] ?? CheckCircle2" class="size-4 shrink-0 text-teal" aria-hidden="true" />
+                    {{ promise }}
+                </li>
+            </ul>
         </div>
 
         <!-- Real totals of what a subscriber gets today. -->
