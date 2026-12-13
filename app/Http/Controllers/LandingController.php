@@ -10,7 +10,6 @@ use App\Models\Plan;
 use App\Models\Question;
 use App\Models\ScoreDistribution;
 use App\Models\TextbookChapter;
-use App\Support\QuestionContent;
 use App\Support\ResumePrompt;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,41 +38,8 @@ class LandingController extends Controller
             'plans' => $this->plans(),
             'histogram' => $this->histogram(),
             'stats' => $this->stats(),
-            'showcase' => $this->showcase(),
             'appName' => (string) config('app.name'),
         ]);
-    }
-
-    /**
-     * A real free-demo MCQ with a picture (ECG, X-ray, diagram) for the hero:
-     * its first paragraph, the picture and the options, never the answer.
-     *
-     * @return array{exam: string, slug: string, subject: string|null, text: string, image: string|null, options: array<string, string>}|null
-     */
-    private function showcase(): ?array
-    {
-        $exams = Exam::where('is_active', true)->get(['id', 'content_exam_id', 'name', 'slug']);
-        $byContent = $exams->keyBy(fn (Exam $exam): int => $exam->contentId());
-        $question = Question::published()->where('is_demo', true)->whereIn('exam_id', $byContent->keys())
-            ->where('body', 'like', '%![%')->with('category:id,name')->orderBy('id')->first(['id', 'exam_id', 'category_id', 'body', 'options']);
-        $exam = $question === null ? null : $byContent->get($question->exam_id);
-        if ($question === null || $exam === null) {
-            return null;
-        }
-        $html = (string) QuestionContent::stemHtml($question->body);
-        preg_match('/<img [^>]*src="([^"]+)"/', $html, $image);
-        $first = trim(preg_split('/\n\s*\n/', trim((string) $question->body))[0] ?? '');
-        $text = trim(preg_replace('/\s+/', ' ', strip_tags((string) QuestionContent::html($first))) ?? '');
-
-        return [
-            'exam' => $exam->name,
-            'slug' => $exam->slug,
-            // Upload bookkeeping ("Unsorted") is hidden from students, as in QuestionLabels.vue.
-            'subject' => str_starts_with((string) $question->category?->name, 'Unsorted') ? null : $question->category?->name,
-            'text' => mb_strlen($text) > 240 ? rtrim(mb_substr($text, 0, 237)).'…' : $text,
-            'image' => $image[1] ?? null,
-            'options' => array_map('strval', (array) $question->options),
-        ];
     }
 
     /**

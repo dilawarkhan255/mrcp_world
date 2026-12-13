@@ -5,11 +5,6 @@
         <p>{{ data_get($copy, 'hero.badge') }}</p>
         <h1>{{ data_get($copy, 'hero.title') }}</h1>
         <p>{{ data_get($copy, 'hero.body') }}</p>
-        <ul>
-            @foreach ((array) data_get($copy, 'hero.trust', []) as $promise)
-                <li>{{ $promise }}</li>
-            @endforeach
-        </ul>
         @php($stats = (array) ($props['stats'] ?? []))
         <ul>
             @foreach (['questions', 'papers', 'chapters', 'images'] as $key)

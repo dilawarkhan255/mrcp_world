@@ -8,7 +8,6 @@ use App\Models\Plan;
 use App\Models\Qbank;
 use App\Models\Question;
 use App\Models\User;
-use App\Support\QuestionContent;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -297,7 +296,7 @@ it('gives the landing page a theme switch, a WhatsApp button and a back-to-top b
         // Exam cards show the exam's name ("MRCP 1"), not a short code.
         ->and(file_get_contents(resource_path('js/components/landing/ExamGrid.vue')))->toContain('{{ badge(exam) }}')->toContain('qbank')
         // The hero shows the real totals (MCQs, past papers, chapters, Image Atlas pictures).
-        ->and(file_get_contents(resource_path('js/pages/Welcome.vue')))->toContain('<Hero :demo-slug="demoSlug" :stats="stats" :showcase="showcase" />')
+        ->and(file_get_contents(resource_path('js/pages/Welcome.vue')))->toContain('<Hero :demo-slug="demoSlug" :stats="stats" />')
         ->and(file_get_contents(resource_path('js/components/landing/Hero.vue')))->toContain('landingCopy.stats.images')->toContain('rounded(figure.value)')->toContain('mw-stats-band')
         // The blue closing banner after the FAQ.
         ->and(file_get_contents(resource_path('js/pages/Welcome.vue')))->toContain('<FinalCta :plans="plans" :demo-slug="demoSlug" />');
@@ -356,21 +355,4 @@ it('shows the demo questions with a picture first', function () {
     $this->get('/exams/mrcp-part-1/demo')->assertInertia(fn (Assert $page) => $page
         ->where('questions.0.body', fn (string $body): bool => str_starts_with($body, 'ECG question'))
         ->where('questions.1.body', 'Text question'));
-});
-
-it('shows a real demo MCQ with a picture beside the hero, never its answer', function () {
-    $this->get('/')->assertInertia(fn (Assert $page) => $page->where('showcase', null));
-
-    Question::create(['exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'code' => 'DEMO-SHOW', 'is_published' => true, 'is_demo' => true,
-        'body' => "A 22-year-old man becomes oliguric after chemotherapy. ECG is shown. What is the diagnosis?\n\n![ECG](/storage/question-diagrams/".str_repeat('d', 40).".svg)\n\n*Tall, tented T waves.*",
-        'options' => ['A' => 'Contrast nephropathy', 'B' => 'Tumour lysis syndrome'], 'correct_option' => 'B', 'explanation' => 'Secret explanation']);
-
-    $this->get('/')->assertInertia(fn (Assert $page) => $page
-        ->where('showcase.text', 'A 22-year-old man becomes oliguric after chemotherapy. ECG is shown. What is the diagnosis?')
-        ->where('showcase.image', '/storage/question-diagrams/'.str_repeat('d', 40).'.svg?v='.QuestionContent::DIAGRAM_VERSION)
-        ->where('showcase.options', ['A' => 'Contrast nephropathy', 'B' => 'Tumour lysis syndrome'])
-        ->where('showcase.slug', 'mrcp-part-1')
-        ->missing('showcase.correct_option')
-        ->missing('showcase.explanation'));
-    $this->get('/')->assertDontSee('Secret explanation');
 });

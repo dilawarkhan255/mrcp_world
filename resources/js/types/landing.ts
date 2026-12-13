@@ -10,16 +10,6 @@ export interface LandingExam {
     paper_count?: number;
 }
 
-/** A real free-demo MCQ with a picture, shown in the hero (never its answer). */
-export interface LandingShowcase {
-    exam: string;
-    slug: string;
-    subject: string | null;
-    text: string;
-    image: string | null;
-    options: Record<string, string>;
-}
-
 /** Real totals shown on the landing page. */
 export interface LandingStats {
     questions: number;
