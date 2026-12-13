@@ -5,7 +5,18 @@
         "title": "Revise smarter. Walk into the exam knowing your score.",
         "body": "Practise exam-style MCQs by subject or past paper, with detailed explanations that cite NICE and WHO guidance where it applies. Sit timed mock exams and see exactly which subjects still need work.",
         "primary": "Find your exam",
-        "secondary": "Try a free demo"
+        "secondary": "Try a free demo",
+        "trust": [
+            "Secure card payment by Stripe",
+            "Access opens as soon as you pay",
+            "Works on phone, tablet and computer",
+            "Explanations cite NICE and WHO guidance"
+        ],
+        "showcase": {
+            "eyebrow": "A real question from the free demo",
+            "cta": "Answer it in the free demo",
+            "note": "Choose an answer to see the full explanation."
+        }
     },
     "stats": {
         "questions": "MCQs with full explanations",

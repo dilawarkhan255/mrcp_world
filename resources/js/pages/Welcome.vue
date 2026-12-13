@@ -13,7 +13,7 @@ import TextbookCard from '@/components/landing/TextbookCard.vue';
 import TopicProgressCard from '@/components/landing/TopicProgressCard.vue';
 import { landingCopy, landingSeo } from '@/content/landing';
 import PublicLayout from '@/layouts/PublicLayout.vue';
-import type { LandingExam, LandingHistogram, LandingPlanGroup, LandingStats } from '@/types/landing';
+import type { LandingExam, LandingHistogram, LandingPlanGroup, LandingShowcase, LandingStats } from '@/types/landing';
 import { Head } from '@inertiajs/vue3';
 import { computed } from 'vue';
 const props = defineProps<{
@@ -23,6 +23,8 @@ const props = defineProps<{
     histogram: LandingHistogram;
     /** Real totals, shown under the hero. */
     stats?: LandingStats;
+    /** A real demo MCQ with a picture, beside the hero text. */
+    showcase?: LandingShowcase | null;
 }>();
 /** Every "free demo" button opens the first exam's demo; without an exam the top bar goes to the exams. */
 const demoSlug = computed(() => props.exams[0]?.slug ?? null);
@@ -33,7 +35,7 @@ const demoHref = computed(() => (demoSlug.value ? '/exams/' + demoSlug.value + '
     <!-- The original landing design (centred hero, exams, three feature splits, plans), with the new top bar, footer and additions. -->
     <Head :title="landingSeo.title" />
     <PublicLayout :app-name="appName" allow-dark :demo-href="demoHref">
-        <Hero :demo-slug="demoSlug" :stats="stats" />
+        <Hero :demo-slug="demoSlug" :stats="stats" :showcase="showcase" />
         <ExamGrid :exams="exams" />
         <FeatureSplit id="features" tone="white" :title="landingCopy.features.textbook.title" :body="landingCopy.features.textbook.body">
             <TextbookCard />
