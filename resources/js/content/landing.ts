@@ -27,6 +27,15 @@ export const landingCopy = {
         more: (count: number): string => `+${count} more`,
         empty: 'Exams are being prepared. Check back shortly.',
     },
+    sample: {
+        ...shared.sample,
+        question: 'Question',
+        answer: 'Correct answer',
+        explanation: 'Explanation',
+        references: 'References',
+        continued: 'The full explanation goes on in the free demo.',
+        cta: 'Try this question in the free demo',
+    },
     features: shared.features,
     progress: {
         heading: 'Topic',

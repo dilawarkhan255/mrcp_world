@@ -10,6 +10,7 @@ use App\Models\Plan;
 use App\Models\Question;
 use App\Models\ScoreDistribution;
 use App\Models\TextbookChapter;
+use App\Support\QuestionContent;
 use App\Support\ResumePrompt;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,6 +39,7 @@ class LandingController extends Controller
             'plans' => $this->plans(),
             'histogram' => $this->histogram(),
             'stats' => $this->stats(),
+            'sample' => $this->sample(),
             'appName' => (string) config('app.name'),
         ]);
     }
@@ -84,6 +86,89 @@ class LandingController extends Controller
             'paper_count' => (int) ($papers[$exam->contentId()] ?? 0),
             'subjects' => $subjectNames->get($exam->contentId(), collect())->pluck('name')->values()->all(),
         ])->all();
+    }
+
+    /** Longest explanation excerpt shown on the home page, in characters of Markdown. */
+    private const SAMPLE_EXCERPT = 1800;
+
+    /**
+     * One real MCQ with its answer and the start of its explanation, to show the quality of the
+     * explanations. Only a free-demo MCQ is used (its answer is public in the demo anyway); the
+     * best one cites NICE or WHO, explains why the other options are wrong and has no picture.
+     *
+     * @return array{id: int, exam: string, slug: string, subject: string|null, body_html: string|null, options: array<string, string>, correct_option: string, explanation_html: string|null, more: bool, references: list<array{source: string, title: string, url: string|null, year: string|null}>}|null
+     */
+    private function sample(): ?array
+    {
+        $exams = Exam::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get(['id', 'content_exam_id', 'name', 'slug']);
+        $byContent = $exams->keyBy(fn (Exam $exam): int => $exam->contentId());
+        $candidates = Question::published()->where('is_demo', true)->whereIn('exam_id', $byContent->keys())
+            ->whereNotNull('explanation')->whereNotNull('correct_option')
+            ->with('category:id,name')->orderBy('id')->limit(100)
+            ->get(['id', 'exam_id', 'category_id', 'body', 'options', 'correct_option', 'explanation', 'references']);
+
+        $best = $candidates->filter(fn (Question $question): bool => isset(($question->options ?? [])[$question->correct_option]))
+            ->sortByDesc(fn (Question $question): int => $this->sampleScore($question))->first();
+        if ($best === null) {
+            return null;
+        }
+        $exam = $byContent[$best->exam_id];
+        [$excerpt, $more] = $this->excerpt((string) $best->explanation);
+
+        return [
+            'id' => $best->id,
+            'exam' => trim((string) preg_replace('/\s*qbank\s*/i', ' ', $exam->name)) ?: $exam->name,
+            'slug' => $exam->slug,
+            // Upload bookkeeping ("Unsorted (PDF import)") is not a subject to show.
+            'subject' => str_starts_with((string) $best->category?->name, 'Unsorted') ? null : $best->category?->name,
+            'body_html' => QuestionContent::stemHtml($best->body),
+            'options' => $best->options,
+            'correct_option' => $best->correct_option,
+            'explanation_html' => QuestionContent::explanationHtml($excerpt),
+            'more' => $more,
+            'references' => QuestionContent::cleanReferences($best->references) ?? [],
+        ];
+    }
+
+    /** How well an MCQ shows what the explanations are like (higher is better; ties keep the lowest id). */
+    private function sampleScore(Question $question): int
+    {
+        $explanation = (string) $question->explanation;
+        $sources = collect($question->references ?? [])->pluck('source')->all();
+        $length = mb_strlen($explanation);
+
+        return (array_intersect(['NICE', 'WHO'], $sources) !== [] || preg_match('/\b(NICE|WHO)\b/', $explanation) === 1 ? 8 : 0)
+            + (preg_match('/other options|why not|incorrect/i', $explanation) === 1 ? 4 : 0)
+            + (str_contains((string) $question->body, '![') ? 0 : 2)
+            + ($length >= 700 && $length <= 3000 ? 1 : 0);
+    }
+
+    /**
+     * The first paragraphs of an explanation, stopping before a summary table and near
+     * SAMPLE_EXCERPT characters; the flag says whether anything was left out.
+     *
+     * @return array{0: string, 1: bool}
+     */
+    private function excerpt(string $markdown): array
+    {
+        $blocks = preg_split('/\n\s*\n/', trim(str_replace("\r\n", "\n", $markdown))) ?: [];
+        $kept = [];
+        $length = 0;
+        foreach ($blocks as $block) {
+            $stop = str_starts_with(ltrim($block), '|') || preg_match('/^\*\*[^*\n]*(summary|table)[^*\n]*\*\*\s*$/i', trim($block)) === 1;
+            if ($kept !== [] && ($stop || $length + mb_strlen($block) > self::SAMPLE_EXCERPT)) {
+                // A heading kept last would stand alone: drop it.
+                if (preg_match('/^\*\*[^*\n]+\*\*:?\s*$/', trim(end($kept))) === 1) {
+                    array_pop($kept);
+                }
+
+                return [implode("\n\n", $kept), true];
+            }
+            $kept[] = $block;
+            $length += mb_strlen($block);
+        }
+
+        return [implode("\n\n", $kept), false];
     }
 
     /**

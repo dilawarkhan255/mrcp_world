@@ -363,3 +363,28 @@ it('shows the demo questions with a picture first', function () {
 it('lists the hero promises in the server HTML', function () {
     $this->get('/')->assertSee('Secure card payment by Stripe')->assertSee('Explanations cite NICE and WHO guidance');
 });
+
+it('shows a real free-demo MCQ with its answer and the start of its explanation', function () {
+    $this->get('/')->assertInertia(fn (Assert $page) => $page->where('sample', null));
+
+    $make = fn (string $code, array $extra) => Question::create(array_merge([
+        'exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'code' => $code, 'is_published' => true,
+        'body' => 'A case for '.$code, 'options' => ['A' => 'First', 'B' => 'Second'], 'correct_option' => 'B',
+    ], $extra));
+    // Not in the demo: never shown, however good its explanation.
+    $make('HIDDEN', ['is_demo' => false, 'explanation' => 'Hidden NICE explanation. Why the other options are wrong.', 'references' => [['source' => 'NICE', 'title' => 'NICE NG1']]]);
+    $make('PLAIN', ['is_demo' => true, 'explanation' => 'A plain explanation.']);
+    $best = $make('BEST', ['is_demo' => true,
+        'explanation' => "The answer is B because of the guidance.\n\n**Why the other options are wrong**\n\n- **A. First**: not this one.\n\n**Summary table**\n\n| a | b |\n| --- | --- |\n| 1 | 2 |",
+        'references' => [['source' => 'NICE', 'title' => 'NICE CG150 Headaches in over 12s'], ['source' => 'Other', 'title' => '']]]);
+
+    $this->get('/')->assertInertia(fn (Assert $page) => $page
+        ->where('sample.id', $best->id)
+        ->where('sample.correct_option', 'B')
+        ->where('sample.options', ['A' => 'First', 'B' => 'Second'])
+        ->where('sample.more', true)
+        ->where('sample.references', [['source' => 'NICE', 'title' => 'NICE CG150 Headaches in over 12s', 'url' => null, 'year' => null]])
+        ->where('sample.explanation_html', fn (string $html): bool => str_contains($html, 'because of the guidance') && str_contains($html, 'not this one') && ! str_contains($html, 'Summary table') && ! str_contains($html, '<table')));
+    // The server HTML carries it too; the hidden MCQ's explanation never appears.
+    $this->get('/')->assertSee('NICE CG150 Headaches in over 12s')->assertDontSee('Hidden NICE explanation');
+});

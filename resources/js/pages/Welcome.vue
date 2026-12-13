@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ExamGrid from '@/components/landing/ExamGrid.vue';
+import ExplanationSample from '@/components/landing/ExplanationSample.vue';
 import Faq from '@/components/landing/Faq.vue';
 import FeatureSplit from '@/components/landing/FeatureSplit.vue';
 import FinalCta from '@/components/landing/FinalCta.vue';
@@ -13,13 +14,14 @@ import TextbookCard from '@/components/landing/TextbookCard.vue';
 import TopicProgressCard from '@/components/landing/TopicProgressCard.vue';
 import { landingCopy, landingSeo } from '@/content/landing';
 import PublicLayout from '@/layouts/PublicLayout.vue';
-import type { LandingExam, LandingHistogram, LandingPlanGroup, LandingStats } from '@/types/landing';
+import type { LandingExam, LandingHistogram, LandingPlanGroup, LandingSample, LandingStats } from '@/types/landing';
 import { Head } from '@inertiajs/vue3';
 import { computed } from 'vue';
 const props = defineProps<{
     appName: string;
     exams: LandingExam[];
     plans: LandingPlanGroup[];
+    sample?: LandingSample | null;
     histogram: LandingHistogram;
     /** Real totals, shown under the hero. */
     stats?: LandingStats;
@@ -35,6 +37,7 @@ const demoHref = computed(() => (demoSlug.value ? '/exams/' + demoSlug.value + '
     <PublicLayout :app-name="appName" allow-dark :demo-href="demoHref">
         <Hero :demo-slug="demoSlug" :stats="stats" />
         <ExamGrid :exams="exams" :plans="plans" />
+        <ExplanationSample v-if="sample" :sample="sample" />
         <FeatureSplit id="features" tone="white" :title="landingCopy.features.textbook.title" :body="landingCopy.features.textbook.body">
             <TextbookCard />
         </FeatureSplit>

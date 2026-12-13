@@ -51,3 +51,18 @@ export interface LandingHistogram {
     is_sample: boolean;
     candidates: number;
 }
+
+/** A real free-demo MCQ with its answer and the start of its explanation (home page). */
+export interface LandingSample {
+    id: number;
+    exam: string;
+    slug: string;
+    subject: string | null;
+    body_html: string | null;
+    options: Record<string, string>;
+    correct_option: string;
+    explanation_html: string | null;
+    /** True when the explanation goes on beyond the excerpt. */
+    more: boolean;
+    references: { source: string; title: string; url: string | null; year: string | null }[];
+}

@@ -19,6 +19,11 @@
         "chapters": "Textbook chapters",
         "images": "Image Atlas pictures"
     },
+    "sample": {
+        "eyebrow": "A real question from the free demo",
+        "heading": "See how every answer is explained",
+        "intro": "Each explanation says why the answer is right and why the other options are wrong, and names the NICE or WHO guidance where it applies."
+    },
     "exams": {
         "heading": "Choose your exam",
         "intro": "Pick the exam you are sitting. MRCP 1 is in the MRCPWorld 1 Qbank and MRCP 2 in the MRCPWorld 2 Qbank."

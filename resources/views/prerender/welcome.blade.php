@@ -38,6 +38,29 @@
         @endforeach
     </section>
 
+    @php($sample = $props['sample'] ?? null)
+    @if (is_array($sample))
+        <section id="sample">
+            <h2>{{ data_get($copy, 'sample.heading') }}</h2>
+            <p>{{ data_get($copy, 'sample.intro') }}</p>
+            <article>
+                <p>{{ $sample['exam'] }}@if (! empty($sample['subject'])) · {{ $sample['subject'] }}@endif</p>
+                <div>{!! $sample['body_html'] ?? '' !!}</div>
+                <ol type="A">
+                    @foreach ((array) $sample['options'] as $key => $option)
+                        <li>{{ $key }}. {{ $option }}@if ($key === $sample['correct_option']) (correct answer)@endif</li>
+                    @endforeach
+                </ol>
+                <div>{!! $sample['explanation_html'] ?? '' !!}</div>
+                <ul>
+                    @foreach ((array) $sample['references'] as $reference)
+                        <li>{{ $reference['title'] }}</li>
+                    @endforeach
+                </ul>
+            </article>
+        </section>
+    @endif
+
     <section id="features">
         @foreach (['textbook', 'build', 'compare'] as $key)
             <h2>{{ data_get($copy, 'features.'.$key.'.title') }}</h2>
