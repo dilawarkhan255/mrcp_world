@@ -9,7 +9,7 @@ import { ArrowDown, ArrowRight, CornerDownRight, LogIn, RotateCcw } from 'lucide
 const screens = [
     { key: 'home', title: 'Home page', note: 'Press Sign up or Subscribe' },
     { key: 'signup', title: 'Sign up', note: 'Choose the Qbank and plan, enter your details' },
-    { key: 'stripe', title: 'Stripe payment', note: 'Pay by Visa or Mastercard' },
+    { key: 'stripe', title: 'Stripe payment', note: 'Pay by card, Apple Pay or Google Pay' },
     { key: 'email', title: 'Your inbox', note: 'Click the link to confirm your email' },
     { key: 'app', title: 'Your Qbank', note: 'The welcome window shows where to start' },
 ];

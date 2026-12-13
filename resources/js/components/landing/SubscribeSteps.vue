@@ -23,8 +23,8 @@ const steps = [
         body: 'Pick MRCP 1 or MRCP 2 and a 3 or 5 month plan, then enter your name, email and a password. Tick the box to start your access straight away.',
     },
     {
-        title: 'Pay securely by card',
-        body: 'You go to Stripe, our card payment partner, and pay with a Visa or Mastercard debit or credit card. We never see your card details.',
+        title: 'Pay securely',
+        body: 'You go to Stripe, our payment partner, and pay with a Visa or Mastercard card, Apple Pay or Google Pay. We never see your card details.',
     },
     {
         title: 'Confirm your email',
@@ -103,7 +103,11 @@ const steps = [
                         <text x="120" y="110.5" font-size="6.5" font-weight="700" fill="#fff" text-anchor="middle">
                             {{ price ? 'Pay ' + price : 'Pay' }}
                         </text>
-                        <text x="120" y="126" font-size="5" fill="#64748b" text-anchor="middle">Powered by Stripe</text>
+                        <rect x="74" y="119" width="44" height="9" rx="2" fill="#000" />
+                        <text x="96" y="125.6" font-size="5.2" font-weight="600" fill="#fff" text-anchor="middle">Apple Pay</text>
+                        <rect x="122" y="119" width="44" height="9" rx="2" fill="#fff" stroke="#cbd5e1" stroke-width="0.6" />
+                        <text x="133" y="125.6" font-size="5.6" font-weight="700" fill="#4285f4" text-anchor="middle">G</text>
+                        <text x="147" y="125.6" font-size="5.2" font-weight="500" fill="#5f6368" text-anchor="middle">Pay</text>
                     </g>
 
                     <!-- 3. The confirmation email -->

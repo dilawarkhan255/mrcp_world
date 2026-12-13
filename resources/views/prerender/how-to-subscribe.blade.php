@@ -4,7 +4,7 @@
     <p>Get your Qbank in 4 easy steps. You only need an email address and a bank card.</p>
     <ol>
         <li><strong>Choose your Qbank and sign up:</strong> pick MRCP 1 or MRCP 2 and a 3 or 5 month plan, then enter your name, email and a password.</li>
-        <li><strong>Pay securely by card</strong> on Stripe, our card payment partner. We never see your card details.</li>
+        <li><strong>Pay securely</strong> on Stripe, our payment partner, with a Visa or Mastercard card, Apple Pay or Google Pay. We never see your card details.</li>
         <li><strong>Confirm your email</strong> with the link we send you.</li>
         <li><strong>Start revising:</strong> your Qbank opens at once, with a welcome email that confirms your plan and end date.</li>
     </ol>

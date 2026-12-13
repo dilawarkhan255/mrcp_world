@@ -3,9 +3,8 @@ import AcceptedCards from '@/components/payment/AcceptedCards.vue';
 import { Lock } from 'lucide-vue-next';
 
 /**
- * What a student can pay with on Stripe Checkout. Only the cards we know are on (Visa and
- * Mastercard) are listed: American Express, Apple Pay or Google Pay are added here once the
- * owner has switched them on in the Stripe dashboard.
+ * What a student can pay with on Stripe Checkout: the ways that are on in the owner's
+ * Stripe dashboard (components/payment/PaymentLogos.vue).
  */
 </script>
 <template>

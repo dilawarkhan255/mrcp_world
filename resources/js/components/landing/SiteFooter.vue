@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PaymentLogos from '@/components/payment/PaymentLogos.vue';
 import { landingCopy } from '@/content/landing';
 import { accountLinks, companyLinks, legalLinks } from '@/content/public-nav';
 import type { SharedData } from '@/types';
@@ -13,6 +14,7 @@ const links = computed(() => page.props.links ?? { whatsapp: null, play_store: n
 const company = computed(() => page.props.company ?? { address: null, email: null, phone: null });
 const tel = computed(() => (company.value.phone ? 'tel:' + company.value.phone.replace(/[^\d+]/g, '') : ''));
 const year = new Date().getFullYear();
+const cardPayments = computed(() => !!page.props.payments?.card);
 /** Page sections (Home, Features, Subjects, Pricing, FAQ) live in the top bar only. */
 const columns = [
     { title: 'Account', links: accountLinks },
@@ -92,6 +94,11 @@ const columns = [
                 class="mx-auto flex w-full max-w-[1280px] flex-col gap-2 px-5 py-5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between md:px-8"
             >
                 <p>© {{ year }} {{ props.appName }}. {{ landingCopy.footer.rights }}</p>
+                <!-- The ways to pay that are on in Stripe (hidden while card payment is off). -->
+                <p v-if="cardPayments" class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs">Secure payment by Stripe</span>
+                    <PaymentLogos size="sm" />
+                </p>
                 <p>MRCP Part 1 and MRCP Part 2 Written</p>
             </div>
         </div>
