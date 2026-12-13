@@ -6,6 +6,7 @@ use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Support\Notify;
+use App\Support\PaymentAlerts;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Stripe\Exception\ApiErrorException;
@@ -151,6 +152,7 @@ class StripeCheckout
             Notify::staffWith('billing.subscriptions.manage', 'Card payment received',
                 ($active->user->name ?? 'A student').' paid '.($active->qbank->name ?? 'a Qbank').' by card. Access is open.',
                 '/admin/subscriptions', 'heroicon-o-credit-card', 'success');
+            PaymentAlerts::send($active, 'New card payment', ($active->user->name ?? 'A student').' paid for '.($active->qbank->name ?? 'a Qbank').' by card. Access opened automatically.');
 
             return $refund === null ? $active : $this->applyRefund($active, (int) $refund->amount_refunded, $refund->currency, false);
         }, 3);
@@ -211,6 +213,7 @@ class StripeCheckout
             Notify::staffWith('billing.subscriptions.manage', 'Card payment partly refunded',
                 $student.': '.$refunded.' refunded for '.$qbank.'. Access was kept.',
                 '/admin/subscriptions', 'heroicon-o-receipt-refund', 'warning');
+            PaymentAlerts::send($subscription, 'Card payment partly refunded', $student.': '.$refunded.' refunded for '.$qbank.'. Access was kept; deactivate it in the admin panel if it should end.');
 
             return $subscription;
         }
@@ -226,6 +229,7 @@ class StripeCheckout
         Notify::staffWith('billing.subscriptions.manage', 'Card payment refunded',
             $student.': '.$refunded.' refunded for '.$qbank.'. '.($beforeAccess ? 'Access was never opened.' : 'Access was closed automatically.'),
             '/admin/subscriptions', 'heroicon-o-receipt-refund', 'warning');
+        PaymentAlerts::send($subscription, 'Card payment refunded', $student.': '.$refunded.' refunded for '.$qbank.'. '.($beforeAccess ? 'Access was never opened.' : 'Access was closed automatically.'));
 
         return $subscription->refresh();
     }

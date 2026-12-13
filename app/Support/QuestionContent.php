@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Question;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -29,8 +30,33 @@ final class QuestionContent
             return null;
         }
 
-        return trim((string) Str::markdown($markdown, self::MARKDOWN_OPTIONS));
+        $html = trim((string) Str::markdown($markdown, self::MARKDOWN_OPTIONS));
+
+        // Browsers keep a saved diagram for a week: the version makes them fetch it again after diagrams:refresh.
+        return preg_replace('#(/storage/question-diagrams/[0-9a-f]{40}\.svg)(?=")#', '$1?v='.self::DIAGRAM_VERSION, $html) ?? $html;
     }
+
+    /**
+     * The question text: like html(), but a diagram whose labels name the
+     * answer is shown from its copy without them (QuestionDiagram::STEM_SUFFIX).
+     */
+    public static function stemHtml(?string $markdown): ?string
+    {
+        $html = self::html($markdown);
+        if ($html === null || ! str_contains($html, '/storage/question-diagrams/')) {
+            return $html;
+        }
+        $disk = Storage::disk('public');
+
+        return preg_replace_callback('#/storage/question-diagrams/([0-9a-f]{40})\.svg(?=[?"])#', function (array $match) use ($disk): string {
+            $stem = 'question-diagrams/'.$match[1].QuestionDiagram::STEM_SUFFIX;
+
+            return $disk->exists($stem) ? '/storage/'.$stem : $match[0];
+        }, $html) ?? $html;
+    }
+
+    /** Raise when the saved diagrams are refreshed with a new look (QuestionDiagram, diagrams:refresh). */
+    public const DIAGRAM_VERSION = 2;
 
     /**
      * The explanation as HTML, its section headings marked by kind: a paragraph that is only bold

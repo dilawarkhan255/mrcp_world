@@ -31,7 +31,7 @@ class QuestionPreviewController extends Controller
                 'id' => $model->id,
                 'code' => $model->code,
                 'body' => $snapshot['body'],
-                'body_html' => QuestionContent::html($snapshot['body']),
+                'body_html' => QuestionContent::stemHtml($snapshot['body']),
                 'options' => $snapshot['options'],
                 'labels' => [
                     'subject' => $model->category?->name,

@@ -5,6 +5,7 @@ import AppShell from '@/components/AppShell.vue';
 import AppSidebar from '@/components/AppSidebar.vue';
 import AppSidebarHeader from '@/components/AppSidebarHeader.vue';
 import ResumePrompt from '@/components/practice/ResumePrompt.vue';
+import PurchaseWelcome from '@/components/PurchaseWelcome.vue';
 import type { BreadcrumbItemType } from '@/types';
 
 interface Props {
@@ -25,5 +26,6 @@ withDefaults(defineProps<Props>(), {
             <slot />
         </AppContent>
         <ResumePrompt />
+        <PurchaseWelcome />
     </AppShell>
 </template>

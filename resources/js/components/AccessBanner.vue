@@ -9,7 +9,8 @@ import { computed } from 'vue';
  * free demo questions.
  */
 const page = usePage<SharedData>();
-const status = computed(() => page.props.flash?.status ?? null);
+// After a payment the welcome window (PurchaseWelcome.vue) says it instead.
+const status = computed(() => (page.props.flash?.welcome ? null : (page.props.flash?.status ?? null)));
 const access = computed(() => page.props.access ?? null);
 const onSubscription = computed(() => page.url.startsWith('/subscription'));
 const impersonator = computed(() => page.props.auth?.impersonator ?? null);

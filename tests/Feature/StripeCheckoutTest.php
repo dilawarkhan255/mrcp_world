@@ -1,5 +1,7 @@
 <?php
 
+use App\Mail\PaymentAlert;
+use App\Mail\SubscriptionActivated;
 use App\Models\Exam;
 use App\Models\Plan;
 use App\Models\Qbank;
@@ -9,12 +11,14 @@ use App\Models\User;
 use App\Services\StripeCheckout;
 use App\Services\SubscriptionService;
 use App\Support\CurrentExam;
+use App\Support\PaymentAlerts;
 use App\Support\StripeWebhookHealth;
 use Database\Seeders\ExamSeeder;
 use Database\Seeders\PlanSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -406,4 +410,48 @@ it('selects an exam of a bought Qbank when the student has chosen none', functio
     $request->setUserResolver(fn () => $student);
     expect(CurrentExam::selected($request)->id)->toBe($exam2->id)
         ->and(CurrentExam::hasAccess($request))->toBeTrue();
+});
+
+it('emails the site owners about a card payment and a refund, once each, and the student a welcome', function () {
+    Mail::fake();
+    config(['legal.email' => 'owner@example.test', 'mail.payment_alerts' => ' Partner@Example.test , owner@example.test, not-an-email ']);
+    expect(PaymentAlerts::recipients())->toBe(['owner@example.test', 'partner@example.test']);
+
+    $student = paidByCard($this);
+    // Stripe may send the confirmation again: no second email.
+    stripeWebhook('checkout.session.completed', ['id' => 'cs_test_1', 'payment_status' => 'paid', 'amount_total' => 800, 'currency' => 'gbp', 'payment_intent' => 'pi_paid'])->assertOk();
+
+    Mail::assertQueued(PaymentAlert::class, 2);
+    Mail::assertQueued(PaymentAlert::class, fn (PaymentAlert $mail): bool => $mail->hasTo('partner@example.test')
+        && $mail->headline === 'New card payment' && str_contains($mail->render(), $student->email) && str_contains($mail->render(), '£8'));
+    Mail::assertQueued(SubscriptionActivated::class, 1);
+
+    stripeWebhook('charge.refunded', ['object' => 'charge', 'id' => 'ch_1', 'payment_intent' => 'pi_paid', 'amount' => 800, 'amount_refunded' => 800, 'refunded' => true, 'currency' => 'gbp'])->assertOk();
+    Mail::assertQueued(PaymentAlert::class, fn (PaymentAlert $mail): bool => $mail->headline === 'Card payment refunded' && $mail->hasTo('owner@example.test'));
+    Mail::assertQueued(PaymentAlert::class, 4);
+});
+
+it('emails the site owners when a student asks for a manual subscription', function () {
+    config(['services.stripe.secret' => null]);
+    Mail::fake();
+    config(['legal.email' => 'owner@example.test', 'mail.payment_alerts' => '']);
+    $student = User::factory()->create();
+
+    $this->actingAs($student)->post('/subscription', ['immediate_access' => true, 'plan_id' => $this->threeMonths->id, 'payment_reference' => 'TXN-1'])->assertSessionHas('status');
+
+    Mail::assertQueued(PaymentAlert::class, fn (PaymentAlert $mail): bool => $mail->hasTo('owner@example.test')
+        && $mail->headline === 'New subscription request' && str_contains($mail->render(), 'TXN-1'));
+});
+
+it('welcomes the student once after paying, with the Qbank, the end date and its real totals', function () {
+    $student = User::factory()->create();
+    $this->actingAs($student)->post('/subscription/checkout', ['immediate_access' => true, 'plan_id' => $this->threeMonths->id]);
+    $this->stripe->sessions['cs_test_1'] = ['id' => 'cs_test_1', 'payment_status' => 'paid', 'amount_total' => 800, 'currency' => 'gbp', 'payment_intent' => 'pi_w'];
+
+    $this->get('/subscription/checkout/success?session_id=cs_test_1')->assertRedirect('/dashboard')
+        ->assertSessionHas('welcome', fn (array $welcome): bool => $welcome['qbank'] === $this->qbank1->name && $welcome['plan'] === '3 months'
+            && $welcome['ends_at'] === Subscription::firstOrFail()->ends_at->toFormattedDateString() && array_keys($welcome['stats']) === ['questions', 'papers', 'chapters', 'images']);
+
+    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('flash.welcome.qbank', $this->qbank1->name));
+    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('flash.welcome', null));
 });

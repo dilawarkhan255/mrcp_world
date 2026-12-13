@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\QuestionContent;
 use App\Support\QuestionDiagram;
 use Illuminate\Support\Facades\Storage;
 
@@ -64,5 +65,37 @@ it('refreshes the saved diagrams in place with diagrams:refresh', function () {
     $this->artisan('diagrams:refresh')->expectsOutput('1 diagrams checked, 1 updated.')->assertSuccessful();
     expect(Storage::disk('public')->get('question-diagrams/old.svg'))->toContain('id="mw-diagram"');
 
+    $this->artisan('diagrams:refresh')->expectsOutput('1 diagrams checked, 0 updated.')->assertSuccessful();
+});
+
+it('links saved diagrams with a version, so browsers fetch a refreshed one', function () {
+    $html = (string) QuestionContent::html('![Flowchart](/storage/question-diagrams/'.str_repeat('a', 40).'.svg)');
+
+    expect($html)->toContain('.svg?v='.QuestionContent::DIAGRAM_VERSION.'"');
+});
+
+it('shows a diagram in the question without the labels that name the answer, and with them in the explanation', function () {
+    Storage::fake('public');
+    $url = (string) QuestionDiagram::store('<svg viewBox="0 0 600 200"><path d="M0 100 H600" stroke="#000"/>'
+        .'<text class="ann" x="500" y="50">J (Osborn) wave - hypothermia</text><text x="10" y="20">Lead II</text></svg>');
+    $hash = basename($url, '.svg');
+    expect(Storage::disk('public')->get('question-diagrams/'.$hash.'.stem.svg'))->not->toContain('hypothermia')->toContain('Lead II');
+
+    $markdown = '![ECG]('.$url.')';
+    expect(QuestionContent::stemHtml($markdown))->toContain($hash.'.stem.svg')
+        ->and(QuestionContent::html($markdown))->toContain($hash.'.svg?v=')->not->toContain('.stem.svg');
+
+    // A drawing without answer labels has no copy and is shown as it is.
+    $plain = (string) QuestionDiagram::store('<svg viewBox="0 0 10 10"><rect width="5" height="5" fill="red"/></svg>');
+    expect(QuestionContent::stemHtml('![d]('.$plain.')'))->toContain(basename($plain, '.svg').'.svg?v=');
+});
+
+it('makes the copies without answer labels for saved diagrams with diagrams:refresh', function () {
+    Storage::fake('public');
+    Storage::disk('public')->put('question-diagrams/'.str_repeat('b', 40).'.svg', '<svg viewBox="0 0 10 10"><text class="ann">Answer</text></svg>');
+
+    $this->artisan('diagrams:refresh')->expectsOutput('1 diagrams checked, 1 updated.')->assertSuccessful();
+
+    expect(Storage::disk('public')->get('question-diagrams/'.str_repeat('b', 40).'.stem.svg'))->not->toContain('Answer');
     $this->artisan('diagrams:refresh')->expectsOutput('1 diagrams checked, 0 updated.')->assertSuccessful();
 });

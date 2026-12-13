@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\StripeCheckout;
 use App\Support\CurrentExam;
 use App\Support\ImmediateAccessConsent;
+use App\Support\PurchaseWelcome;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -46,7 +47,8 @@ class SubscriptionCheckoutController extends Controller
             CurrentExam::chooseQbank($request, (int) $subscription->qbank_id);
 
             return redirect()->route('dashboard')
-                ->with('status', 'Thank you! Your payment was received and '.($subscription->qbank->name ?? 'your Qbank').' is open until '.$subscription->ends_at?->toFormattedDateString().'.');
+                ->with('status', 'Thank you! Your payment was received and '.($subscription->qbank->name ?? 'your Qbank').' is open until '.$subscription->ends_at?->toFormattedDateString().'.')
+                ->with('welcome', PurchaseWelcome::props($subscription));
         }
 
         // Some payment methods confirm a little later; the webhook will open access then.

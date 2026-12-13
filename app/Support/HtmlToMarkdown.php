@@ -253,6 +253,7 @@ final class HtmlToMarkdown
         if ($rows === []) {
             return '';
         }
+        $rows = self::joinSplitLimits($rows);
         $width = max(array_map('count', $rows));
         $lines = [];
         foreach ($rows as $index => $cells) {
@@ -267,6 +268,33 @@ final class HtmlToMarkdown
     }
 
     /** Escapes the characters that would start Markdown formatting by accident. */
+    /**
+     * Some uploaded pages break a limit such as "<10" across two rows: the
+     * row ends in "&lt" and the next one reads "10 | undefined". Joined back
+     * into one cell: "<10".
+     *
+     * @param  list<list<string>>  $rows
+     * @return list<list<string>>
+     */
+    public static function joinSplitLimits(array $rows): array
+    {
+        $joined = [];
+        for ($i = 0, $count = count($rows); $i < $count; $i++) {
+            $cells = $rows[$i];
+            $next = $rows[$i + 1] ?? null;
+            $last = count($cells) - 1;
+            $sign = ['&lt' => '<', '&lt;' => '<', '<' => '<', '&gt' => '>', '&gt;' => '>', '>' => '>', '≤' => '≤', '≥' => '≥'][trim($cells[$last] ?? '')] ?? null;
+            if ($sign !== null && $next !== null && count($next) >= 2 && trim($next[1]) === 'undefined' && trim($next[0]) !== ''
+                && implode('', array_map('trim', array_slice($next, 2))) === '') {
+                $cells[$last] = $sign.trim($next[0]);
+                $i++;
+            }
+            $joined[] = $cells;
+        }
+
+        return $joined;
+    }
+
     private function escape(string $text): string
     {
         return preg_replace('/([*_`\\\\])/', '\\\\$1', $text) ?? $text;

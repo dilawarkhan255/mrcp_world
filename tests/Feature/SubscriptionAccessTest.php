@@ -247,7 +247,7 @@ it('lists every exam for staff', function () {
 it('emails the student a welcome when the subscription is activated, once', function () {
     Mail::fake();
     $this->actingAs($this->student)->post('/subscription', ['immediate_access' => true, 'plan_id' => $this->plan1->id, 'payment_reference' => 'TXN-W'])->assertSessionHas('status');
-    Mail::assertNothingQueued();
+    Mail::assertNotQueued(SubscriptionActivated::class);
 
     $active = app(SubscriptionService::class)->activate(Subscription::firstOrFail(), $this->admin);
 
@@ -255,7 +255,7 @@ it('emails the student a welcome when the subscription is activated, once', func
     Mail::assertQueued(SubscriptionActivated::class, fn ($mail): bool => $mail->hasTo($this->student->email)
         && str_contains($mail->envelope()->subject, 'MRCPWorld 1 Qbank'));
     $html = (new SubscriptionActivated($active))->render();
-    expect($html)->toContain('Welcome, '.e($this->student->name))
+    expect($html)->toContain('Welcome to '.e(config('app.name')).', '.e($this->student->name))
         ->toContain($active->ends_at->toFormattedDateString())
         ->toContain(url('/dashboard'));
 });

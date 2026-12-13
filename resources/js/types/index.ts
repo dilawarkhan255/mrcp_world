@@ -76,7 +76,7 @@ export interface SharedData {
     links?: CommunityLinks;
     company?: CompanyDetails;
     access?: AccessState | null;
-    flash?: { status: string | null };
+    flash?: { status: string | null; welcome?: PurchaseWelcomeData | null };
     resumePrompt?: ResumePromptData | null;
     /** The AI tutor (Claude) is on when an API key is configured. */
     ai?: { enabled: boolean };
@@ -111,3 +111,11 @@ export interface User {
 }
 
 export type BreadcrumbItemType = BreadcrumbItem;
+
+/** Shown once after a card payment (App\Support\PurchaseWelcome). */
+export interface PurchaseWelcomeData {
+    qbank: string;
+    plan: string | null;
+    ends_at: string | null;
+    stats: { questions: number; papers: number; chapters: number; images: number };
+}

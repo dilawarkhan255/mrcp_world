@@ -347,3 +347,12 @@ it('serves llms.txt with the real totals, exams and plans', function () {
         ->toContain('3 exam-style MCQs')->toContain('### MRCP Part 1')->toContain('/exams/mrcp-part-1/demo')
         ->toContain('3 months £8')->toContain('**Can I try it before paying?**');
 });
+
+it('shows the demo questions with a picture first', function () {
+    Question::create(['exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'code' => 'DEMO-TXT', 'body' => 'Text question', 'options' => ['A' => 'One', 'B' => 'Two'], 'correct_option' => 'A', 'is_published' => true, 'is_demo' => true]);
+    Question::create(['exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'code' => 'DEMO-ECG', 'body' => "ECG question\n\n![ECG](/storage/question-diagrams/".str_repeat('c', 40).'.svg)', 'options' => ['A' => 'One', 'B' => 'Two'], 'correct_option' => 'A', 'is_published' => true, 'is_demo' => true]);
+
+    $this->get('/exams/mrcp-part-1/demo')->assertInertia(fn (Assert $page) => $page
+        ->where('questions.0.body', fn (string $body): bool => str_starts_with($body, 'ECG question'))
+        ->where('questions.1.body', 'Text question'));
+});

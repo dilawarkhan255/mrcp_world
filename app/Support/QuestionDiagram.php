@@ -38,8 +38,55 @@ final class QuestionDiagram
         if (! $disk->exists($path)) {
             $disk->put($path, $clean);
         }
+        self::storeStemCopy($path, $clean);
 
         return '/storage/'.$path;
+    }
+
+    /** Ending of the copy shown in a question: without the labels that name the answer. */
+    public const STEM_SUFFIX = '.stem.svg';
+
+    /**
+     * The pages hide a diagram's answer labels (class "ann", such as "J wave
+     * - hypothermia" on an ECG) until the MCQ is answered. A drawing with such
+     * labels gets a copy without them, which the question shows
+     * (QuestionContent::stemHtml); the explanation keeps the labelled one.
+     */
+    private static function storeStemCopy(string $path, string $svg): void
+    {
+        $disk = Storage::disk('public');
+        $stem = substr($path, 0, -4).self::STEM_SUFFIX;
+        $plain = self::withoutAnswers($svg);
+        if ($plain === null) {
+            $disk->delete($stem);
+
+            return;
+        }
+        if (! $disk->exists($stem) || $disk->get($stem) !== $plain) {
+            $disk->put($stem, $plain);
+        }
+    }
+
+    /** The SVG without its answer labels, or null when it has none. */
+    public static function withoutAnswers(string $svg): ?string
+    {
+        if (preg_match('/class="[^"]*\bann\b/', $svg) !== 1) {
+            return null;
+        }
+        $document = new DOMDocument;
+        $previous = libxml_use_internal_errors(true);
+        $loaded = $document->loadXML($svg, LIBXML_NONET);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+        if (! $loaded || $document->documentElement === null) {
+            return null;
+        }
+        $labels = (new DOMXPath($document))->query('//*[contains(concat(" ", normalize-space(@class), " "), " ann ")]');
+        foreach (iterator_to_array($labels ?: []) as $label) {
+            $label->parentNode?->removeChild($label);
+        }
+
+        return $document->saveXML($document->documentElement) ?: null;
     }
 
     /** The SVG without anything that could run or load: null if it is not an SVG. */
@@ -253,16 +300,22 @@ final class QuestionDiagram
         $checked = 0;
         $changed = 0;
         foreach ($disk->files(self::DIRECTORY) as $path) {
-            if (! str_ends_with($path, '.svg')) {
+            if (! str_ends_with($path, '.svg') || str_ends_with($path, self::STEM_SUFFIX)) {
                 continue;
             }
             $checked++;
             $svg = (string) $disk->get($path);
             $clean = self::sanitise($svg);
-            if ($clean !== null && $clean !== $svg) {
+            $stem = substr($path, 0, -4).self::STEM_SUFFIX;
+            $plain = self::withoutAnswers($clean ?? $svg);
+            $stemStale = $plain !== null ? ! $disk->exists($stem) || $disk->get($stem) !== $plain : $disk->exists($stem);
+            if (($clean !== null && $clean !== $svg) || $stemStale) {
                 $changed++;
                 if (! $dryRun) {
-                    $disk->put($path, $clean);
+                    if ($clean !== null) {
+                        $disk->put($path, $clean);
+                    }
+                    self::storeStemCopy($path, $clean ?? $svg);
                 }
             }
         }

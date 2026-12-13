@@ -113,4 +113,16 @@ return [
         'name' => env('MAIL_FROM_NAME', 'Example'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Payment alerts
+    |--------------------------------------------------------------------------
+    |
+    | Extra addresses (comma separated) that get an email for every card
+    | payment, subscription request and refund, besides LEGAL_CONTACT_EMAIL.
+    |
+    */
+
+    'payment_alerts' => env('PAYMENT_ALERT_EMAILS', ''),
+
 ];

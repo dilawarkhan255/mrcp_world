@@ -359,7 +359,7 @@ class PracticeService
             'position' => $item->position,
             'code' => $snapshot['code'],
             'body' => $snapshot['body'],
-            'body_html' => QuestionContent::html($snapshot['body']),
+            'body_html' => QuestionContent::stemHtml($snapshot['body']),
             'options' => $snapshot['options'],
             'selected_option' => $item->selected_option,
             'is_read' => $item->read_at !== null,

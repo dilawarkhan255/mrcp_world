@@ -30,9 +30,10 @@ class ExamDemoController extends Controller
         }
 
         $exam = $this->exam($slug);
-        // Main MCQ bank questions first, then those from past papers.
+        // Questions with a picture (ECG, X-ray, diagram) first, then the main MCQ bank, then past papers.
         $questions = $this->demoQuestions($exam)
             ->with(['pastPaper:id,title', 'category:id,name'])
+            ->orderByRaw('case when body like ? then 0 else 1 end', ['%![%'])
             ->orderByRaw('past_paper_id is not null')
             ->orderBy('id')
             ->limit(10)
@@ -48,7 +49,7 @@ class ExamDemoController extends Controller
             'questions' => $questions->map(fn (Question $question): array => [
                 'id' => $question->id,
                 'body' => $question->body,
-                'body_html' => QuestionContent::html($question->body),
+                'body_html' => QuestionContent::stemHtml($question->body),
                 'options' => $question->options,
                 'source' => $question->pastPaper !== null ? 'Past paper' : 'Main MCQ bank',
                 'labels' => [

@@ -8,6 +8,7 @@ use App\Models\Qbank;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Support\Notify;
+use App\Support\PaymentAlerts;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -75,6 +76,7 @@ class SubscriptionService
             Notify::staffWith('billing.subscriptions.manage', 'New subscription request',
                 $user->name.' requested '.$qbank->name.' ('.$plan->priceLabel().'). Payment reference: '.($reference ?: 'none').'.',
                 '/admin/subscriptions?tableFilters[status][value]=pending', 'heroicon-o-credit-card', 'warning');
+            PaymentAlerts::send($subscription, 'New subscription request', $user->name.' asked for '.$qbank->name.' and is waiting for activation. Check the payment, then activate it in Subscriptions.');
 
             return $subscription;
         }, 3);
