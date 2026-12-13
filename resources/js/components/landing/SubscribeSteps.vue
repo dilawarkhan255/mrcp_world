@@ -24,7 +24,7 @@ const steps = [
     },
     {
         title: 'Pay securely by card',
-        body: 'You go to Stripe, our card payment partner. Pay with Visa, Mastercard or another card. We never see your card details.',
+        body: 'You go to Stripe, our card payment partner, and pay with a Visa or Mastercard debit or credit card. We never see your card details.',
     },
     {
         title: 'Confirm your email',
@@ -88,6 +88,11 @@ const steps = [
                         <path d="M76 42v-2.5a3 3 0 0 1 6 0V42" fill="none" stroke="#1f9d55" stroke-width="1.4" />
                         <text x="89" y="49" font-size="7" font-weight="700" fill="#0b2e70">Secure payment</text>
                         <text x="74" y="62" font-size="5.5" fill="#475569">Card number</text>
+                        <rect x="140" y="56" width="12" height="7.5" rx="1.5" fill="#fff" stroke="#cbd5e1" stroke-width="0.6" />
+                        <text x="146" y="61.6" font-size="3.6" font-weight="900" font-style="italic" fill="#1a1f71" text-anchor="middle">VISA</text>
+                        <rect x="154" y="56" width="12" height="7.5" rx="1.5" fill="#fff" stroke="#cbd5e1" stroke-width="0.6" />
+                        <circle cx="158.6" cy="59.75" r="2.4" fill="#eb001b" />
+                        <circle cx="161.4" cy="59.75" r="2.4" fill="#f79e1b" fill-opacity="0.9" />
                         <rect x="74" y="65" width="92" height="12" rx="3" fill="#f8fafc" stroke="#cbd5e1" />
                         <text x="79" y="73.5" font-size="6.5" fill="#0f172a" letter-spacing="0.5">•••• •••• •••• 4242</text>
                         <rect x="74" y="81" width="44" height="12" rx="3" fill="#f8fafc" stroke="#cbd5e1" />

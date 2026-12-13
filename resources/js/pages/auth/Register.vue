@@ -154,8 +154,8 @@ const submit = () => {
                     >Pay by card<CreditCard class="size-4 text-primary" aria-hidden="true" />
                 </p>
                 <p class="text-xs leading-relaxed text-muted-foreground">
-                    After you create your account you go to Stripe's secure payment page. Cards from every country Stripe accepts, Pakistan included,
-                    work there. Your Qbank opens as soon as the payment is confirmed.
+                    After you create your account you go to Stripe's secure payment page to pay by Visa or Mastercard. Your Qbank opens as soon as the
+                    payment is confirmed.
                 </p>
                 <PaymentMethods />
             </div>

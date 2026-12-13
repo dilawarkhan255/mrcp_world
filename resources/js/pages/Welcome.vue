@@ -13,6 +13,7 @@ import SubscribeSteps from '@/components/landing/SubscribeSteps.vue';
 import Testimonials from '@/components/landing/Testimonials.vue';
 import TextbookCard from '@/components/landing/TextbookCard.vue';
 import TopicProgressCard from '@/components/landing/TopicProgressCard.vue';
+import AcceptedCards from '@/components/payment/AcceptedCards.vue';
 import { landingCopy, landingSeo } from '@/content/landing';
 import PublicLayout from '@/layouts/PublicLayout.vue';
 import type { LandingExam, LandingHistogram, LandingPlanGroup, LandingSample, LandingStats } from '@/types/landing';
@@ -60,6 +61,10 @@ const demoHref = computed(() => (demoSlug.value ? '/exams/' + demoSlug.value + '
                 <div class="mt-10">
                     <SubscribeSteps :plans="plans" />
                 </div>
+                <AcceptedCards class="mt-6" />
+                <p class="mt-3 text-center text-sm">
+                    <a href="/how-to-subscribe" class="font-semibold text-teal hover:underline">See the whole journey with pictures →</a>
+                </p>
             </div>
         </section>
         <PricingPlans :plans="plans" />

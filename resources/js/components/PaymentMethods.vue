@@ -1,26 +1,19 @@
 <script setup lang="ts">
-import { CreditCard, Lock } from 'lucide-vue-next';
+import AcceptedCards from '@/components/payment/AcceptedCards.vue';
+import { Lock } from 'lucide-vue-next';
 
 /**
- * What a student can pay with on Stripe Checkout: cards, plus Apple Pay and Google
- * Pay on devices that support them when switched on in the Stripe dashboard.
+ * What a student can pay with on Stripe Checkout. Only the cards we know are on (Visa and
+ * Mastercard) are listed: American Express, Apple Pay or Google Pay are added here once the
+ * owner has switched them on in the Stripe dashboard.
  */
-const methods = ['Visa', 'Mastercard', 'American Express', 'Apple Pay', 'Google Pay'];
 </script>
 <template>
     <div class="space-y-2">
-        <ul class="flex flex-wrap gap-1.5" aria-label="Ways to pay">
-            <li
-                v-for="method in methods"
-                :key="method"
-                class="inline-flex items-center gap-1 rounded-md border bg-background px-2 py-0.5 text-[11px] font-semibold text-foreground"
-            >
-                <CreditCard v-if="method === 'Visa'" class="size-3 text-primary" aria-hidden="true" />{{ method }}
-            </li>
-        </ul>
-        <p class="flex items-center gap-1 text-[11px] text-muted-foreground">
-            <Lock class="size-3" aria-hidden="true" />Secure payment by Stripe. Cards from every country, Pakistan included. We never see your card
-            details.
+        <AcceptedCards compact class="!justify-start" />
+        <p class="flex items-start gap-1 text-[11px] leading-relaxed text-muted-foreground">
+            <Lock class="mt-0.5 size-3 shrink-0" aria-hidden="true" />We never see your card details. A card from Pakistan or another country works
+            when your bank allows online international payments.
         </p>
     </div>
 </template>

@@ -44,7 +44,10 @@ it('shows how to subscribe in four steps, with the real plans, linked from the t
     $html = $this->get('/how-to-subscribe')->getContent();
     expect($html)->toContain('<title inertia>How to subscribe - ')->toContain('Confirm your email')->toContain('3 months for £8')->toContain('index, follow');
     expect($this->get('/sitemap.xml')->getContent())->toContain(route('how-to-subscribe'));
-    expect(file_get_contents(resource_path('js/content/public-nav.ts')))->toContain("{ label: 'How to buy', href: '/how-to-subscribe' }")->toContain("{ label: 'About', href: '/about' }")
+    expect(file_get_contents(resource_path('js/content/public-nav.ts')))->toContain("{ label: 'How to buy', href: '/how-to-subscribe' }")->toContain("{ label: 'About', href: '/about' }")->not->toContain("{ label: 'FAQ'")
+        // Only the cards we know are on.
+        ->and(file_get_contents(resource_path('js/components/PaymentMethods.vue')))->toContain('<AcceptedCards')->not->toContain("'Apple Pay'")
+        ->and(file_get_contents(resource_path('js/pages/Legal/HowToSubscribe.vue')))->toContain('<JourneySkeleton />')
         ->and(file_get_contents(resource_path('js/pages/auth/Register.vue')))->toContain('/how-to-subscribe')
         ->and(file_get_contents(resource_path('js/pages/Welcome.vue')))->toContain('<SubscribeSteps :plans="plans" />');
 });

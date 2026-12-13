@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import SubscribeSteps from '@/components/landing/SubscribeSteps.vue';
+import AcceptedCards from '@/components/payment/AcceptedCards.vue';
+import JourneySkeleton from '@/components/payment/JourneySkeleton.vue';
 import PublicLayout from '@/layouts/PublicLayout.vue';
 import type { LandingPlanGroup } from '@/types/landing';
 import { Head } from '@inertiajs/vue3';
@@ -33,6 +35,7 @@ defineProps<{ appName: string; plans: LandingPlanGroup[]; demoSlug: string | nul
                 <div class="mt-10">
                     <SubscribeSteps :plans="plans" />
                 </div>
+                <AcceptedCards class="mt-6" />
 
                 <div class="mt-10 flex flex-wrap items-center justify-center gap-3">
                     <a href="/register" class="mw-btn mw-btn-primary mw-btn-lg gap-2"
@@ -45,6 +48,19 @@ defineProps<{ appName: string; plans: LandingPlanGroup[]; demoSlug: string | nul
                     >
                         <PlayCircle class="size-4" aria-hidden="true" />Try a free demo first
                     </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- The whole way at a glance, as skeletons of the real screens. -->
+        <section class="bg-white pt-12 md:pt-16">
+            <div class="mx-auto w-full max-w-[1280px] px-5 md:px-8">
+                <div class="mx-auto max-w-2xl text-center">
+                    <h2 class="text-3xl font-bold tracking-tight text-ink">The whole journey at a glance</h2>
+                    <p class="mt-3 text-muted-strong">From the home page to your first question, and what to do if something goes wrong.</p>
+                </div>
+                <div class="mt-8">
+                    <JourneySkeleton />
                 </div>
             </div>
         </section>
