@@ -5,10 +5,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-php artisan down --retry=15 --refresh=15 || true
-# Whatever happens below, the site comes back up.
-trap 'php artisan up || true' EXIT
-
+# The site stays up: students answering MCQs during a deploy got 503 pages when the whole
+# release ran in maintenance mode. It goes down only while database migrations run, and
+# only when there are any (a few seconds).
 composer install --no-dev --optimize-autoloader --no-interaction --no-progress --no-scripts
 php artisan package:discover --ansi
 php artisan filament:assets
@@ -16,7 +15,13 @@ php artisan filament:assets
 mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs storage/app/private storage/app/public
 [ -e public/storage ] || ln -s ../storage/app/public public/storage
 
-php artisan migrate --force
+if php artisan migrate:status --pending --no-ansi 2>/dev/null | grep -q 'Pending'; then
+    php artisan down --retry=10 --refresh=10 || true
+    # Whatever happens below, the site comes back up.
+    trap 'php artisan up || true' EXIT
+    php artisan migrate --force
+    php artisan up || true
+fi
 php artisan optimize:clear
 php artisan optimize
 php artisan filament:optimize
