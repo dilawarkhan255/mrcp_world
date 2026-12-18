@@ -18,16 +18,25 @@ function seasonOn(string $date): ?string
 
 it('follows the starting calendar on its own: winter, Christmas, New Year, Ramadan, Eid and normal days', function () {
     expect(SeasonalTheme::count())->toBe(9)
+        ->and(seasonOn('2026-12-17'))->toBeNull()
         ->and(seasonOn('2026-12-18'))->toBe('winter')
         ->and(seasonOn('2026-12-25'))->toBe('christmas')
+        ->and(seasonOn('2026-12-28'))->toBe('winter')
         ->and(seasonOn('2026-12-31'))->toBe('new-year')
         ->and(seasonOn('2027-01-02'))->toBe('new-year')
-        ->and(seasonOn('2027-01-03'))->toBe('winter')
-        ->and(seasonOn('2027-02-10'))->toBe('ramadan')
+        ->and(seasonOn('2027-01-10'))->toBe('winter')
+        // Mostly the normal look: winter ends on 10 January, Ramadan is a two-day greeting.
+        ->and(seasonOn('2027-01-11'))->toBeNull()
+        ->and(seasonOn('2027-02-08'))->toBe('ramadan')
+        ->and(seasonOn('2027-02-09'))->toBe('ramadan')
+        ->and(seasonOn('2027-02-10'))->toBeNull()
         ->and(seasonOn('2027-03-10'))->toBe('eid')
-        ->and(seasonOn('2027-04-10'))->toBeNull()
+        ->and(seasonOn('2027-03-13'))->toBeNull()
         ->and(seasonOn('2027-05-17'))->toBe('eid')
+        ->and(seasonOn('2027-05-19'))->toBeNull()
+        ->and(seasonOn('2027-12-01'))->toBeNull()
         // Yearly lines come back the next year.
+        ->and(seasonOn('2027-12-20'))->toBe('winter')
         ->and(seasonOn('2027-12-26'))->toBe('christmas')
         ->and(seasonOn('2028-01-01'))->toBe('new-year');
 
