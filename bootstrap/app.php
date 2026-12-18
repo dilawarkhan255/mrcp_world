@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureQbankAccess;
 use App\Http\Middleware\EnsureSubscribed;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ReadOnlyWhileImpersonating;
+use App\Http\Middleware\RecordVisit;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\WatchContentReads;
 use Illuminate\Foundation\Application;
@@ -30,6 +31,8 @@ return Application::configure(basePath: dirname(__DIR__))
             // "View as student" is read-only (App\Support\Impersonation).
             ReadOnlyWhileImpersonating::class,
             HandleInertiaRequests::class,
+            // Visitor statistics for the admin panel (no IP address stored).
+            RecordVisit::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
     })

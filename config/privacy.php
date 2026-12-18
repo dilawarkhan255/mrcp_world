@@ -22,7 +22,7 @@ return [
         ],
         [
             'title' => 'What we store',
-            'body' => 'Account: your name, email address, a hash of your password (never the password itself), whether your email is verified, and the exam you choose. Study data: the sessions and mock exams you start, every answer you submit and how long it took, your bookmarks and notes, the questions you mark as read, and the comments and error reports you send. Subscriptions: the Qbank, plan, price, dates, status, how you paid and, for a manual payment, the payment reference and note you give us; for a card payment, the Stripe payment IDs (never your card number). Leaderboard: the display name you choose, only if you join. Technical data: the session and security cookies below, and the server logs that every web server keeps, including IP addresses.',
+            'body' => 'Account: your name, email address, a hash of your password (never the password itself), whether your email is verified, and the exam you choose. Study data: the sessions and mock exams you start, every answer you submit and how long it took, your bookmarks and notes, the questions you mark as read, and the comments and error reports you send. Subscriptions: the Qbank, plan, price, dates, status, how you paid and, for a manual payment, the payment reference and note you give us; for a card payment, the Stripe payment IDs (never your card number). Leaderboard: the display name you choose, only if you join. Technical data: the session and security cookies below, and the server logs that every web server keeps, including IP addresses. Visit statistics: see below.',
         ],
         [
             'title' => 'Why we store it',
@@ -43,6 +43,10 @@ return [
         [
             'title' => 'Copy protection',
             'body' => 'To protect the content, the web app blocks copying and printing, and it may show a faint watermark with your email address and the date on the pages you view; the watermark is only drawn in your browser. We record attempts to take screenshots, print or open developer tools, and we count how many questions and pages your account opens in an hour and a day; an account that opens an unusual number is paused for a while and the event is recorded. These records are kept with your account and are seen only by our staff.',
+        ],
+        [
+            'title' => 'Visit statistics',
+            'body' => 'To see which countries and links bring visitors and subscribers, we record each visitor once a day: the country (worked out on our own server from your IP address, which we do not store or send to anyone), the website or link that brought you (for example Google or WhatsApp), the first page you opened and whether you use a phone, tablet or computer. The visitor is a code that changes every day, so these records cannot follow you from day to day or identify you. When you create an account, the country and source of that visit are kept with your account. Our staff see these only as totals. We keep visit records for 13 months, and no cookie is used for them.',
         ],
         [
             'title' => 'Cookies and browser storage',

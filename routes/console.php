@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\SiteVisit;
 use App\Services\CandidateStatsService;
 use App\Services\KnowledgeTutorService;
 use App\Services\SubscriptionService;
@@ -18,6 +19,8 @@ Artisan::command('stats:refresh {--full : Recompute every question instead of th
     $this->info("Candidate statistics refreshed for {$count} questions.");
     $facts = app(KnowledgeTutorService::class)->refreshDifficulty();
     $this->info("Knowledge Tutor difficulty updated for {$facts} facts.");
+    $old = SiteVisit::prune();
+    $this->info("Deleted {$old} visitor records older than ".SiteVisit::KEEP_MONTHS.' months.');
 })->purpose('Refresh the candidate correct %, average time, subject averages and fact difficulty');
 
 Schedule::command('stats:refresh')->everyTenMinutes()->withoutOverlapping(30);

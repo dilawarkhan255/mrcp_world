@@ -15,6 +15,7 @@
         "inertiajs/inertia-laravel": "^2.0",
         "laravel/framework": "^12.0",
         "laravel/tinker": "^2.10.1",
+        "maxmind-db/reader": "^1.12",
         "openspout/openspout": "4.*",
         "predis/predis": "3.*",
         "smalot/pdfparser": "^2.13",

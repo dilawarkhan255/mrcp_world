@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\RecordVisit;
 use App\Models\Exam;
 use App\Models\Plan;
 use App\Models\User;
@@ -76,6 +77,11 @@ class RegisteredUserController extends Controller
                 'email' => $request->string('email')->toString(),
                 'password' => Hash::make($request->string('password')->toString()),
             ]);
+            // The country and source of the visit they signed up in (App\Http\Middleware\RecordVisit).
+            $first = $request->session()->get(RecordVisit::SESSION_FIRST);
+            if (is_array($first)) {
+                $user->forceFill(['signup_country' => $first['country'] ?? null, 'signup_source' => $first['source'] ?? null])->save();
+            }
             $user->assignRole(Role::findOrCreate('student', 'web'));
             if (! $card) {
                 $subscriptions->request($user, $plan->qbank, $plan, $request->string('payment_reference')->toString(), $request->filled('note') ? $request->string('note')->toString() : null);
