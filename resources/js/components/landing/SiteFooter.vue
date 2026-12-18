@@ -18,7 +18,7 @@ const cardPayments = computed(() => !!page.props.payments?.card);
 /** Page sections (Home, Features, Subjects, Pricing, FAQ) live in the top bar only. */
 const columns = [
     { title: 'Account', links: accountLinks },
-    { title: 'Company', links: companyLinks },
+    { title: 'Explore', links: companyLinks },
     { title: 'Legal', links: legalLinks },
 ];
 </script>

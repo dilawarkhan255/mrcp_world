@@ -21,6 +21,7 @@ final class Prerender
         'Legal/Contact' => 'prerender.contact',
         'Legal/About' => 'prerender.about',
         'Legal/HowToSubscribe' => 'prerender.how-to-subscribe',
+        'ExamPage' => 'prerender.exam-page',
     ];
 
     /** @param  array<string, mixed>  $page */

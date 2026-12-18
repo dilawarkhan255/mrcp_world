@@ -10,6 +10,7 @@ use App\Models\Plan;
 use App\Models\Question;
 use App\Models\ScoreDistribution;
 use App\Models\TextbookChapter;
+use App\Support\ExamPage;
 use App\Support\QuestionContent;
 use App\Support\ResumePrompt;
 use Illuminate\Http\RedirectResponse;
@@ -47,14 +48,15 @@ class LandingController extends Controller
     /**
      * Active exams in display order with their published question count.
      *
-     * @return list<array{id: int, name: string, slug: string, description: string|null, code: string, question_count: int, subject_count: int, paper_count: int, subjects: list<string>}>
+     * @return list<array{id: int, name: string, slug: string, description: string|null, code: string, question_count: int, subject_count: int, paper_count: int, subjects: list<string>, page: string|null}>
      */
     private function exams(): array
     {
         $exams = Exam::where('is_active', true)
             ->orderBy('sort_order')
             ->orderBy('id')
-            ->get(['id', 'content_exam_id', 'name', 'slug', 'description', 'code']);
+            ->with('qbank:id,slug')
+            ->get(['id', 'qbank_id', 'content_exam_id', 'name', 'slug', 'description', 'code']);
         $contentIds = $exams->map(fn (Exam $exam): int => $exam->contentId())->unique()->values();
         $subjects = Question::published()->whereIn('exam_id', $contentIds)->whereNotNull('category_id')
             ->groupBy('exam_id')->selectRaw('exam_id, COUNT(DISTINCT category_id) AS total')->pluck('total', 'exam_id');
@@ -85,6 +87,7 @@ class LandingController extends Controller
             'subject_count' => (int) ($subjects[$exam->contentId()] ?? 0),
             'paper_count' => (int) ($papers[$exam->contentId()] ?? 0),
             'subjects' => $subjectNames->get($exam->contentId(), collect())->pluck('name')->values()->all(),
+            'page' => ExamPage::urlFor($exam->qbank?->slug),
         ])->all();
     }
 
@@ -95,12 +98,14 @@ class LandingController extends Controller
      * One real MCQ with its answer and the start of its explanation, to show the quality of the
      * explanations. Only a free-demo MCQ is used (its answer is public in the demo anyway); the
      * best one cites NICE or WHO, explains why the other options are wrong and has no picture.
+     * With a Qbank, only that Qbank's exams (the MRCP Part 1 / Part 2 pages).
      *
      * @return array{id: int, exam: string, slug: string, subject: string|null, body_html: string|null, options: array<string, string>, correct_option: string, explanation_html: string|null, more: bool, references: list<array{source: string, title: string, url: string|null, year: string|null}>}|null
      */
-    private function sample(): ?array
+    public function sample(?int $qbankId = null): ?array
     {
-        $exams = Exam::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get(['id', 'content_exam_id', 'name', 'slug']);
+        $exams = Exam::where('is_active', true)->when($qbankId !== null, fn ($query) => $query->where('qbank_id', $qbankId))
+            ->orderBy('sort_order')->orderBy('id')->get(['id', 'content_exam_id', 'name', 'slug']);
         $byContent = $exams->keyBy(fn (Exam $exam): int => $exam->contentId());
         $candidates = Question::published()->where('is_demo', true)->whereIn('exam_id', $byContent->keys())
             ->whereNotNull('explanation')->whereNotNull('correct_option')

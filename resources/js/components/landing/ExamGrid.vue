@@ -127,6 +127,9 @@ function cheapest(exam: LandingExam): LandingPlan | null {
                                 <ArrowRight class="size-4 transition group-hover:translate-x-0.5" aria-hidden="true" />
                             </a>
                         </div>
+                        <a v-if="exam.page" :href="exam.page" class="mt-4 self-center text-sm font-semibold text-teal hover:underline">
+                            More about the {{ badge(exam) }} question bank →
+                        </a>
                     </div>
                 </article>
             </div>

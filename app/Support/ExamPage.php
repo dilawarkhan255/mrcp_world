@@ -1,0 +1,137 @@
+<?php
+
+namespace App\Support;
+
+use App\Http\Controllers\LandingController;
+use App\Models\AtlasImage;
+use App\Models\Category;
+use App\Models\Exam;
+use App\Models\PastPaper;
+use App\Models\Plan;
+use App\Models\Qbank;
+use App\Models\Question;
+use App\Models\TextbookChapter;
+
+/**
+ * The public pages for one exam (/mrcp-part-1, /mrcp-part-2), so each exam's searches
+ * ("mrcp part 1 questions") have their own page instead of all landing on the home page.
+ * Every figure, subject, price and answer comes from the database: nothing is invented.
+ */
+final class ExamPage
+{
+    /** Page address => the Qbank it describes and the exam part's name. */
+    public const PAGES = [
+        'mrcp-part-1' => ['qbank' => 'qbank-1', 'part' => 'Part 1'],
+        'mrcp-part-2' => ['qbank' => 'qbank-2', 'part' => 'Part 2'],
+    ];
+
+    /** The page address for an exam's Qbank, or null when it has none. */
+    public static function urlFor(?string $qbankSlug): ?string
+    {
+        foreach (self::PAGES as $page => $config) {
+            if ($config['qbank'] === $qbankSlug) {
+                return '/'.$page;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Built once per request: the page, its SEO tags and its server HTML all read it.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function data(string $page): ?array
+    {
+        $key = 'exam-page.'.$page;
+        $attributes = request()->attributes;
+        if (! $attributes->has($key)) {
+            $attributes->set($key, self::build($page));
+        }
+
+        return $attributes->get($key);
+    }
+
+    /** @return array<string, mixed>|null */
+    private static function build(string $page): ?array
+    {
+        $config = self::PAGES[$page] ?? null;
+        $qbank = $config === null ? null : Qbank::where('slug', $config['qbank'])->where('is_active', true)->first();
+        if ($config === null || $qbank === null) {
+            return null;
+        }
+        $exams = Exam::where('qbank_id', $qbank->id)->where('is_active', true)->orderBy('sort_order')->orderBy('id')
+            ->get(['id', 'content_exam_id', 'name', 'slug']);
+        $exam = $exams->first();
+        if ($exam === null) {
+            return null;
+        }
+        $contentIds = $exams->map(fn (Exam $exam): int => $exam->contentId())->unique()->values();
+
+        // Subjects students can open, with their published MCQs, in the students' order.
+        $counts = Question::published()->whereIn('exam_id', $contentIds)->whereNotNull('category_id')
+            ->groupBy('category_id')->selectRaw('category_id, COUNT(*) AS total')->pluck('total', 'category_id');
+        $subjects = Category::whereIn('id', $counts->keys())->where('name', 'not like', 'Unsorted%')
+            ->orderBy('sort_order')->orderBy('name')->get(['id', 'name'])
+            ->map(fn (Category $category): array => ['name' => $category->name, 'questions' => (int) $counts[$category->id]])
+            ->values()->all();
+
+        $stats = [
+            'questions' => Question::published()->whereIn('exam_id', $contentIds)->count(),
+            'papers' => PastPaper::where('is_published', true)->whereIn('exam_id', $contentIds)->count(),
+            'subjects' => count($subjects),
+            'chapters' => TextbookChapter::published()->whereIn('exam_id', $contentIds)->count(),
+            'images' => AtlasImage::published()->where(fn ($query) => $query->whereNull('qbank_id')->orWhere('qbank_id', $qbank->id))->count(),
+        ];
+        $demo = Question::published()->whereIn('exam_id', $contentIds)->where('is_demo', true)->count();
+        $plans = Plan::where('is_active', true)->where('qbank_id', $qbank->id)->orderBy('duration_days')->get()
+            ->map(fn (Plan $plan): array => ['duration' => $plan->durationLabel(), 'price' => $plan->priceLabel()])->values()->all();
+
+        $part = $config['part'];
+        $other = collect(self::PAGES)->except($page)->keys()->first();
+
+        return [
+            'page' => $page,
+            'part' => $part,
+            'name' => 'MRCP '.$part,
+            'exam' => ['name' => $exam->name, 'slug' => $exam->slug],
+            'qbank' => $qbank->name,
+            'stats' => $stats,
+            'demo' => $demo,
+            'subjects' => $subjects,
+            'plans' => $plans,
+            'faq' => self::faq($part, $stats, $demo, $plans),
+            'sample' => app(LandingController::class)->sample($qbank->id),
+            'other' => $other === null ? null : ['url' => '/'.$other, 'name' => 'MRCP '.self::PAGES[$other]['part']],
+        ];
+    }
+
+    /**
+     * Questions people search for, answered from the real data only.
+     *
+     * @param  array{questions: int, papers: int, subjects: int, chapters: int, images: int}  $stats
+     * @param  list<array{duration: string, price: string}>  $plans
+     * @return list<array{q: string, a: string}>
+     */
+    private static function faq(string $part, array $stats, int $demo, array $plans): array
+    {
+        $number = fn (int $value): string => number_format($value);
+        $faq = [];
+        if ($stats['questions'] > 0) {
+            $faq[] = ['q' => "How many MRCP {$part} questions are there?", 'a' => $number($stats['questions'])." exam-style MCQs with full explanations, across {$stats['subjects']} subjects"
+                .($stats['papers'] > 0 ? ', including '.$number($stats['papers']).' past paper sets' : '').'.'];
+        }
+        if ($demo > 0) {
+            $faq[] = ['q' => "Can I try MRCP {$part} questions for free?", 'a' => "Yes. The free demo has {$demo} questions with answers and explanations, and you do not need an account."];
+        }
+        if ($plans !== []) {
+            $prices = collect($plans)->map(fn (array $plan): string => $plan['duration'].' for '.$plan['price'])->join(', ', ' or ');
+            $faq[] = ['q' => "How much does the MRCP {$part} question bank cost?", 'a' => ucfirst($prices).'. You pay once by card, Apple Pay or Google Pay; there is no automatic renewal.'];
+        }
+        $faq[] = ['q' => 'Are the explanations referenced?', 'a' => 'Each explanation says why the answer is right and why the other options are wrong, and names the NICE or WHO guidance where it applies.'];
+        $faq[] = ['q' => 'Can I use it on my phone?', 'a' => 'Yes. It works in the browser on a phone, tablet or computer, and remembers where you stopped.'];
+
+        return $faq;
+    }
+}

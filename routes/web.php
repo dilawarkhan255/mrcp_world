@@ -9,6 +9,7 @@ use App\Http\Controllers\CommentController;
 use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExamDemoController;
+use App\Http\Controllers\ExamPageController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\FlashcardController;
 use App\Http\Controllers\ImpersonationController;
@@ -59,6 +60,8 @@ Route::get('/contact', fn () => Inertia::render('Legal/Contact', [
     'whatsapp' => config('services.community.whatsapp_url') ?: null,
     'phone' => (string) config('legal.phone'),
 ]))->name('contact');
+// One page per exam, for its own searches ("mrcp part 1 questions"): App\Support\ExamPage.
+Route::get('/{page}', ExamPageController::class)->where('page', 'mrcp-part-1|mrcp-part-2')->name('exam-page');
 // About us: what the site is, who it is for, real totals and how to reach the team.
 Route::get('/about', AboutController::class)->name('about');
 // How to subscribe: the four real steps (sign up and choose, pay by card, confirm the email, start), with drawings.

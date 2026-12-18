@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Exam;
+use App\Support\ExamPage;
 use Illuminate\Http\Response;
 
 class SitemapController extends Controller
@@ -14,6 +15,13 @@ class SitemapController extends Controller
             ['loc' => rtrim(route('home'), '/').'/', 'changefreq' => 'weekly', 'priority' => '1.0'],
             ['loc' => route('register'), 'changefreq' => 'monthly', 'priority' => '0.6'],
         ];
+
+        // The page of each exam on sale (MRCP Part 1, MRCP Part 2).
+        foreach (array_keys(ExamPage::PAGES) as $page) {
+            if (ExamPage::data($page) !== null) {
+                $urls[] = ['loc' => route('exam-page', $page), 'changefreq' => 'weekly', 'priority' => '0.9'];
+            }
+        }
 
         foreach (Exam::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get(['slug']) as $exam) {
             $urls[] = ['loc' => route('landing.demo', $exam->slug), 'changefreq' => 'monthly', 'priority' => '0.7'];

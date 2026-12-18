@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 final class Seo
 {
     /** Public pages search engines may index. */
-    private const INDEXED = ['home', 'landing.demo', 'legal.terms', 'legal.privacy', 'legal.refunds', 'contact', 'about', 'how-to-subscribe', 'cookie-settings', 'register'];
+    private const INDEXED = ['home', 'landing.demo', 'legal.terms', 'legal.privacy', 'legal.refunds', 'contact', 'about', 'how-to-subscribe', 'exam-page', 'cookie-settings', 'register'];
 
     /**
      * @return array{title: string, description: string, canonical: string, robots: string, image: string, json_ld: string}
@@ -32,6 +32,7 @@ final class Seo
             'legal.terms' => ['Terms of use - '.$name, 'The terms that apply when you use '.$name.', the MRCP Part 1 and Part 2 question bank.'],
             'legal.privacy' => ['Privacy notice - '.$name, 'How '.$name.' collects, uses and protects your personal data.'],
             'legal.refunds' => ['Refund policy - '.$name, 'When you can get your money back for a '.$name.' subscription, and how to ask.'],
+            'exam-page' => self::examPage($request, $name),
             'how-to-subscribe' => ['How to subscribe - '.$name, 'How to buy a '.$name.' Qbank in four steps: choose your Qbank and sign up, pay by card, confirm your email and start revising.'],
             'about' => ['About us - '.$name, $name.' is an online question bank for the MRCP Part 1 and MRCP Part 2 written exams: exam-style MCQs with detailed explanations, past papers and timed mocks.'],
             'contact' => ['Contact - '.$name, 'Contact the '.$name.' team about subscriptions, payments or the MRCP question bank.'],
@@ -49,7 +50,11 @@ final class Seo
             'robots' => in_array($route, self::INDEXED, true) ? 'index, follow' : 'noindex, nofollow',
             // 1200×630, the size link previews (WhatsApp, Facebook, LinkedIn, X) show as a large card.
             'image' => asset('brand/og-image.png'),
-            'json_ld' => $route === 'home' ? self::structuredData($name, $url) : '',
+            'json_ld' => match ($route) {
+                'home' => self::structuredData($name, $url),
+                'exam-page' => self::examPageData((string) $request->route('page'), $url),
+                default => '',
+            },
         ];
     }
 
@@ -140,6 +145,53 @@ final class Seo
                     'alternateName' => ['MRCPWorld', 'MRCP World Qbank'],
                     'url' => $url.'/',
                     'publisher' => ['@id' => $url.'/#organization'],
+                ],
+            ],
+        ];
+
+        return (string) json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG);
+    }
+
+    /** @return array{0: string, 1: string} */
+    private static function examPage(Request $request, string $name): array
+    {
+        $page = ExamPage::data((string) $request->route('page'));
+        if ($page === null) {
+            return [$name, ''];
+        }
+        $questions = (int) $page['stats']['questions'];
+        $count = $questions >= 100 ? number_format((int) (floor($questions / 50) * 50)).'+ ' : '';
+
+        return [
+            $page['name'].' Question Bank - '.$count.'Practice Questions | '.$name,
+            $page['name'].' question bank: '.$count.'exam-style MCQs with detailed explanations citing NICE and WHO guidance, past papers and timed mocks. Try free '.$page['name'].' sample questions.',
+        ];
+    }
+
+    /** FAQ and breadcrumb data of an exam's page, from the same answers the page shows. */
+    private static function examPageData(string $slug, string $url): string
+    {
+        $page = ExamPage::data($slug);
+        if ($page === null) {
+            return '';
+        }
+        $data = [
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                [
+                    '@type' => 'FAQPage',
+                    'mainEntity' => array_map(fn (array $item): array => [
+                        '@type' => 'Question',
+                        'name' => $item['q'],
+                        'acceptedAnswer' => ['@type' => 'Answer', 'text' => $item['a']],
+                    ], $page['faq']),
+                ],
+                [
+                    '@type' => 'BreadcrumbList',
+                    'itemListElement' => [
+                        ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => $url.'/'],
+                        ['@type' => 'ListItem', 'position' => 2, 'name' => $page['name'].' Question Bank', 'item' => $url.'/'.$slug],
+                    ],
                 ],
             ],
         ];
