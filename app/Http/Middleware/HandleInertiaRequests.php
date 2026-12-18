@@ -10,6 +10,7 @@ use App\Support\Impersonation;
 use App\Support\LegalText;
 use App\Support\PurchaseWelcome;
 use App\Support\ResumePrompt;
+use App\Support\SeasonalThemes;
 use App\Support\StudentNavigation;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -72,6 +73,8 @@ class HandleInertiaRequests extends Middleware
             ],
             // Contact details for the public footer (config/legal.php); unset ones stay hidden.
             // Only the office address is shown: no company name, number or place of registration.
+            // Today's seasonal look of the public pages (components/landing/SeasonalTheme.vue), or null.
+            'season' => fn () => SeasonalThemes::current(),
             'company' => fn () => [
                 'address' => self::officeAddress(),
                 'email' => self::legal('email'),

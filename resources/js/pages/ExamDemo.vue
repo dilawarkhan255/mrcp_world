@@ -105,7 +105,7 @@ function restart(): void {
         <meta property="og:description" :content="landingSeo.ogDescription" />
         <meta property="og:type" :content="landingSeo.ogType" />
     </Head>
-    <PublicLayout :app-name="appName">
+    <PublicLayout :app-name="appName" :seasonal="false">
         <div class="mx-auto w-full max-w-6xl px-5 py-12 md:px-8 md:py-16">
             <p class="text-sm font-semibold uppercase tracking-widest text-teal">{{ exam.name }}</p>
             <h1 class="mw-page-title mt-3 text-ink">{{ copy.title }}</h1>

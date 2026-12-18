@@ -105,6 +105,9 @@ return [
     | stop screenshots.
     |--------------------------------------------------------------------------
     */
+    // Seasonal looks of the public pages (System → Seasonal themes, App\Support\SeasonalThemes); false: none.
+    'seasonal_themes' => (bool) env('SEASONAL_THEMES', true),
+
     'protection' => [
         'enabled' => (bool) env('CONTENT_PROTECTION', true),
         'watermark' => (bool) env('CONTENT_WATERMARK', false),
