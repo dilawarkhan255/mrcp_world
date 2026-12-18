@@ -4,7 +4,7 @@ import { landingCopy } from '@/content/landing';
 import { accountLinks, companyLinks, legalLinks } from '@/content/public-nav';
 import type { SharedData } from '@/types';
 import { usePage } from '@inertiajs/vue3';
-import { Mail, MapPin, MessageCircle, Phone, Smartphone } from 'lucide-vue-next';
+import { ArrowRight, Mail, MapPin, MessageCircle, Phone, ShieldCheck, Smartphone } from 'lucide-vue-next';
 import { computed } from 'vue';
 const props = defineProps<{ appName: string }>();
 const page = usePage<SharedData>();
@@ -24,6 +24,26 @@ const columns = [
 </script>
 <template>
     <footer class="border-t bg-card text-foreground">
+        <!-- Copyright notice, a strip above the footer links (Terms of use: copyright). -->
+        <section aria-labelledby="footer-copyright" class="border-b bg-muted/40">
+            <div class="mx-auto flex w-full max-w-[1280px] flex-col gap-4 px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:gap-8 md:px-8">
+                <div class="flex items-start gap-4">
+                    <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-light-teal text-dark-teal">
+                        <ShieldCheck class="size-5" aria-hidden="true" />
+                    </span>
+                    <div>
+                        <h2 id="footer-copyright" class="text-sm font-semibold text-foreground">{{ landingCopy.footer.copyrightTitle }}</h2>
+                        <p class="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">{{ landingCopy.footer.copyright }}</p>
+                    </div>
+                </div>
+                <a
+                    href="/terms"
+                    class="ml-14 inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 self-start rounded-control border border-border bg-background px-4 text-sm font-semibold text-foreground shadow-sm transition hover:border-teal hover:text-teal sm:ml-0 sm:self-center"
+                >
+                    Terms of use<ArrowRight class="size-4" aria-hidden="true" />
+                </a>
+            </div>
+        </section>
         <div class="mx-auto grid w-full max-w-[1280px] gap-10 px-5 py-12 sm:grid-cols-2 md:grid-cols-[2fr_1fr_1fr_1fr] md:gap-12 md:px-8 md:py-14">
             <!-- Brand and company details span the whole row on small tablets. -->
             <div class="space-y-4 sm:col-span-2 md:col-span-1">
@@ -101,10 +121,6 @@ const columns = [
                 </p>
                 <p>MRCP Part 1 and MRCP Part 2 Written</p>
             </div>
-            <p class="mx-auto w-full max-w-[1280px] px-5 pb-5 text-xs leading-relaxed text-muted-foreground md:px-8">
-                {{ landingCopy.footer.copyright }}
-                <a href="/terms" class="underline hover:text-foreground">Terms of use</a>
-            </p>
         </div>
     </footer>
 </template>

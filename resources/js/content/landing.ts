@@ -80,6 +80,7 @@ export const landingCopy = {
     },
     footer: {
         rights: 'All rights reserved.',
+        copyrightTitle: 'Content protected by copyright',
         copyright:
             'All questions, explanations, textbook chapters and images on this site are protected by copyright. Copying, sharing or posting them on any website, app or social media without our written permission is not allowed.',
     },
