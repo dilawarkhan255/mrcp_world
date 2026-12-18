@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Support\Impersonation;
 use Closure;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -21,7 +22,7 @@ class ReadOnlyWhileImpersonating
         if ($request->isMethodSafe() || ! Impersonation::active($request) || in_array($request->route()?->getName(), self::ALLOWED, true)) {
             // "Log out" during a visit ends the visit instead of logging the admin out too.
             if ($request->route()?->getName() === 'logout' && Impersonation::active($request) && Impersonation::stop($request) !== null) {
-                return redirect('/admin/users');
+                return Inertia::location('/admin/users');
             }
 
             return $next($request);

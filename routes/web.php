@@ -84,7 +84,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/subscription', [SubscriptionController::class, 'store'])->middleware('throttle:5,1')->name('subscription.store');
     Route::post('/subscription/checkout', [SubscriptionCheckoutController::class, 'store'])->middleware('throttle:10,1')->name('subscription.checkout');
     Route::get('/subscription/checkout/success', [SubscriptionCheckoutController::class, 'success'])->name('subscription.checkout.success');
-    // Ends an admin's "View as student" visit (started in the admin panel's Users list).
+    // An admin's "View as student" visit: started by a signed link from the admin panel's Users list, ended from the yellow bar.
+    Route::get('/impersonation/start/{user}', [ImpersonationController::class, 'start'])->middleware('signed')->name('impersonation.start');
     Route::post('/impersonation/stop', [ImpersonationController::class, 'stop'])->name('impersonation.stop');
     // The bell works before a package is bought too (it says when the subscription is active).
     Route::get('/notifications', [NotificationController::class, 'index'])->middleware('throttle:60,1')->name('notifications.index');

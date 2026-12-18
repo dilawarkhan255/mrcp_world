@@ -36,9 +36,8 @@ class ViewUser extends ViewRecord
                 ->action(function (User $record) {
                     /** @var User $admin */
                     $admin = auth()->user();
-                    Impersonation::start(request(), $admin, $record);
 
-                    return redirect('/dashboard');
+                    return redirect(Impersonation::startUrl($admin, $record));
                 }),
             Actions\EditAction::make()
                 ->using(fn (User $record, array $data): User => UserResource::saveAccount($record, $data)),

@@ -28,13 +28,18 @@ it('lets an admin view the app as a student, read-only, and return', function ()
     Log::spy();
     $this->actingAs($this->admin);
 
-    Livewire::test(ManageUsers::class)
+    $start = Livewire::test(ManageUsers::class)
         ->assertTableActionVisible('viewAsStudent', $this->student)
         ->assertTableActionHidden('viewAsStudent', $this->editor)
         ->assertTableActionHidden('viewAsStudent', $this->admin)
         ->callTableAction('viewAsStudent', $this->student)
-        ->assertRedirect('/dashboard');
+        ->effects['redirect'];
 
+    // The panel's Livewire request only sends the browser to a signed link; the account changes
+    // in that full page load (a switch inside the Livewire request gave "This page has expired" and 403).
+    expect($start)->toContain('/impersonation/start/'.$this->student->id)->toContain('signature=')
+        ->and(auth()->id())->toBe($this->admin->id);
+    $this->get($start)->assertRedirect('/dashboard');
     expect(auth()->id())->toBe($this->student->id);
     Log::shouldHaveReceived('notice')->withArgs(fn (string $message, array $context): bool => str_contains($message, 'started viewing') && $context['student_id'] === $this->student->id)->once();
 
@@ -57,7 +62,7 @@ it('lets an admin view the app as a student, read-only, and return', function ()
 
 it('ends the visit instead of logging the admin out', function () {
     $this->actingAs($this->admin);
-    Livewire::test(ManageUsers::class)->callTableAction('viewAsStudent', $this->student);
+    $this->get(Impersonation::startUrl($this->admin, $this->student));
 
     $this->post('/logout')->assertRedirect('/admin/users');
     expect(auth()->id())->toBe($this->admin->id);
@@ -81,4 +86,48 @@ it('allows only admins, and only towards student accounts', function () {
 it('shows the student app button in the admin top bar instead of the sidebar', function () {
     $this->actingAs($this->admin)->get('/admin')->assertOk()->assertSee('Student app')->assertSee(url('/dashboard'), false);
     expect(file_get_contents(app_path('Providers/Filament/AdminPanelProvider.php')))->not->toContain("NavigationItem::make('Student app')");
+});
+
+it('opens the visit only from a signed link of the admin who asked', function () {
+    $this->actingAs($this->admin);
+    $this->get('/impersonation/start/'.$this->student->id.'?by='.$this->admin->id)->assertForbidden();
+    // Another admin's link, an editor, a staff target: refused.
+    $other = User::factory()->create();
+    $other->assignRole('admin');
+    $this->get(Impersonation::startUrl($other, $this->student))->assertForbidden();
+    $this->get(Impersonation::startUrl($this->admin, $this->editor))->assertForbidden();
+    $this->actingAs($this->editor)->get(Impersonation::startUrl($this->editor, $this->student))->assertForbidden();
+    expect(auth()->id())->toBe($this->editor->id);
+    // An old link has expired.
+    $old = Impersonation::startUrl($this->admin, $this->student);
+    $this->travel(3)->minutes();
+    $this->actingAs($this->admin)->get($old)->assertForbidden();
+    expect(auth()->id())->toBe($this->admin->id);
+});
+
+it('returns to the admin panel as a full page, never inside the student app', function () {
+    $this->actingAs($this->admin)->get(Impersonation::startUrl($this->admin, $this->student));
+
+    // Inertia's "Return to the admin panel" gets a location answer: the browser loads the panel itself.
+    $this->post('/impersonation/stop', [], ['X-Inertia' => 'true'])
+        ->assertStatus(409)->assertHeader('X-Inertia-Location', '/admin/users');
+    expect(auth()->id())->toBe($this->admin->id);
+
+    $this->get(Impersonation::startUrl($this->admin, $this->student));
+    $this->post('/logout', [], ['X-Inertia' => 'true'])->assertStatus(409)->assertHeader('X-Inertia-Location', '/admin/users');
+    expect(auth()->id())->toBe($this->admin->id);
+});
+
+it('ends the visit when the admin panel is opened, instead of a 403 page', function () {
+    $this->actingAs($this->admin)->get(Impersonation::startUrl($this->admin, $this->student));
+    expect(auth()->id())->toBe($this->student->id);
+
+    $this->get('/admin/users')->assertRedirect(url('/admin/users'));
+    expect(auth()->id())->toBe($this->admin->id);
+    $this->get('/admin/users')->assertOk();
+    $this->get('/subscription')->assertInertia(fn (Assert $page) => $page->where('auth.impersonator', null));
+});
+
+it('does not reload the admin table when an action leaves the page', function () {
+    expect(file_get_contents(resource_path('js/admin-yajra.ts')))->toContain('if (effects?.redirect) return;');
 });

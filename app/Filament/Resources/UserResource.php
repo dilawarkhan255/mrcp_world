@@ -249,9 +249,8 @@ class UserResource extends Resource
                 ->action(function (User $record) {
                     /** @var User $admin */
                     $admin = auth()->user();
-                    Impersonation::start(request(), $admin, $record);
 
-                    return redirect('/dashboard');
+                    return redirect(Impersonation::startUrl($admin, $record));
                 }),
             self::grantAccessAction(),
             self::passwordResetAction(),

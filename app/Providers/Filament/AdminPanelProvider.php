@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Support\CrudModal;
 use App\Filament\Support\FieldPlaceholder;
+use App\Http\Middleware\EndImpersonationInAdmin;
 use Filament\Actions;
 use Filament\Forms;
 use Filament\Http\Middleware\Authenticate;
@@ -126,6 +127,8 @@ class AdminPanelProvider extends PanelProvider
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
+                // A "View as student" visit ends when the admin panel is opened (no 403 for the student).
+                EndImpersonationInAdmin::class,
                 AuthenticateSession::class,
                 ShareErrorsFromSession::class,
                 VerifyCsrfToken::class,

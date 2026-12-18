@@ -41,7 +41,7 @@ interface LivewireGlobal {
         callback: (payload: {
             component: { id: string };
             commit: Commit;
-            succeed: (fn: (response: { effects?: { dispatches?: { name: string }[] } }) => void) => void;
+            succeed: (fn: (response: { effects?: { dispatches?: { name: string }[]; redirect?: string } }) => void) => void;
         }) => void,
     ): (() => void) | void;
 }
@@ -162,6 +162,8 @@ function yajraTable(config: YajraConfig) {
                 const clearedFilters = calls.some((call) => call.method === 'removeTableFilters');
                 const onlyMounted = calls.every((call) => /^mount/.test(call.method)) && !Object.keys(commit.updates ?? {}).length;
                 succeed(({ effects }) => {
+                    // The action leaves the page ("View as student"): a reload would race the next page.
+                    if (effects?.redirect) return;
                     // A modal opened (edit form, confirmation): nothing changed yet. Reloading now would
                     // briefly disable its buttons; the table reloads when the action is submitted.
                     if (onlyMounted && (effects?.dispatches ?? []).some((dispatch) => dispatch.name === 'open-modal')) return;
