@@ -2,14 +2,14 @@
 import { APP_NAME } from '@/lib/brand';
 import type { SharedData } from '@/types';
 import { usePage } from '@inertiajs/vue3';
-import { Moon, PartyPopper, Snowflake, X } from 'lucide-vue-next';
+import { ArrowRight, Moon, PartyPopper, Snowflake, TreePine, X } from 'lucide-vue-next';
 import { computed, onMounted, ref } from 'vue';
 
 /**
  * Today's seasonal look of the public pages (shared prop `season`, calendar in
  * System → Seasonal themes): light falling snow (Winter, Christmas), twinkling
- * sparkles (New Year) or stars (Ramadan, Eid), and for a festival a slim greeting
- * the visitor can close. Decoration only: it never covers a click (pointer-events: none),
+ * sparkles (New Year) or stars (Ramadan, Eid), and a slim strip for every theme
+ * (icon, heading, message, a demo button) the visitor can close. Decoration only: it never covers a click (pointer-events: none),
  * stops for "reduce motion", is fewer on phones and is never printed.
  */
 const page = usePage<SharedData>();
@@ -35,24 +35,60 @@ const stars = Array.from({ length: 22 }, (_, index) => ({
     phoneHidden: index % 2 === 1,
 }));
 
+/**
+ * The strip of each theme: its colours, icon, heading and default message (an admin may
+ * write another message in the calendar). Greetings and revision words only, never an offer.
+ */
+const STRIPS = {
+    winter: {
+        icon: Snowflake,
+        band: 'from-[#0c2a5b] via-[#174a8b] to-[#2a78b8]',
+        accent: 'text-sky-200',
+        title: () => 'Winter revision season',
+        text: 'Stay warm and keep revising for MRCP.',
+    },
+    christmas: {
+        icon: TreePine,
+        band: 'from-[#0f3d2e] via-[#155a3c] to-[#1d6b47]',
+        accent: 'text-amber-300',
+        title: () => 'Merry Christmas',
+        text: `Wishing you a calm and happy break from all of us at ${APP_NAME}.`,
+    },
+    'new-year': {
+        icon: PartyPopper,
+        band: 'from-[#0b1f4a] via-[#162f6b] to-[#0b1f4a]',
+        accent: 'text-amber-300',
+        title: (year: number) => `Happy New Year ${year}!`,
+        text: 'Make this the year you pass MRCP.',
+    },
+    ramadan: {
+        icon: Moon,
+        band: 'from-[#0a3340] via-[#0d4f5c] to-[#0f6f78]',
+        accent: 'text-amber-300',
+        title: () => 'Ramadan Mubarak',
+        text: 'Revise at your own pace, any time of day or night.',
+    },
+    eid: {
+        icon: Moon,
+        band: 'from-[#064e3b] via-[#0b5e47] to-[#0f766e]',
+        accent: 'text-amber-300',
+        title: () => 'Eid Mubarak',
+        text: `Warm wishes from all of us at ${APP_NAME}.`,
+    },
+} as const;
+
+const props = withDefaults(defineProps<{ demoHref?: string }>(), { demoHref: '/#subjects' });
+
 const greeting = computed(() => {
-    switch (season.value?.theme) {
-        case 'christmas':
-            return { icon: Snowflake, text: `Merry Christmas from ${APP_NAME}. Wishing you a calm and happy break.` };
-        case 'new-year':
-            return { icon: PartyPopper, text: `Happy New Year ${season.value.year}! Wishing you success in your MRCP exams.` };
-        case 'ramadan':
-            return { icon: Moon, text: `Ramadan Mubarak from ${APP_NAME}.` };
-        case 'eid':
-            return { icon: Moon, text: `Eid Mubarak from ${APP_NAME}!` };
-        default:
-            return null;
-    }
+    const current = season.value;
+    if (!current) return null;
+    const strip = STRIPS[current.theme];
+    return { ...strip, title: strip.title(current.year), text: current.message || strip.text };
 });
 
-/** A closed greeting stays closed for that festival (this browser only). */
+/** A closed strip stays closed for that theme this season (this browser only); next year it shows again. */
 const closed = ref(true);
-const storageKey = computed(() => 'mw-season-closed:' + (season.value?.name ?? ''));
+const storageKey = computed(() => 'mw-season-closed:' + (season.value?.name ?? '') + ':' + (season.value?.year ?? ''));
 onMounted(() => {
     try {
         closed.value = window.localStorage.getItem(storageKey.value) === '1';
@@ -74,17 +110,31 @@ function close() {
     <template v-if="season">
         <div
             v-if="greeting && !closed"
-            class="mw-season-greeting relative z-50 bg-gradient-to-r from-[#0c2a5b] via-[#123f7a] to-[#0f6f78] text-white print:hidden"
+            class="mw-season-strip relative z-50 border-b border-white/10 bg-gradient-to-r text-white print:hidden"
+            :class="greeting.band"
             role="note"
+            :aria-label="greeting.title"
         >
-            <div class="mx-auto flex w-full max-w-[1280px] items-center justify-center gap-2 px-10 py-2 text-center text-sm font-medium">
-                <component :is="greeting.icon" class="text-amber-300 size-4 shrink-0" aria-hidden="true" />
-                <span>{{ greeting.text }}</span>
+            <div class="mx-auto flex w-full max-w-[1280px] items-center gap-3 py-2 pl-4 pr-12 sm:justify-center sm:gap-4 sm:pl-8">
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/10 ring-1 ring-white/15">
+                    <component :is="greeting.icon" class="size-4" :class="greeting.accent" aria-hidden="true" />
+                </span>
+                <p class="min-w-0 text-[13px] leading-snug sm:text-sm">
+                    <strong class="mr-2 font-semibold">{{ greeting.title }}</strong>
+                    <span class="mr-2 hidden text-white/40 sm:inline" aria-hidden="true">·</span>
+                    <span class="text-white/85">{{ greeting.text }}</span>
+                </p>
+                <a
+                    :href="props.demoHref"
+                    class="hidden shrink-0 items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0c2a5b] shadow-sm transition hover:bg-white/90 sm:inline-flex"
+                >
+                    Start free demo<ArrowRight class="size-3.5" aria-hidden="true" />
+                </a>
             </div>
             <button
                 type="button"
                 class="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white"
-                aria-label="Close the greeting"
+                aria-label="Close"
                 @click="close"
             >
                 <X class="size-4" aria-hidden="true" />

@@ -52,7 +52,7 @@ it('picks up an edit at once', function () {
 it('shares the season with the public pages and turns it off on the demo practice screen', function () {
     Carbon::setTestNow(Carbon::parse('2026-12-31 12:00', 'Europe/London'));
     $this->get('/')->assertInertia(fn (Assert $page) => $page->where('season.theme', 'new-year')->where('season.year', 2027));
-    expect(file_get_contents(resource_path('js/layouts/PublicLayout.vue')))->toContain('<SeasonalTheme v-if="seasonal" />')
+    expect(file_get_contents(resource_path('js/layouts/PublicLayout.vue')))->toContain('<SeasonalTheme v-if="seasonal" :demo-href="demoHref" />')
         ->and(file_get_contents(resource_path('js/pages/ExamDemo.vue')))->toContain(':seasonal="false"');
 });
 
@@ -65,4 +65,18 @@ it('lets admins manage the calendar and keeps students out', function () {
     $student = User::factory()->create();
     $student->assignRole('student');
     $this->actingAs($student)->get('/admin/seasonal-themes')->assertForbidden();
+});
+
+it('gives every theme a strip, with the admin\'s own message when one is written', function () {
+    Carbon::setTestNow(Carbon::parse('2026-12-18 12:00', 'Europe/London'));
+    $this->get('/')->assertInertia(fn (Assert $page) => $page->where('season.theme', 'winter')->where('season.message', null));
+
+    SeasonalTheme::where('theme', 'winter')->firstOrFail()->update(['message' => '  Keep going, exam day is closer than you think.  ']);
+    $this->get('/')->assertInertia(fn (Assert $page) => $page->where('season.message', 'Keep going, exam day is closer than you think.'));
+
+    $strip = file_get_contents(resource_path('js/components/landing/SeasonalTheme.vue'));
+    foreach (['Winter revision season', 'Merry Christmas', 'Happy New Year', 'Ramadan Mubarak', 'Eid Mubarak', 'Start free demo'] as $text) {
+        expect($strip)->toContain($text);
+    }
+    expect($strip)->not->toContain('% off')->not->toContain('£');
 });

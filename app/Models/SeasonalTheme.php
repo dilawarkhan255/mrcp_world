@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property bool $repeats_yearly
  * @property bool $is_active
  * @property string|null $notes
+ * @property string|null $message
  */
 class SeasonalTheme extends Model
 {
@@ -30,7 +31,7 @@ class SeasonalTheme extends Model
         'winter' => 'Winter (light snow)',
     ];
 
-    protected $fillable = ['name', 'theme', 'starts_on', 'ends_on', 'repeats_yearly', 'is_active', 'notes'];
+    protected $fillable = ['name', 'theme', 'starts_on', 'ends_on', 'repeats_yearly', 'is_active', 'message', 'notes'];
 
     protected function casts(): array
     {

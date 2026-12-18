@@ -17,7 +17,7 @@ final class SeasonalThemes
 {
     private const CACHE_KEY = 'seasonal-theme:';
 
-    /** @return array{theme: string, name: string, year: int}|null */
+    /** @return array{theme: string, name: string, year: int, message: string|null}|null */
     public static function current(?Carbon $now = null): ?array
     {
         if (! config('student.seasonal_themes', true)) {
@@ -36,7 +36,7 @@ final class SeasonalThemes
         Cache::forever(self::CACHE_KEY.'version', (int) Cache::get(self::CACHE_KEY.'version', 0) + 1);
     }
 
-    /** @return array{theme: string, name: string, year: int}|false False (not null) so the cache keeps "no theme" too. */
+    /** @return array{theme: string, name: string, year: int, message: string|null}|false False (not null) so the cache keeps "no theme" too. */
     private static function pick(Carbon $day): array|false
     {
         try {
@@ -54,6 +54,11 @@ final class SeasonalThemes
         }
 
         // "year": the year a New Year theme greets (2027 from 31 December 2026).
-        return $line === null ? false : ['theme' => $line->theme, 'name' => $line->name, 'year' => (int) ($day->month === 12 ? $day->year + 1 : $day->year)];
+        return $line === null ? false : [
+            'theme' => $line->theme,
+            'name' => $line->name,
+            'year' => (int) ($day->month === 12 ? $day->year + 1 : $day->year),
+            'message' => filled($line->message) ? trim((string) $line->message) : null,
+        ];
     }
 }

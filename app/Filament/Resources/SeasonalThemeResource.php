@@ -45,6 +45,8 @@ class SeasonalThemeResource extends Resource
             Forms\Components\Toggle::make('repeats_yearly')->label('Every year on these days')
                 ->helperText('On: only day and month count (Winter, Christmas, New Year; may run across New Year). Off: these exact dates (Ramadan, Eid).'),
             Forms\Components\Toggle::make('is_active')->label('On')->default(true),
+            Forms\Components\TextInput::make('message')->label('Message on the strip')->maxLength(160)->columnSpanFull()
+                ->helperText('Optional. Empty: the theme\'s own message, for example "Stay warm and keep revising for MRCP." No offers or prices here.'),
             Forms\Components\TextInput::make('notes')->maxLength(255)->columnSpanFull(),
         ])->columns(2);
     }

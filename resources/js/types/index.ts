@@ -76,7 +76,7 @@ export interface SharedData {
     links?: CommunityLinks;
     company?: CompanyDetails;
     /** Today's seasonal look of the public pages (App\\Support\\SeasonalThemes), or null. */
-    season?: { theme: 'winter' | 'christmas' | 'new-year' | 'ramadan' | 'eid'; name: string; year: number } | null;
+    season?: { theme: 'winter' | 'christmas' | 'new-year' | 'ramadan' | 'eid'; name: string; year: number; message?: string | null } | null;
     access?: AccessState | null;
     flash?: { status: string | null; welcome?: PurchaseWelcomeData | null };
     resumePrompt?: ResumePromptData | null;
