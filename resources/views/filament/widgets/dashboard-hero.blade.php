@@ -1,4 +1,4 @@
-{{-- The navy welcome banner of the admin dashboard (App\Filament\Widgets\DashboardHero). --}}
+{{-- The welcome card of the admin dashboard (App\Filament\Widgets\DashboardHero). --}}
 <x-filament-widgets::widget>
     <section class="mw-hero">
         <div class="mw-hero__top">

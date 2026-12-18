@@ -49,8 +49,8 @@ class AnswerTrendChart extends ChartWidget
 
         return [
             'datasets' => [
-                ['label' => 'Answered', 'data' => $data['answered'], 'borderColor' => '#1E6FD9', 'backgroundColor' => 'rgba(30, 111, 217, 0.10)', 'fill' => true, 'tension' => 0.35, 'pointRadius' => 2, 'borderWidth' => 2],
-                ['label' => 'Correct', 'data' => $data['correct'], 'borderColor' => '#16A34A', 'backgroundColor' => 'transparent', 'tension' => 0.35, 'pointRadius' => 2, 'borderWidth' => 2],
+                ['label' => 'Answered', 'data' => $data['answered'], 'borderColor' => '#1E6FD9', 'backgroundColor' => 'rgba(30, 111, 217, 0.12)', 'fill' => true, 'tension' => 0.35, 'pointRadius' => 2, 'borderWidth' => 2],
+                ['label' => 'Correct', 'data' => $data['correct'], 'borderColor' => '#2DBE4E', 'backgroundColor' => 'transparent', 'tension' => 0.35, 'pointRadius' => 2, 'borderWidth' => 2],
             ],
             'labels' => $data['labels'],
         ];
