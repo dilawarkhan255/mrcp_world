@@ -62,7 +62,7 @@ class SeasonalThemeResource extends Resource
             Tables\Columns\TextColumn::make('ends_on')->label('To')
                 ->formatStateUsing(fn (SeasonalTheme $record): string => $record->ends_on->format($record->repeats_yearly ? 'j M' : 'j M Y')),
             Tables\Columns\IconColumn::make('repeats_yearly')->label('Yearly')->boolean(),
-            Tables\Columns\ToggleColumn::make('is_active')->label('On'),
+            Tables\Columns\IconColumn::make('is_active')->label('On')->boolean(),
             Tables\Columns\TextColumn::make('notes')->limit(50)->placeholder('—')->toggleable(),
         ])->actions([
             CrudActions::view(),

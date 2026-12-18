@@ -1,9 +1,11 @@
 <?php
 
+use App\Filament\Resources\SeasonalThemeResource\Pages\ManageSeasonalThemes;
 use App\Models\SeasonalTheme;
 use App\Models\User;
 use App\Support\SeasonalThemes;
 use Database\Seeders\RoleSeeder;
+use Filament\Facades\Filament;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -70,6 +72,14 @@ it('lets admins manage the calendar and keeps students out', function () {
     $admin = User::factory()->create();
     $admin->assignRole('admin');
     $this->actingAs($admin)->get('/admin/seasonal-themes')->assertOk()->assertSee('Seasonal themes');
+    // The rows load too (a toggle column cannot render in the Yajra table: 500 on live, 2026-12-18).
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+    expect(yajraHtml(ManageSeasonalThemes::class))->toContain('Christmas');
+    // Editable columns (toggle, select, input, checkbox) need the Livewire table around them, which the
+    // Yajra rows do not have: no admin list may use one.
+    foreach (glob(app_path('Filament/Resources/*.php')) as $file) {
+        expect(file_get_contents($file))->not->toMatch('/(Toggle|Select|TextInput|Checkbox)Column::make/', basename($file));
+    }
 
     $student = User::factory()->create();
     $student->assignRole('student');
