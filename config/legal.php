@@ -15,6 +15,9 @@
 return [
     'service' => env('APP_NAME', 'MRCP World'),
     'owner' => env('LEGAL_OWNER_NAME') ?: '[OWNER OR COMPANY NAME]',
+    // The person who owns the site (owner's instruction, 2026-12-18): named in the Terms, the
+    // Privacy notice ("Who is responsible"), the Refund policy and the About page. Empty: not shown.
+    'owner_person' => env('LEGAL_OWNER_PERSON', 'Dr. Tanveer Ahmed'),
     'address' => env('LEGAL_ADDRESS') ?: '[POSTAL ADDRESS]',
     'email' => env('LEGAL_CONTACT_EMAIL') ?: '[CONTACT EMAIL]',
     // Shown on the Contact page for direct contact (empty: the phone card is hidden).

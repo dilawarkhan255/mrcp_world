@@ -18,7 +18,7 @@ return [
     'sections' => [
         [
             'title' => 'Who is responsible',
-            'body' => ':owner, :address, runs :service and is responsible for your data. Contact: :email.',
+            'body' => ':owner, :address, runs :service and is responsible for your data.:owner_sentence Contact: :email.',
         ],
         [
             'title' => 'What we store',

@@ -51,3 +51,18 @@ it('shows how to subscribe in four steps, with the real plans, linked from the t
         ->and(file_get_contents(resource_path('js/pages/auth/Register.vue')))->toContain('/how-to-subscribe')
         ->and(file_get_contents(resource_path('js/pages/Welcome.vue')))->toContain('<SubscribeSteps :plans="plans" />');
 });
+
+it('names the owner in the Terms, the Privacy notice, the Refund policy and the About page', function () {
+    config(['legal.owner' => 'MRCPWORLD LTD, a company registered in England and Wales (company number 1)', 'legal.owner_person' => 'Dr. Tanveer Ahmed']);
+
+    $this->get('/terms')->assertInertia(fn (Assert $page) => $page->where('sections.0.body', fn (string $body) => str_contains($body, 'run by MRCPWORLD LTD') && str_contains($body, 'The owner is Dr. Tanveer Ahmed.')));
+    $this->get('/privacy')->assertInertia(fn (Assert $page) => $page->where('sections.0.title', 'Who is responsible')
+        ->where('sections.0.body', fn (string $body) => str_contains($body, 'The owner is Dr. Tanveer Ahmed.')));
+    expect($this->get('/refund-policy')->getContent())->toContain('The owner is Dr. Tanveer Ahmed.');
+    $this->get('/about')->assertInertia(fn (Assert $page) => $page->where('owner', ['person' => 'Dr. Tanveer Ahmed', 'company' => 'MRCPWORLD LTD']));
+    expect($this->get('/about')->getContent())->toContain('is owned by Dr. Tanveer Ahmed and run by MRCPWORLD LTD.');
+
+    // No person set: no sentence.
+    config(['legal.owner_person' => '']);
+    $this->get('/terms')->assertInertia(fn (Assert $page) => $page->where('sections.0.body', fn (string $body) => ! str_contains($body, 'The owner is')));
+});

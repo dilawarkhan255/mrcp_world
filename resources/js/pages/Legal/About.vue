@@ -15,7 +15,14 @@ const props = defineProps<{
     stats: LandingStats;
     exams: { name: string; slug: string; questions: number }[];
     email: string;
+    /** The site's owner (config legal.owner_person) and the company that runs it; an empty or "[…]" value is hidden. */
+    owner?: { person: string; company: string };
 }>();
+const ownerPerson = computed(() => props.owner?.person ?? '');
+const ownerCompany = computed(() => {
+    const company = props.owner?.company ?? '';
+    return company.startsWith('[') ? '' : company;
+});
 
 /** 10,636 → "10,600+"; small numbers stay exact. */
 function rounded(value: number): string {
@@ -142,6 +149,18 @@ const principles = [
                         </li>
                     </ul>
                 </div>
+            </div>
+        </section>
+
+        <!-- Who runs the site -->
+        <section v-if="ownerPerson" class="bg-white pt-12 md:pt-16">
+            <div class="mx-auto w-full max-w-3xl px-5 text-center md:px-8">
+                <p class="mw-eyebrow">Who runs {{ appName }}</p>
+                <h2 class="mt-2 font-heading text-2xl font-bold text-ink">Owned by {{ ownerPerson }}</h2>
+                <p class="mt-2 text-muted-strong">
+                    {{ appName }} is owned by {{ ownerPerson }}<template v-if="ownerCompany"> and run by {{ ownerCompany }}</template
+                    >.
+                </p>
             </div>
         </section>
 

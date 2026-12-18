@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Exam;
 use App\Models\Question;
+use App\Support\LegalText;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -27,6 +28,7 @@ class AboutController extends Controller
                 'questions' => Question::published()->where('exam_id', $exam->contentId())->count(),
             ])->values()->all(),
             'email' => (string) config('legal.email'),
+            'owner' => ['person' => trim((string) config('legal.owner_person')), 'company' => LegalText::ownerName()],
         ]);
     }
 }

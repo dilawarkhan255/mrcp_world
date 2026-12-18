@@ -17,7 +17,7 @@ return [
     'sections' => [
         [
             'title' => 'Who we are',
-            'body' => ':service is run by :owner, :address. You can reach us at :email.',
+            'body' => ':service is run by :owner, :address.:owner_sentence You can reach us at :email.',
         ],
         [
             'title' => 'What the service is',

@@ -55,7 +55,7 @@ return [
         ],
         [
             'title' => 'Contact',
-            'body' => ':service is run by :owner, :address. For refunds and payment questions, email :email.',
+            'body' => ':service is run by :owner, :address.:owner_sentence For refunds and payment questions, email :email.',
         ],
     ],
 ];

@@ -41,11 +41,20 @@ class LegalText
 
         return strtr($text, [
             ':service' => (string) config('legal.service'),
+            ':owner_sentence' => self::ownerSentence(),
             ':owner' => self::ownerName(),
             ':email' => (string) config('legal.email'),
             ':address' => self::address(),
             ':law' => (string) config('legal.governing_law'),
         ]);
+    }
+
+    /** " The owner is Dr. …" (with a leading space), or nothing when no person is set. */
+    public static function ownerSentence(): string
+    {
+        $person = trim((string) config('legal.owner_person'));
+
+        return $person === '' ? '' : ' The owner is '.$person.'.';
     }
 
     /**

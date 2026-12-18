@@ -24,6 +24,10 @@
             <li><a href="{{ route('landing.demo', $exam['slug']) }}">{{ $exam['name'] }}</a></li>
         @endforeach
     </ul>
+    @if (! empty($props['owner']['person']))
+        <h2>Who runs {{ config('app.name') }}</h2>
+        <p>{{ config('app.name') }} is owned by {{ $props['owner']['person'] }}@if (! empty($props['owner']['company']) && ! str_starts_with($props['owner']['company'], '[')) and run by {{ $props['owner']['company'] }}@endif.</p>
+    @endif
     <p><a href="{{ route('contact') }}">Contact us</a></p>
 </main>
 @include('prerender._footer')
