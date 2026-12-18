@@ -51,14 +51,31 @@ jobs:
           # The server's host key (checked against hPanel's ED25519 fingerprint SHA256:apdvvX1Z...l0s).
           echo '[153.92.6.63]:65002 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIF2gml0vChmXYGhV7C8XjXmpjquPYd1S9jpYR03SudnN' >> ~/.ssh/known_hosts
 
+      # Hostinger's shared SSH sometimes refuses a connection (exit code 255). Each SSH step
+      # tries again up to 3 times, 20 seconds apart, but only after a connection failure (255):
+      # a failure inside release.sh is never repeated.
       - name: Upload the code
         run: |
-          rsync -az --delete --exclude-from=.deployignore \
-            -e "ssh -i ~/.ssh/deploy_key -p $SSH_PORT -o IdentitiesOnly=yes" \
-            ./ "$SSH_USER@$SSH_HOST:$APP_DIR/"
+          for try in 1 2 3; do
+            rsync -az --delete --exclude-from=.deployignore \
+              -e "ssh -i ~/.ssh/deploy_key -p $SSH_PORT -o IdentitiesOnly=yes -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4" \
+              ./ "$SSH_USER@$SSH_HOST:$APP_DIR/" && exit 0
+            code=$?
+            # rsync reports a lost SSH connection as 255, or as 12/30/35 (protocol stream, timeouts).
+            case $code in 255|12|30|35) echo "Connection failed (exit $code), try $try of 3"; sleep 20 ;; *) exit $code ;; esac
+          done
+          exit 255
 
       - name: Release on the server
-        run: ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o IdentitiesOnly=yes "$SSH_USER@$SSH_HOST" "bash ~/$APP_DIR/deploy/release.sh"
+        run: |
+          for try in 1 2 3; do
+            ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o IdentitiesOnly=yes -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=8 \
+              "$SSH_USER@$SSH_HOST" "bash ~/$APP_DIR/deploy/release.sh" && exit 0
+            code=$?
+            test "$code" = 255 || exit $code
+            echo "Connection failed, try $try of 3"; sleep 20
+          done
+          exit 255
 
       - name: Check the live site
         run: |
