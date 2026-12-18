@@ -40,12 +40,16 @@ return [
             'body' => 'Because access starts as soon as your subscription is activated, a subscription you have started to use is not refunded, except where the law gives you a right to a refund. If you were charged by mistake, or you paid but could not get access, contact us at :email within 14 days of payment and we will put it right or refund you. The Refund policy page explains this in full.',
         ],
         [
-            'title' => 'How you may use the content',
-            'body' => 'The questions, explanations, textbook chapters, images and other content belong to :owner or to those who licensed them to us. Your subscription lets you use them for your own revision only. You must not copy, download, record, scrape, print, share, publish, sell or reuse any of the content, in whole or in part, or use it to train or build another product. The web app blocks copying and adds a watermark with your email address to the pages you view, so that leaked content can be traced to the account it came from.',
+            'title' => 'Copyright: how you may use the content',
+            'body' => 'All questions, answers, explanations, textbook chapters, images, diagrams and other content of :service are protected by copyright and belong to :owner or to those who licensed them to us. All rights are reserved. Your subscription gives you a personal licence to read them for your own revision while your subscription runs; it gives you no other right to the content. Without our written permission you must not copy, download, photograph, screenshot, record, scrape, print, share, publish, sell or reuse any of the content, in whole or in part. This includes posting it on another website, app, question bank, course or study group, and on social media or messaging services such as Facebook, Instagram, YouTube, TikTok, X, Telegram or WhatsApp, and using it to train or build an AI model or another product. These rules continue after your subscription ends.',
+        ],
+        [
+            'title' => 'How we protect the content',
+            'body' => 'The web app blocks copying and printing, and it may show a watermark with your email address on the pages you view, so that leaked content can be traced to the account it came from. It also counts how many questions and pages each account opens: an account that opens an unusual number in a short time is paused for a while, and we may look into it. Where we find our content copied elsewhere, we will ask the website or platform to remove it (for example through a copyright takedown notice), close the accounts involved without a refund, and we may take legal action to protect our rights.',
         ],
         [
             'title' => 'Fair use',
-            'body' => 'Do not try to get around the copy protection, the access checks or the usage limits; do not use bots or automated tools to read the site; do not interfere with the service or other users; and do not post anything unlawful, offensive or misleading in comments or reports.',
+            'body' => 'Do not try to get around the copy protection, the access checks or the usage limits; do not use bots, scripts or other automated tools to read or save the site; do not interfere with the service or other users; and do not post anything unlawful, offensive or misleading in comments or reports.',
         ],
         [
             'title' => 'Comments, notes and reports',

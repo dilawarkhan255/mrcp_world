@@ -6,7 +6,7 @@ import { computed } from 'vue';
  * Error page for 403, 404, 419, 429, 500 and 503 (bootstrap/app.php). It needs no shared props:
  * a missing route is answered before the session and the Inertia middleware run.
  */
-const props = defineProps<{ status: number }>();
+const props = defineProps<{ status: number; title?: string; text?: string }>();
 const copy: Record<number, { title: string; text: string }> = {
     403: { title: 'You do not have access to this page', text: 'Your account cannot open this page. If you think this is a mistake, contact us.' },
     404: { title: 'Page not found', text: 'The page you are looking for does not exist or has moved.' },
@@ -18,7 +18,11 @@ const copy: Record<number, { title: string; text: string }> = {
     500: { title: 'Something went wrong', text: 'An error happened on our side. It has been logged; please try again in a moment.' },
     503: { title: 'Back shortly', text: 'We are updating the site. Please try again in a few minutes.' },
 };
-const message = computed(() => copy[props.status] ?? copy[500]);
+/** A page may give its own title and text (for example the reading pause of App\Http\Middleware\WatchContentReads). */
+const message = computed(() => {
+    const base = copy[props.status] ?? copy[500];
+    return { title: props.title ?? base.title, text: props.text ?? base.text };
+});
 function back() {
     if (window.history.length > 1) window.history.back();
     else window.location.href = '/';

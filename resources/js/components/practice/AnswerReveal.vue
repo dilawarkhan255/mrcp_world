@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import RichText from '@/components/practice/RichText.vue';
+import { APP_NAME } from '@/lib/brand';
 import type { QuestionResult } from '@/types/practice';
 import { CheckCircle2, Clock, Lightbulb, Sparkles, Users, XCircle } from 'lucide-vue-next';
 import { computed } from 'vue';
@@ -95,5 +96,12 @@ function seconds(value: number | null | undefined): string {
             </h3>
             <RichText :html="result.mnemonics_html" class="text-sm" />
         </div>
+
+        <!-- Copyright notice under every explanation (Terms of use: copyright). -->
+        <p class="border-t pt-3 text-[11px] leading-relaxed text-muted-foreground">
+            © {{ APP_NAME }}. This question and explanation are copyright and for your personal revision only. Copying, sharing or posting them on
+            any website or social media is not allowed.
+            <a href="/terms" class="underline hover:text-foreground">Terms of use</a>
+        </p>
     </section>
 </template>

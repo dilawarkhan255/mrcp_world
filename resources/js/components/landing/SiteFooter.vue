@@ -101,6 +101,10 @@ const columns = [
                 </p>
                 <p>MRCP Part 1 and MRCP Part 2 Written</p>
             </div>
+            <p class="mx-auto w-full max-w-[1280px] px-5 pb-5 text-xs leading-relaxed text-muted-foreground md:px-8">
+                {{ landingCopy.footer.copyright }}
+                <a href="/terms" class="underline hover:text-foreground">Terms of use</a>
+            </p>
         </div>
     </footer>
 </template>

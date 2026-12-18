@@ -15,5 +15,6 @@
             <li><a href="{{ route('legal.refunds') }}">Refund policy</a></li>
         </ul>
     </nav>
-    <p>© {{ now()->year }} {{ config('app.name') }}</p>
+    <p>© {{ now()->year }} {{ config('app.name') }}. All rights reserved.</p>
+    <p>All questions, explanations, textbook chapters and images on this site are protected by copyright. Copying, sharing or posting them on any website, app or social media without our written permission is not allowed.</p>
 </footer>

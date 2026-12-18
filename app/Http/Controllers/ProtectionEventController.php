@@ -13,7 +13,7 @@ class ProtectionEventController extends Controller
     public function store(Request $request): Response
     {
         $data = $request->validate([
-            'type' => ['required', 'string', Rule::in(array_keys(ProtectionEvent::TYPES))],
+            'type' => ['required', 'string', Rule::in(ProtectionEvent::BROWSER_TYPES)],
             'page' => ['nullable', 'string', 'max:255'],
         ]);
         $user = $request->user();

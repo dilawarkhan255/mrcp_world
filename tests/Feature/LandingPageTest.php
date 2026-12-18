@@ -157,7 +157,7 @@ it('shows the terms of use with the owner details from the legal config', functi
         ->component('Legal/Terms')
         ->where('sections.0.title', 'Who we are')
         ->where('sections.0.body', fn (string $body) => str_contains($body, 'Example Medical Ltd') && str_contains($body, 'help@example.test'))
-        ->where('sections.14.body', fn (string $body) => str_contains($body, 'England and Wales'))
+        ->where('sections.15.body', fn (string $body) => str_contains($body, 'England and Wales'))
         ->has('updated'));
     $this->get('/privacy')->assertInertia(fn (Assert $page) => $page
         ->where('sections.0.body', fn (string $body) => str_contains($body, 'Example Medical Ltd') && ! str_contains($body, ':owner')));

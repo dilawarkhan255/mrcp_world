@@ -67,7 +67,7 @@ class ProtectionEventResource extends Resource
                 Tables\Columns\TextColumn::make('type')->badge()
                     ->formatStateUsing(fn (string $state): string => ProtectionEvent::TYPES[$state] ?? $state)
                     ->color(fn (string $state): string => match ($state) {
-                        'printscreen', 'capture_shortcut' => 'danger', 'devtools' => 'warning', default => 'gray'
+                        'printscreen', 'capture_shortcut', 'scraping' => 'danger', 'devtools' => 'warning', default => 'gray'
                     }),
                 Tables\Columns\TextColumn::make('page')->limit(60)->placeholder('—'),
             ])

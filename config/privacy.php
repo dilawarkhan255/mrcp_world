@@ -41,8 +41,8 @@ return [
             'body' => ':payment_privacy',
         ],
         [
-            'title' => 'Watermark and copy protection',
-            'body' => 'To protect the content, the web app blocks copying and shows a faint watermark with your email address and the date on the pages you view. The watermark is only drawn in your browser; it is not stored as a separate record.',
+            'title' => 'Copy protection',
+            'body' => 'To protect the content, the web app blocks copying and printing, and it may show a faint watermark with your email address and the date on the pages you view; the watermark is only drawn in your browser. We record attempts to take screenshots, print or open developer tools, and we count how many questions and pages your account opens in an hour and a day; an account that opens an unusual number is paused for a while and the event is recorded. These records are kept with your account and are seen only by our staff.',
         ],
         [
             'title' => 'Cookies and browser storage',

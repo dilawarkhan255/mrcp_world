@@ -27,7 +27,12 @@ class ProtectionEvent extends Model
         'devtools' => 'Developer tools opened',
         'focus_loss' => 'Left the page repeatedly',
         'print' => 'Tried to print',
+        // Logged by the server (WatchContentReads), never accepted from the browser.
+        'scraping' => 'Too many pages opened (paused)',
     ];
+
+    /** Types the browser may report (POST /protection/events). */
+    public const BROWSER_TYPES = ['printscreen', 'capture_shortcut', 'devtools', 'focus_loss', 'print'];
 
     protected $fillable = ['user_id', 'type', 'page'];
 

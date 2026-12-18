@@ -108,6 +108,13 @@ return [
     'protection' => [
         'enabled' => (bool) env('CONTENT_PROTECTION', true),
         'watermark' => (bool) env('CONTENT_WATERMARK', false),
+        // Scraping detection (App\Http\Middleware\WatchContentReads): a student who opens more MCQ,
+        // textbook or tutor pages than this in an hour is paused for `pause_minutes`; over the daily
+        // number, until the end of the day (UTC). Each pause is logged and the staff are told in the bell.
+        // About two page loads per MCQ answered, so 600 an hour is ~300 MCQs an hour.
+        'reads_per_hour' => (int) env('CONTENT_READS_PER_HOUR', 600),
+        'reads_per_day' => (int) env('CONTENT_READS_PER_DAY', 2000),
+        'pause_minutes' => (int) env('CONTENT_PAUSE_MINUTES', 30),
     ],
 
     'mocks' => [

@@ -20,7 +20,7 @@ return [
     // Shown on the Contact page for direct contact (empty: the phone card is hidden).
     'phone' => env('LEGAL_PHONE', ''),
     'governing_law' => env('LEGAL_GOVERNING_LAW') ?: '[COUNTRY WHOSE LAW APPLIES]',
-    'updated' => env('LEGAL_UPDATED_AT', '23 November 2026'),
+    'updated' => env('LEGAL_UPDATED_AT', '18 December 2026'),
 
     /*
     | How students pay (App\Support\CardPayments): the Terms (:payment_terms), the
