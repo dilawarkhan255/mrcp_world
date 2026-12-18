@@ -74,7 +74,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandName(fn (): string => (string) config('app.name'))
             ->brandLogo(asset('brand/mrcp-world-logo.trim.png'))
             ->darkModeBrandLogo(asset('brand/mrcp-world-logo.dark.png'))
-            ->brandLogoHeight('4rem')
+            ->brandLogoHeight('3.25rem')
             ->favicon(asset('brand/mrcp-world-mark.trim.png'))
             // The same face as the student app (Inter), served by Filament's font provider (Bunny Fonts).
             ->font('Inter')

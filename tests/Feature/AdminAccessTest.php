@@ -5,6 +5,7 @@ use App\Filament\Resources\UserResource\Pages\ManageUsers;
 use App\Filament\Widgets\AnswerTrendChart;
 use App\Filament\Widgets\ContentStatsWidget;
 use App\Filament\Widgets\ContentWorkflow;
+use App\Filament\Widgets\DashboardHero;
 use App\Filament\Widgets\LatestFeedbackWidget;
 use App\Filament\Widgets\LatestImportsWidget;
 use App\Filament\Widgets\QuestionsByExamChart;
@@ -76,6 +77,28 @@ it('renders every dashboard widget for an admin with real data', function () {
     Livewire::test(LatestFeedbackWidget::class)->assertSee('Something is broken');
     Livewire::test(ContentWorkflow::class)->assertSee('Publishing workflow');
     $this->get('/admin')->assertOk()->assertSeeLivewire(StudentActivityWidget::class)->assertSeeLivewire(LatestFeedbackWidget::class);
+});
+
+it('opens the dashboard with a greeting, real figures and only the work that waits', function () {
+    $exam = Exam::factory()->create();
+    $category = Category::factory()->create(['exam_id' => $exam->id]);
+    foreach (['Q1', 'Q2'] as $code) {
+        Question::create(['exam_id' => $exam->id, 'category_id' => $category->id, 'code' => $code, 'body' => 'Body', 'options' => ['A' => 'a', 'B' => 'b'], 'correct_option' => 'A', 'is_published' => true, 'needs_review' => true]);
+    }
+    $this->actingAs($this->admin);
+
+    Livewire::test(DashboardHero::class)
+        ->assertSee('Good ')->assertSee('MCQs live')->assertSee('Active subscriptions')
+        ->assertSee('Waiting for you')->assertSee('flagged for review')
+        ->assertDontSee('drafts to finish')->assertSee('New MCQ');
+    $this->get('/admin')->assertOk()->assertSeeLivewire(DashboardHero::class);
+
+    Question::query()->update(['needs_review' => false]);
+    Livewire::test(DashboardHero::class)->assertDontSee('Waiting for you')->assertSee('All caught up');
+
+    // An editor sees the content figures but not students or billing.
+    $this->actingAs($this->editor);
+    Livewire::test(DashboardHero::class)->assertSee('MCQs live')->assertDontSee('Active subscriptions')->assertDontSee('Answers today');
 });
 
 it('hides student and billing figures from editors on the dashboard', function () {

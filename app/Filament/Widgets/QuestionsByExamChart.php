@@ -36,17 +36,10 @@ class QuestionsByExamChart extends ChartWidget
             $drafts[] = (int) ($row->total ?? 0) - (int) ($row->published ?? 0);
         }
 
-        // One colour of the logo's "M" per exam, in turn.
-        $logo = ['#F28C28', '#2DBE4E', '#1BB8D6', '#1E6FD9', '#5B3FC4', '#F5C518'];
-        $colours = [];
-        foreach (array_keys($published) as $index) {
-            $colours[] = $logo[$index % count($logo)];
-        }
-
         return [
             'datasets' => [
-                ['label' => 'Published', 'data' => $published, 'backgroundColor' => $colours, 'borderRadius' => 6],
-                ['label' => 'Drafts', 'data' => $drafts, 'backgroundColor' => 'rgba(148, 163, 184, 0.55)', 'borderRadius' => 6],
+                ['label' => 'Published', 'data' => $published, 'backgroundColor' => '#1E6FD9', 'borderRadius' => 6, 'maxBarThickness' => 64],
+                ['label' => 'Drafts', 'data' => $drafts, 'backgroundColor' => 'rgba(148, 163, 184, 0.55)', 'borderRadius' => 6, 'maxBarThickness' => 64],
             ],
             'labels' => $exams->values()->all(),
         ];
@@ -55,6 +48,12 @@ class QuestionsByExamChart extends ChartWidget
     /** @return array<string, mixed> */
     protected function getOptions(): array
     {
-        return ['scales' => ['x' => ['stacked' => true], 'y' => ['stacked' => true, 'beginAtZero' => true]]];
+        return [
+            'plugins' => ['legend' => ['position' => 'bottom', 'labels' => ['usePointStyle' => true, 'boxWidth' => 8]]],
+            'scales' => [
+                'x' => ['stacked' => true, 'grid' => ['display' => false]],
+                'y' => ['stacked' => true, 'beginAtZero' => true, 'ticks' => ['precision' => 0], 'grid' => ['color' => 'rgba(148, 163, 184, 0.15)']],
+            ],
+        ];
     }
 }

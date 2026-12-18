@@ -49,10 +49,22 @@ class AnswerTrendChart extends ChartWidget
 
         return [
             'datasets' => [
-                ['label' => 'Answered', 'data' => $data['answered'], 'borderColor' => '#1E6FD9', 'backgroundColor' => 'rgba(30, 111, 217, 0.12)', 'fill' => true, 'tension' => 0.35],
-                ['label' => 'Correct', 'data' => $data['correct'], 'borderColor' => '#2DBE4E', 'backgroundColor' => 'transparent', 'tension' => 0.35],
+                ['label' => 'Answered', 'data' => $data['answered'], 'borderColor' => '#1E6FD9', 'backgroundColor' => 'rgba(30, 111, 217, 0.10)', 'fill' => true, 'tension' => 0.35, 'pointRadius' => 2, 'borderWidth' => 2],
+                ['label' => 'Correct', 'data' => $data['correct'], 'borderColor' => '#16A34A', 'backgroundColor' => 'transparent', 'tension' => 0.35, 'pointRadius' => 2, 'borderWidth' => 2],
             ],
             'labels' => $data['labels'],
+        ];
+    }
+
+    /** Counts start at zero and are whole numbers (no "-1.0" axis on a quiet day). @return array<string, mixed> */
+    protected function getOptions(): array
+    {
+        return [
+            'plugins' => ['legend' => ['position' => 'bottom', 'labels' => ['usePointStyle' => true, 'boxWidth' => 8]]],
+            'scales' => [
+                'y' => ['beginAtZero' => true, 'suggestedMax' => 5, 'ticks' => ['precision' => 0], 'grid' => ['color' => 'rgba(148, 163, 184, 0.15)']],
+                'x' => ['grid' => ['display' => false]],
+            ],
         ];
     }
 }
