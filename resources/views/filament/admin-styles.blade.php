@@ -406,4 +406,8 @@
     .dark .fi-sidebar .fi-sidebar-item-active .fi-sidebar-item-label { color: #93c5fd !important; }
     .fi-sidebar .fi-sidebar-item-active .fi-sidebar-item-icon { color: #1d4ed8 !important; stroke: url(#mw-logo-stroke); }
     .dark .fi-sidebar .fi-sidebar-item-active .fi-sidebar-item-icon { color: #93c5fd !important; stroke: url(#mw-logo-stroke-dark); }
+    /* The menu sits centred under the logo: the same room on both sides (the scrollbar's room is kept on
+       both edges), and it starts a little below the logo row. */
+    .fi-sidebar-nav { padding: 1rem 0.75rem 1.25rem !important; scrollbar-gutter: stable both-edges !important; }
+    .fi-sidebar-group-button { padding-left: 0.5rem !important; padding-right: 0.5rem !important; }
 </style>

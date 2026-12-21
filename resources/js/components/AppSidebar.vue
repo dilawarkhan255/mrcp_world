@@ -63,8 +63,8 @@ watch(
 
 <template>
     <Sidebar collapsible="icon">
-        <!-- The logo row and the navbar's first row are both 56px with a 1px bottom border, so the two borders form one line. -->
-        <SidebarHeader class="relative z-10 h-14 shrink-0 flex-row items-center justify-center border-b border-sidebar-border bg-sidebar p-0">
+        <!-- The logo row is as tall as the navbar's first row (56px); like a business app it has no line under it, and the menu starts a little below. -->
+        <SidebarHeader class="relative z-10 h-14 shrink-0 flex-row items-center justify-center bg-sidebar p-0">
             <Link href="/dashboard" class="flex h-full items-center justify-center px-3" aria-label="MRCPWorld dashboard">
                 <!-- Full logo when expanded; the small mark alone when the sidebar is icon-only. -->
                 <img
@@ -82,7 +82,7 @@ watch(
             </Link>
         </SidebarHeader>
 
-        <SidebarContent class="mw-sidebar-scroll gap-0 p-2">
+        <SidebarContent class="mw-sidebar-scroll gap-0 px-3 pb-4 pt-4 group-data-[collapsible=icon]:px-2">
             <div class="mb-2 border-b border-sidebar-border pb-2">
                 <ExamSwitcher />
             </div>

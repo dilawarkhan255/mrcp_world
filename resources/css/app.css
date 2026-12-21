@@ -354,6 +354,8 @@
 /* The sidebar menu scrolls on its own, under the logo row, with a thin scrollbar. */
 .mw-sidebar-scroll {
     overscroll-behavior: contain;
+    /* The scrollbar's room is kept on both sides, so the menu stays centred under the logo. */
+    scrollbar-gutter: stable both-edges;
     scroll-behavior: smooth;
     scrollbar-width: thin;
     scrollbar-color: transparent transparent;
