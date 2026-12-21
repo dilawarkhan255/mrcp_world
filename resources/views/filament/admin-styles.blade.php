@@ -386,4 +386,24 @@
     .fi-sidebar-group-items { row-gap: 0.125rem !important; }
     .fi-sidebar-item-icon { width: 1.25rem !important; height: 1.25rem !important; }
     .dark .mw-yajra .dt-search .dt-input { background: #0e1730 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 0.75rem center / 1rem !important; }
+    /* ---- Sidebar like a business app (2026-12-21): no line under the logo, room below it, darker
+       menu text, and the current page as a light blue row with blue text and a thin logo-colour bar
+       on its left (instead of the full gradient fill). ---- */
+    .fi-sidebar-header, .dark .fi-sidebar-header { border-bottom-color: transparent !important; }
+    .fi-sidebar-nav { padding-top: 1rem !important; }
+    .fi-sidebar .fi-sidebar-item-label { color: #334155; font-weight: 600; }
+    .dark .fi-sidebar .fi-sidebar-item-label { color: #d6dceb; }
+    .fi-sidebar .fi-sidebar-group-label { color: #475569; font-weight: 600; }
+    .dark .fi-sidebar .fi-sidebar-group-label { color: #94a3b8; }
+    .fi-sidebar .fi-sidebar-item a:hover .fi-sidebar-item-label { color: #1d4ed8; }
+    .dark .fi-sidebar .fi-sidebar-item a:hover .fi-sidebar-item-label { color: #93c5fd; }
+    .fi-sidebar .fi-sidebar-item-active > a, .fi-sidebar .fi-sidebar-item-active > button {
+        position: relative; background-image: none !important; background-color: rgba(30, 111, 217, 0.09) !important; filter: none !important; }
+    .dark .fi-sidebar .fi-sidebar-item-active > a, .dark .fi-sidebar .fi-sidebar-item-active > button { background-color: rgba(96, 165, 250, 0.12) !important; }
+    .fi-sidebar .fi-sidebar-item-active > a::before { content: ''; position: absolute; left: 0; top: 0.4rem; bottom: 0.4rem; width: 3px; border-radius: 9999px;
+        background: linear-gradient(180deg, #f28c28, #f5c518, #2dbe4e, #1bb8d6, #1e6fd9, #5b3fc4); }
+    .fi-sidebar .fi-sidebar-item-active .fi-sidebar-item-label { color: #1d4ed8 !important; font-weight: 700; }
+    .dark .fi-sidebar .fi-sidebar-item-active .fi-sidebar-item-label { color: #93c5fd !important; }
+    .fi-sidebar .fi-sidebar-item-active .fi-sidebar-item-icon { color: #1d4ed8 !important; stroke: url(#mw-logo-stroke); }
+    .dark .fi-sidebar .fi-sidebar-item-active .fi-sidebar-item-icon { color: #93c5fd !important; stroke: url(#mw-logo-stroke-dark); }
 </style>
