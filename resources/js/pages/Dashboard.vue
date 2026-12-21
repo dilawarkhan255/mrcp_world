@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AnsweredProgress from '@/components/practice/AnsweredProgress.vue';
+import ExamCountdown from '@/components/practice/ExamCountdown.vue';
 import StatCard from '@/components/StatCard.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { firstName as personFirstName } from '@/lib/names';
@@ -29,6 +30,8 @@ const props = defineProps<{
     coverage?: Record<string, { answered: number; total: number }>;
     /** The unfinished practice session to continue. */
     resume?: { id: number; title: string; answered: number; total: number } | null;
+    /** The student's exam date (Y-m-d), when set and not passed. */
+    examDate?: string | null;
 }>();
 const banks = computed(() =>
     [
@@ -38,6 +41,8 @@ const banks = computed(() =>
         .map((bank) => ({ ...bank, ...(props.coverage?.[bank.key] ?? { answered: 0, total: 0 }) }))
         .filter((bank) => bank.total > 0),
 );
+/** MCQs of the main bank and past papers not answered yet, for the countdown's daily target. */
+const unanswered = computed(() => banks.value.reduce((total, bank) => total + Math.max(0, bank.total - bank.answered), 0));
 const page = usePage<SharedData>();
 const firstName = computed(() => personFirstName(page.props.auth.user.name));
 const maxAnswered = computed(() => Math.max(1, ...props.trend.map((point) => point.answered)));
@@ -74,7 +79,8 @@ const tools = [
                     page.props.currentExam?.name || 'Choose your exam'
                 }}</span>
             </section>
-            <div v-if="resume || banks.length" class="grid gap-4 lg:grid-cols-3">
+            <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                <ExamCountdown :exam-date="examDate ?? null" :unanswered="unanswered" />
                 <Link
                     v-if="resume"
                     :href="'/questions/sessions/' + resume.id"

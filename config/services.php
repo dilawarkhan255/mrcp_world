@@ -36,6 +36,8 @@ return [
     'stripe' => [
         'secret' => env('STRIPE_SECRET'),
         'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+        // "Add promotion code" on the Stripe payment page; the codes are made in the Stripe dashboard.
+        'promotion_codes' => (bool) env('STRIPE_PROMOTION_CODES', true),
     ],
 
     'anthropic' => [

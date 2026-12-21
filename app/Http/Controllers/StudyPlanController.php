@@ -15,6 +15,8 @@ class StudyPlanController extends Controller
         return Inertia::render('StudyPlan', [
             'exam' => CurrentExam::props($request),
             'plan' => $plans->build((int) $request->user()?->id, CurrentExam::content($request)->id),
+            // The exam date saved on the dashboard, so the AI advice paces to it.
+            'examDate' => $request->user()?->upcomingExamDate(),
         ]);
     }
 }

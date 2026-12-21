@@ -5,9 +5,11 @@ use App\Mail\SubscriptionActivated;
 use App\Models\Exam;
 use App\Models\Plan;
 use App\Models\Qbank;
+use App\Models\ReferralReward;
 use App\Models\StripeEvent;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Services\Referrals;
 use App\Services\StripeCheckout;
 use App\Services\SubscriptionService;
 use App\Support\CurrentExam;
@@ -471,4 +473,102 @@ it('keeps the welcome for a new student who must confirm the email first, then s
     $student->markEmailAsVerified();
     $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('flash.welcome.qbank', $this->qbank1->name));
     $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('flash.welcome', null));
+});
+
+it('offers discount codes on the Stripe page and keeps what a discounted payment really paid', function () {
+    Mail::fake();
+    $student = User::factory()->create();
+    $this->actingAs($student)->post('/subscription/checkout', ['immediate_access' => true, 'plan_id' => $this->threeMonths->id]);
+    expect($this->stripe->created[0]['allow_promotion_codes'])->toBeTrue();
+    $this->app['auth']->forgetGuards();
+
+    // £8 before the code, £2 off: the plan price still matches, the row keeps the £6 paid.
+    stripeWebhook('checkout.session.completed', ['id' => 'cs_test_1', 'payment_status' => 'paid', 'amount_subtotal' => 800, 'amount_total' => 600,
+        'total_details' => ['amount_discount' => 200], 'discounts' => [['promotion_code' => 'promo_123']], 'currency' => 'gbp', 'payment_intent' => 'pi_disc'])->assertOk();
+
+    $subscription = Subscription::where('user_id', $student->id)->firstOrFail();
+    expect($subscription->status)->toBe(Subscription::STATUS_ACTIVE)
+        ->and($subscription->amount)->toBe('6.00')
+        ->and($subscription->discount_amount)->toBe('2.00')
+        ->and($subscription->promotion_code)->toBe('promo_123');
+    Mail::assertQueued(PaymentAlert::class, fn (PaymentAlert $mail): bool => str_contains($mail->note, 'with a discount code of 2.00 GBP'));
+});
+
+it('accepts a 100% discount code but refuses a session whose price before the discount was changed', function () {
+    $free = User::factory()->create();
+    $this->actingAs($free)->post('/subscription/checkout', ['immediate_access' => true, 'plan_id' => $this->threeMonths->id]);
+    $other = User::factory()->create();
+    $this->actingAs($other)->post('/subscription/checkout', ['immediate_access' => true, 'plan_id' => $this->threeMonths->id]);
+    $this->app['auth']->forgetGuards();
+
+    stripeWebhook('checkout.session.completed', ['id' => 'cs_test_1', 'payment_status' => 'no_payment_required', 'amount_subtotal' => 800, 'amount_total' => 0,
+        'total_details' => ['amount_discount' => 800], 'currency' => 'gbp', 'payment_intent' => null])->assertOk();
+    expect(Subscription::where('user_id', $free->id)->firstOrFail()->status)->toBe(Subscription::STATUS_ACTIVE);
+
+    // The price itself lowered (not a discount): left for an admin to check.
+    stripeWebhook('checkout.session.completed', ['id' => 'cs_test_2', 'payment_status' => 'paid', 'amount_subtotal' => 100, 'amount_total' => 100,
+        'currency' => 'gbp', 'payment_intent' => 'pi_x'])->assertOk();
+    $row = Subscription::where('user_id', $other->id)->firstOrFail();
+    expect($row->status)->toBe(Subscription::STATUS_CHECKOUT)->and($row->admin_note)->toContain('did not match');
+});
+
+it('gives the student who shared the link one free month when the friend pays, once', function () {
+    Mail::fake();
+    $sender = User::factory()->create();
+    $own = Subscription::create(['user_id' => $sender->id, 'qbank_id' => $this->qbank1->id, 'plan_id' => $this->threeMonths->id,
+        'status' => Subscription::STATUS_PENDING, 'amount' => '8.00', 'currency' => 'GBP']);
+    $ends = app(SubscriptionService::class)->activate($own, null)->ends_at;
+    $code = app(Referrals::class)->codeFor($sender);
+    expect($code)->toMatch('/^[A-Z2-9]{8}$/')->and(app(Referrals::class)->codeFor($sender->refresh()))->toBe($code);
+
+    // The friend opens the link, signs up and pays by card.
+    $this->get('/register?ref='.strtolower($code))->assertOk();
+    $this->post('/register', ['immediate_access' => true, 'name' => 'Friend', 'email' => 'friend@example.test', 'password' => 'password',
+        'password_confirmation' => 'password', 'plan_id' => $this->threeMonths->id])->assertRedirect();
+    $friend = User::where('email', 'friend@example.test')->firstOrFail();
+    expect($friend->referred_by_id)->toBe($sender->id);
+    $this->app['auth']->forgetGuards();
+    $session = ['id' => 'cs_test_1', 'payment_status' => 'paid', 'amount_total' => 800, 'currency' => 'gbp', 'payment_intent' => 'pi_friend'];
+    stripeWebhook('checkout.session.completed', $session)->assertOk();
+
+    // The sender's access runs 30 days longer (a period that starts when theirs ends); the friend paid the full price.
+    $latest = Subscription::where('user_id', $sender->id)->where('status', Subscription::STATUS_ACTIVE)->orderByDesc('ends_at')->firstOrFail();
+    expect($latest->starts_at->equalTo($ends))->toBeTrue();
+    expect($latest->ends_at->toDateString())->toBe($ends->copy()->addDays(30)->toDateString())
+        ->and($latest->payment_reference)->toBe('Referral reward')
+        ->and(Subscription::where('user_id', $friend->id)->firstOrFail()->amount)->toBe('8.00')
+        ->and(ReferralReward::where('referrer_id', $sender->id)->count())->toBe(1)
+        ->and($sender->notifications()->get()->pluck('data.title'))->toContain('A friend joined: 30 days free');
+
+    // The same payment confirmed again, and the friend's next purchase, give nothing more.
+    (new FakeStripeCheckout(app(SubscriptionService::class)))->fulfil($session);
+    $next = Subscription::create(['user_id' => $friend->id, 'qbank_id' => $this->qbank1->id, 'plan_id' => $this->threeMonths->id,
+        'status' => Subscription::STATUS_CHECKOUT, 'amount' => '8.00', 'currency' => 'GBP', 'stripe_session_id' => 'cs_again', 'payment_provider' => 'stripe']);
+    $this->stripe->fulfil(['id' => 'cs_again', 'payment_status' => 'paid', 'amount_total' => 800, 'currency' => 'gbp', 'payment_intent' => 'pi_again']);
+    expect($next->refresh()->status)->toBe(Subscription::STATUS_ACTIVE)
+        ->and(ReferralReward::count())->toBe(1);
+
+    // The subscription page shows the link to a subscriber, with the friends counted.
+    $this->actingAs($sender)->get('/subscription')->assertInertia(fn (Assert $page) => $page
+        ->where('referral.link', route('register', ['ref' => $code]))->where('referral.days', 30)
+        ->where('referral.joined', 1)->where('referral.rewarded', 1));
+});
+
+it('ignores a link to the account itself, an unknown code and referrals switched off', function () {
+    $this->get('/register?ref=NOSUCHCODE')->assertOk();
+    $this->post('/register', ['immediate_access' => true, 'name' => 'Nobody sent', 'email' => 'alone@example.test', 'password' => 'password',
+        'password_confirmation' => 'password', 'plan_id' => $this->threeMonths->id]);
+    expect(User::where('email', 'alone@example.test')->firstOrFail()->referred_by_id)->toBeNull();
+    auth()->logout();
+
+    $sender = User::factory()->create();
+    $code = app(Referrals::class)->codeFor($sender);
+    config(['student.referrals.enabled' => false]);
+    $this->get('/register?ref='.$code)->assertOk();
+    $this->post('/register', ['immediate_access' => true, 'name' => 'Off', 'email' => 'off@example.test', 'password' => 'password',
+        'password_confirmation' => 'password', 'plan_id' => $this->threeMonths->id]);
+    expect(User::where('email', 'off@example.test')->firstOrFail()->referred_by_id)->toBeNull();
+
+    // A student still choosing a package sees no invite card.
+    $this->get('/subscription')->assertInertia(fn (Assert $page) => $page->where('referral', null));
 });

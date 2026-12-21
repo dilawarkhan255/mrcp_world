@@ -9,6 +9,7 @@ use Filament\Panel;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -107,6 +108,22 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'leaderboard_opt_in' => 'boolean',
+            'exam_date' => 'date',
         ];
+    }
+
+    /** The student whose link this account signed up with (refer a friend). */
+    /** @return BelongsTo<User, $this> */
+    public function referredBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'referred_by_id');
+    }
+
+    /** The exam date the student saved (Y-m-d), unless it has passed: the dashboard then asks again. */
+    public function upcomingExamDate(): ?string
+    {
+        $date = $this->exam_date;
+
+        return $date !== null && $date->toDateString() >= now()->toDateString() ? $date->toDateString() : null;
     }
 }

@@ -28,7 +28,9 @@ class DashboardController extends Controller
             'completed' => (int) ($aggregate->completed ?? 0),
         ], 'trend' => $performance->dailyTrend($userId, (int) $examId),
             'coverage' => $user === null ? [] : $this->coverage($practice, $user, $examId),
-            'resume' => $user === null ? null : $this->resume($practice, $user, $examId)]);
+            'resume' => $user === null ? null : $this->resume($practice, $user, $examId),
+            // The countdown card; a date already passed is offered again as empty.
+            'examDate' => $user?->upcomingExamDate()]);
     }
 
     /**

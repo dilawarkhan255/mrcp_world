@@ -8,6 +8,7 @@ use App\Models\Qbank;
 use App\Models\Question;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Services\Referrals;
 use App\Services\SubscriptionService;
 use App\Support\CurrentExam;
 use App\Support\ImmediateAccessConsent;
@@ -24,7 +25,7 @@ use Inertia\Response;
  */
 class SubscriptionController extends Controller
 {
-    public function index(Request $request, SubscriptionService $subscriptions): Response
+    public function index(Request $request, SubscriptionService $subscriptions, Referrals $referrals): Response
     {
         /** @var User $user */
         $user = $request->user();
@@ -67,7 +68,9 @@ class SubscriptionController extends Controller
                 'created_at' => $row->created_at?->toIso8601String(),
             ])->all(),
             // A student with no running package gets the focused checkout page, without the app's menu.
-            'onboarding' => ! $user->isStaff() && ! $subscriptions->hasAnyAccess($user),
+            'onboarding' => $onboarding = ! $user->isStaff() && ! $subscriptions->hasAnyAccess($user),
+            // Refer a friend: the student's link, for subscribers only (App\Services\Referrals).
+            'referral' => $onboarding ? null : $referrals->summary($user),
             'paymentInstructions' => (string) config('student.subscription.payment_instructions'),
             'selectedPlan' => $this->chosenPlan($request),
             // Back from Stripe Checkout without paying.

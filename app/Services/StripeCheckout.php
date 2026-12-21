@@ -78,6 +78,8 @@ class StripeCheckout
                         ],
                     ],
                 ]],
+                // Discount codes made in the Stripe dashboard (Products → Coupons → promotion codes).
+                'allow_promotion_codes' => (bool) config('services.stripe.promotion_codes', true),
                 'success_url' => route('subscription.checkout.success').'?session_id={CHECKOUT_SESSION_ID}',
                 'cancel_url' => route('subscription.index').'?checkout=cancelled',
             ]);
@@ -114,31 +116,43 @@ class StripeCheckout
 
     /**
      * Activates the subscription a paid Checkout Session belongs to, once.
-     * The amount and the currency must match what the plan cost.
+     * The price before any discount and the currency must match what the plan cost; a
+     * discount code may lower what was paid, and the row then keeps the amount paid.
      *
      * @param  array<string, mixed>  $session  The Checkout Session, as Stripe sends it.
      */
     public function fulfil(array $session): ?Subscription
     {
-        if (($session['payment_status'] ?? null) !== 'paid' || ! is_string($session['id'] ?? null)) {
+        // A 100% discount code completes the session with nothing to pay.
+        $status = $session['payment_status'] ?? null;
+        if (! in_array($status, ['paid', 'no_payment_required'], true) || ! is_string($session['id'] ?? null)) {
             return null;
         }
+        $activated = false;
 
-        return DB::transaction(function () use ($session): ?Subscription {
+        $result = DB::transaction(function () use ($session, &$activated): ?Subscription {
             $subscription = Subscription::where('stripe_session_id', $session['id'])->lockForUpdate()->first();
             if ($subscription === null || $subscription->status !== Subscription::STATUS_CHECKOUT) {
                 return $subscription;
             }
             $expected = $this->minorUnits((string) $subscription->amount);
-            if ((int) ($session['amount_total'] ?? -1) !== $expected || strtolower((string) ($session['currency'] ?? '')) !== strtolower((string) $subscription->currency)) {
-                report(new \RuntimeException('Stripe session '.$session['id'].' paid '.($session['amount_total'] ?? '?').' '.($session['currency'] ?? '?').', expected '.$expected.' '.$subscription->currency.'.'));
+            $total = (int) ($session['amount_total'] ?? -1);
+            $subtotal = (int) ($session['amount_subtotal'] ?? $total);
+            $discount = (int) (((array) ($session['total_details'] ?? []))['amount_discount'] ?? 0);
+            $currencyMatches = strtolower((string) ($session['currency'] ?? '')) === strtolower((string) $subscription->currency);
+            if ($subtotal !== $expected || $total < 0 || $total !== $subtotal - $discount || ! $currencyMatches
+                || ($session['payment_status'] === 'no_payment_required' && ($total !== 0 || $discount <= 0))) {
+                report(new \RuntimeException('Stripe session '.$session['id'].' paid '.($session['amount_total'] ?? '?').' '.($session['currency'] ?? '?').' (before discount '.$subtotal.'), expected '.$expected.' '.$subscription->currency.'.'));
                 $subscription->update(['admin_note' => 'Card payment amount did not match the plan. Check it in Stripe before activating.']);
 
                 return $subscription;
             }
 
             $intent = is_string($session['payment_intent'] ?? null) ? $session['payment_intent'] : null;
-            $subscription->update(['paid_at' => now(), 'stripe_payment_intent' => $intent, 'payment_reference' => $intent ?? $session['id']]);
+            $subscription->update(['paid_at' => now(), 'stripe_payment_intent' => $intent, 'payment_reference' => $intent ?? $session['id'],
+                ...($discount > 0 ? ['amount' => number_format($total / 100, 2, '.', ''), 'discount_amount' => number_format($discount / 100, 2, '.', ''), 'promotion_code' => $this->promotionCode($session)] : []),
+            ]);
+            $activated = true;
 
             // A refund may have arrived before this confirmation (see refund()).
             // Read with a lock: a refund being saved right now is either seen
@@ -149,13 +163,50 @@ class StripeCheckout
             }
 
             $active = $this->subscriptions->activate($subscription, null);
+            $paidWith = $discount > 0 ? ' ('.$this->money($total, $active->currency).' with a discount code of '.$this->money($discount, $active->currency).')' : '';
             Notify::staffWith('billing.subscriptions.manage', 'Card payment received',
-                ($active->user->name ?? 'A student').' paid '.($active->qbank->name ?? 'a Qbank').' by card. Access is open.',
+                ($active->user->name ?? 'A student').' paid '.($active->qbank->name ?? 'a Qbank').' by card'.$paidWith.'. Access is open.',
                 '/admin/subscriptions', 'heroicon-o-credit-card', 'success');
-            PaymentAlerts::send($active, 'New card payment', ($active->user->name ?? 'A student').' paid for '.($active->qbank->name ?? 'a Qbank').' by card. Access opened automatically.');
+            PaymentAlerts::send($active, 'New card payment', ($active->user->name ?? 'A student').' paid for '.($active->qbank->name ?? 'a Qbank').' by card'.$paidWith.'. Access opened automatically.');
 
             return $refund === null ? $active : $this->applyRefund($active, (int) $refund->amount_refunded, $refund->currency, false);
         }, 3);
+
+        // Refer a friend, after the payment is saved: a problem there never undoes the payment.
+        if ($activated && $result !== null && $result->status === Subscription::STATUS_ACTIVE) {
+            try {
+                app(Referrals::class)->reward($result);
+            } catch (\Throwable $exception) {
+                report($exception);
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * The discount code's id (promo_…) from the session, when Stripe sent one.
+     *
+     * @param  array<string, mixed>  $session
+     */
+    private function promotionCode(array $session): ?string
+    {
+        foreach ((array) ($session['discounts'] ?? []) as $discount) {
+            $code = is_array($discount) ? ($discount['promotion_code'] ?? $discount['coupon'] ?? null) : null;
+            if (is_array($code)) {
+                $code = $code['code'] ?? $code['id'] ?? null;
+            }
+            if (is_string($code) && $code !== '') {
+                return mb_substr($code, 0, 255);
+            }
+        }
+
+        return null;
+    }
+
+    private function money(int $minor, ?string $currency): string
+    {
+        return number_format($minor / 100, 2).' '.strtoupper((string) $currency);
     }
 
     /**

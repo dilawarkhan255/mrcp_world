@@ -129,6 +129,10 @@ class SubscriptionResource extends Resource
                 ->description(fn (Subscription $record): ?string => $record->paid_at?->toFormattedDateString())
                 ->placeholder('Manual'),
             Tables\Columns\TextColumn::make('payment_reference')->label('Payment ref.')->searchable()->limit(24)->toggleable(),
+            // A Stripe discount code lowered the price (App\Services\StripeCheckout::fulfil); the amount is what was paid.
+            Tables\Columns\TextColumn::make('amount')->label('Paid')->money(fn (Subscription $record): string => $record->currency ?: 'GBP')
+                ->description(fn (Subscription $record): ?string => (float) $record->discount_amount > 0 ? 'Discount '.number_format((float) $record->discount_amount, 2) : null)
+                ->toggleable(),
             Tables\Columns\TextColumn::make('starts_at')->label('From')->date()->sortable(),
             Tables\Columns\TextColumn::make('ends_at')->label('Until')->date()->sortable()
                 ->color(fn (Subscription $record): ?string => $record->isCurrent() && $record->ends_at?->lt(now()->addDays(14)) ? 'warning' : null),

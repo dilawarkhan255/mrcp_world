@@ -3,6 +3,7 @@ import AdminDelete from '@/components/AdminDelete.vue';
 import InputError from '@/components/InputError.vue';
 import AnswerReveal from '@/components/practice/AnswerReveal.vue';
 import AskAi from '@/components/practice/AskAi.vue';
+import LabValues from '@/components/practice/LabValues.vue';
 import PrivateNote from '@/components/practice/PrivateNote.vue';
 import QuestionComments from '@/components/practice/QuestionComments.vue';
 import QuestionGrid from '@/components/practice/QuestionGrid.vue';
@@ -180,6 +181,7 @@ function toggleBookmark() {
                             question.is_flagged ? 'Flagged' : 'Flag'
                         }}</Button
                     >
+                    <LabValues />
                     <Button
                         v-if="question.question_id"
                         variant="outline"
@@ -309,7 +311,7 @@ function toggleBookmark() {
                     <p class="hidden items-center gap-1.5 text-xs text-muted-foreground md:flex">
                         <Keyboard class="size-3.5" aria-hidden="true" />Shortcuts: <kbd class="mw-kbd">A</kbd>–<kbd class="mw-kbd">E</kbd> choose,
                         <kbd class="mw-kbd">Enter</kbd> submit, <kbd class="mw-kbd">←</kbd> <kbd class="mw-kbd">→</kbd> move,
-                        <kbd class="mw-kbd">F</kbd> flag
+                        <kbd class="mw-kbd">F</kbd> flag, <kbd class="mw-kbd">L</kbd> lab values
                     </p>
                 </div>
 

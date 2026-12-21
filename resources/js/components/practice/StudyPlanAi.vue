@@ -22,8 +22,10 @@ function load(): { examDate: string; hours: string } {
     }
 }
 
+/** The exam date saved on the dashboard comes first; else the one typed here before. */
+const props = defineProps<{ savedExamDate?: string | null }>();
 const saved = load();
-const examDate = ref(saved.examDate);
+const examDate = ref(props.savedExamDate || saved.examDate);
 const hours = ref(saved.hours);
 const question = ref('');
 const loading = ref(false);

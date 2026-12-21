@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ImmediateAccessConsent from '@/components/ImmediateAccessConsent.vue';
 import InputError from '@/components/InputError.vue';
+import ReferFriend from '@/components/payment/ReferFriend.vue';
 import PaymentMethods from '@/components/PaymentMethods.vue';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -49,6 +50,8 @@ const props = defineProps<{
     checkoutCancelled?: boolean;
     /** No running package yet: the focused checkout page, without the app's menu. */
     onboarding?: boolean;
+    /** Refer a friend (App\Services\Referrals); null while onboarding or when switched off. */
+    referral?: { link: string; days: number; joined: number; rewarded: number } | null;
 }>();
 const page = usePage<SharedData>();
 /** Card payments on Stripe Checkout; the manual request stays for other ways of paying. */
@@ -348,6 +351,8 @@ const steps = ['Account created', 'Choose your Qbank', 'Start revising'];
                 </li>
                 <li><a href="/refund-policy" class="underline underline-offset-2 hover:text-foreground">Refund policy</a></li>
             </ul>
+
+            <ReferFriend v-if="referral && !onboarding" :referral="referral" />
 
             <section v-if="history.length && !onboarding" class="space-y-3">
                 <h2 class="mw-card-title">Your requests and subscriptions</h2>

@@ -8,6 +8,7 @@ use App\Http\Controllers\BookmarkController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExamDateController;
 use App\Http\Controllers\ExamDemoController;
 use App\Http\Controllers\ExamPageController;
 use App\Http\Controllers\FeedbackController;
@@ -109,6 +110,7 @@ Route::post('/protection/events', [ProtectionEventController::class, 'store'])->
 
 Route::middleware(['auth', 'verified', 'subscribed'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::put('/exam-date', [ExamDateController::class, 'update'])->middleware('throttle:20,1')->name('exam-date.update');
     Route::post('/exam', SelectExamController::class)->name('exam.select');
     Route::get('/questions/bank', [PracticeController::class, 'bank'])->name('questions.bank');
     Route::get('/questions/past-papers', [PracticeController::class, 'papers'])->middleware('qbank')->name('questions.papers');

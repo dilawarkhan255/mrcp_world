@@ -38,6 +38,8 @@ interface PlanDay {
 defineProps<{
     exam: { id: number; name: string };
     plan: { weak: WeakSubject[]; unpractised: NewSubject[]; days: PlanDay[]; has_data: boolean; min_answers: number };
+    /** The exam date saved on the dashboard (Y-m-d), when set and not passed. */
+    examDate?: string | null;
 }>();
 
 const page = usePage<SharedData>();
@@ -115,7 +117,7 @@ function dayLabel(date: string): string {
                 </section>
             </div>
 
-            <StudyPlanAi v-if="aiEnabled" />
+            <StudyPlanAi v-if="aiEnabled" :saved-exam-date="examDate" />
 
             <section class="space-y-3">
                 <h2 class="mw-card-title flex items-center gap-2"><CalendarDays class="size-5 text-primary" aria-hidden="true" />Your next 7 days</h2>

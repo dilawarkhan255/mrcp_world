@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import type { SharedData } from '@/types';
 import { router, usePage } from '@inertiajs/vue3';
-import { Bell, BellRing, CalendarClock, CheckCircle2, Loader2, MessagesSquare } from 'lucide-vue-next';
+import { Bell, BellRing, CalendarClock, CheckCircle2, Gift, Loader2, MessagesSquare } from 'lucide-vue-next';
 import { computed, onBeforeUnmount, onMounted, ref, type Component } from 'vue';
 
 /**
@@ -21,7 +21,7 @@ interface NotificationItem {
     created_at: string | null;
 }
 
-const ICONS: Record<string, Component> = { CheckCircle2, MessagesSquare, CalendarClock, Bell };
+const ICONS: Record<string, Component> = { CheckCircle2, MessagesSquare, CalendarClock, Bell, Gift };
 const page = usePage<SharedData>();
 const unread = computed(() => page.props.notifications?.unread ?? 0);
 const items = ref<NotificationItem[]>([]);

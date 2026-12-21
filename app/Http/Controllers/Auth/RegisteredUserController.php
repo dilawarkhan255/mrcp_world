@@ -7,6 +7,7 @@ use App\Http\Middleware\RecordVisit;
 use App\Models\Exam;
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\Referrals;
 use App\Services\StripeCheckout;
 use App\Services\SubscriptionService;
 use App\Support\CardPayments;
@@ -33,8 +34,10 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  */
 class RegisteredUserController extends Controller
 {
-    public function create(Request $request): Response
+    public function create(Request $request, Referrals $referrals): Response
     {
+        // Opened from a friend's link (/register?ref=CODE): the account made in this visit remembers who sent it.
+        $referrals->remember($request);
         $exam = Exam::where('slug', $request->string('exam')->toString())->where('is_active', true)->first();
 
         return Inertia::render('auth/Register', [
@@ -48,7 +51,7 @@ class RegisteredUserController extends Controller
     /**
      * @throws ValidationException
      */
-    public function store(Request $request, SubscriptionService $subscriptions, StripeCheckout $checkout): SymfonyResponse
+    public function store(Request $request, SubscriptionService $subscriptions, StripeCheckout $checkout, Referrals $referrals): SymfonyResponse
     {
         // Paying by card needs no payment reference: Stripe confirms the payment.
         $card = CardPayments::provider() !== null;
@@ -71,7 +74,7 @@ class RegisteredUserController extends Controller
         }
 
         // The account and (for a manual payment) its subscription request are saved together or not at all.
-        $user = DB::transaction(function () use ($request, $plan, $subscriptions, $card): User {
+        $user = DB::transaction(function () use ($request, $plan, $subscriptions, $card, $referrals): User {
             $user = User::create([
                 'name' => $request->string('name')->toString(),
                 'email' => $request->string('email')->toString(),
@@ -83,6 +86,7 @@ class RegisteredUserController extends Controller
                 $user->forceFill(['signup_country' => $first['country'] ?? null, 'signup_source' => $first['source'] ?? null])->save();
             }
             $user->assignRole(Role::findOrCreate('student', 'web'));
+            $referrals->attach($user, $request);
             if (! $card) {
                 $subscriptions->request($user, $plan->qbank, $plan, $request->string('payment_reference')->toString(), $request->filled('note') ? $request->string('note')->toString() : null);
             }

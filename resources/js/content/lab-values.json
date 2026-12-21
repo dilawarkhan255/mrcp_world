@@ -1,0 +1,127 @@
+{
+    "note": "Typical adult reference ranges used in UK practice. Laboratories differ: when a question gives its own ranges, use those.",
+    "groups": [
+        {
+            "title": "Full blood count",
+            "items": [
+                { "test": "Haemoglobin (men)", "range": "130–180", "unit": "g/L" },
+                { "test": "Haemoglobin (women)", "range": "115–165", "unit": "g/L" },
+                { "test": "Mean cell volume (MCV)", "range": "80–96", "unit": "fL" },
+                { "test": "White cell count", "range": "4.0–11.0", "unit": "×10⁹/L" },
+                { "test": "Neutrophils", "range": "1.5–7.0", "unit": "×10⁹/L" },
+                { "test": "Lymphocytes", "range": "1.5–4.0", "unit": "×10⁹/L" },
+                { "test": "Eosinophils", "range": "0.04–0.40", "unit": "×10⁹/L" },
+                { "test": "Platelets", "range": "150–400", "unit": "×10⁹/L" },
+                { "test": "Reticulocytes", "range": "25–85", "unit": "×10⁹/L" },
+                { "test": "ESR", "range": "under 20", "unit": "mm/h" }
+            ]
+        },
+        {
+            "title": "Haematinics",
+            "items": [
+                { "test": "Ferritin", "range": "15–300", "unit": "µg/L" },
+                { "test": "Serum iron", "range": "12–30", "unit": "µmol/L" },
+                { "test": "Total iron-binding capacity", "range": "45–75", "unit": "µmol/L" },
+                { "test": "Transferrin saturation", "range": "16–50", "unit": "%" },
+                { "test": "Vitamin B12", "range": "over 200", "unit": "ng/L" },
+                { "test": "Serum folate", "range": "2.0–11.0", "unit": "µg/L" }
+            ]
+        },
+        {
+            "title": "Coagulation",
+            "items": [
+                { "test": "Prothrombin time", "range": "11.5–15.5", "unit": "s" },
+                { "test": "INR (no anticoagulant)", "range": "under 1.4", "unit": "" },
+                { "test": "APTT", "range": "30–40", "unit": "s" },
+                { "test": "Fibrinogen", "range": "1.8–5.4", "unit": "g/L" }
+            ]
+        },
+        {
+            "title": "Urea and electrolytes",
+            "items": [
+                { "test": "Sodium", "range": "137–144", "unit": "mmol/L" },
+                { "test": "Potassium", "range": "3.5–4.9", "unit": "mmol/L" },
+                { "test": "Chloride", "range": "95–107", "unit": "mmol/L" },
+                { "test": "Bicarbonate", "range": "20–28", "unit": "mmol/L" },
+                { "test": "Urea", "range": "2.5–7.0", "unit": "mmol/L" },
+                { "test": "Creatinine", "range": "60–110", "unit": "µmol/L" },
+                { "test": "Anion gap (Na + K − Cl − HCO₃)", "range": "12–16", "unit": "mmol/L" },
+                { "test": "Serum osmolality", "range": "278–305", "unit": "mOsmol/kg" }
+            ]
+        },
+        {
+            "title": "Bone profile",
+            "items": [
+                { "test": "Calcium (adjusted)", "range": "2.20–2.60", "unit": "mmol/L" },
+                { "test": "Phosphate", "range": "0.80–1.40", "unit": "mmol/L" },
+                { "test": "Magnesium", "range": "0.75–1.05", "unit": "mmol/L" },
+                { "test": "Alkaline phosphatase", "range": "45–105", "unit": "U/L" },
+                { "test": "Parathyroid hormone", "range": "0.9–5.4", "unit": "pmol/L" },
+                { "test": "25-hydroxyvitamin D", "range": "over 50", "unit": "nmol/L" }
+            ]
+        },
+        {
+            "title": "Liver function",
+            "items": [
+                { "test": "Bilirubin", "range": "1–22", "unit": "µmol/L" },
+                { "test": "Alanine aminotransferase (ALT)", "range": "5–35", "unit": "U/L" },
+                { "test": "Aspartate aminotransferase (AST)", "range": "1–31", "unit": "U/L" },
+                { "test": "Gamma-glutamyl transferase (GGT)", "range": "4–35", "unit": "U/L" },
+                { "test": "Albumin", "range": "37–49", "unit": "g/L" },
+                { "test": "Total protein", "range": "61–76", "unit": "g/L" }
+            ]
+        },
+        {
+            "title": "Other biochemistry",
+            "items": [
+                { "test": "C-reactive protein", "range": "under 10", "unit": "mg/L" },
+                { "test": "Glucose (fasting)", "range": "3.0–6.0", "unit": "mmol/L" },
+                { "test": "HbA1c", "range": "under 42", "unit": "mmol/mol" },
+                { "test": "Urate", "range": "0.23–0.46", "unit": "mmol/L" },
+                { "test": "Creatine kinase", "range": "24–195", "unit": "U/L" },
+                { "test": "Lactate dehydrogenase", "range": "10–250", "unit": "U/L" },
+                { "test": "Amylase", "range": "60–180", "unit": "U/L" },
+                { "test": "Lactate", "range": "0.6–1.8", "unit": "mmol/L" }
+            ]
+        },
+        {
+            "title": "Lipids",
+            "items": [
+                { "test": "Total cholesterol", "range": "under 5.2", "unit": "mmol/L" },
+                { "test": "LDL cholesterol", "range": "under 3.4", "unit": "mmol/L" },
+                { "test": "HDL cholesterol", "range": "over 1.0", "unit": "mmol/L" },
+                { "test": "Triglycerides (fasting)", "range": "0.45–1.69", "unit": "mmol/L" }
+            ]
+        },
+        {
+            "title": "Endocrine",
+            "items": [
+                { "test": "TSH", "range": "0.4–5.0", "unit": "mU/L" },
+                { "test": "Free T4", "range": "10.0–22.0", "unit": "pmol/L" },
+                { "test": "Free T3", "range": "3.0–7.0", "unit": "pmol/L" },
+                { "test": "Cortisol (09:00)", "range": "200–700", "unit": "nmol/L" },
+                { "test": "Cortisol (midnight)", "range": "under 100", "unit": "nmol/L" },
+                { "test": "Prolactin", "range": "under 360", "unit": "mU/L" }
+            ]
+        },
+        {
+            "title": "Arterial blood gas (on air)",
+            "items": [
+                { "test": "pH", "range": "7.35–7.45", "unit": "" },
+                { "test": "PaO₂", "range": "11.3–12.6", "unit": "kPa" },
+                { "test": "PaCO₂", "range": "4.7–6.0", "unit": "kPa" },
+                { "test": "Bicarbonate", "range": "22–26", "unit": "mmol/L" },
+                { "test": "Base excess", "range": "−2 to +2", "unit": "mmol/L" }
+            ]
+        },
+        {
+            "title": "Cerebrospinal fluid",
+            "items": [
+                { "test": "Opening pressure", "range": "50–180", "unit": "mm H₂O" },
+                { "test": "Protein", "range": "0.15–0.45", "unit": "g/L" },
+                { "test": "Glucose", "range": "3.3–4.4 (over ⅔ of blood glucose)", "unit": "mmol/L" },
+                { "test": "White cells", "range": "under 5", "unit": "cells/µL" }
+            ]
+        }
+    ]
+}

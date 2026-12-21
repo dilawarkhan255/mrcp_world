@@ -38,13 +38,14 @@ class Subscription extends Model
         'user_id', 'qbank_id', 'plan_id', 'status', 'amount', 'currency', 'payment_reference', 'student_note', 'admin_note',
         'starts_at', 'ends_at', 'activated_by', 'activated_at', 'reminded_at',
         'payment_provider', 'stripe_session_id', 'stripe_payment_intent', 'paid_at', 'immediate_access_accepted_at',
+        'discount_amount', 'promotion_code',
     ];
 
     /** @return array<string, string> */
     protected function casts(): array
     {
         return [
-            'amount' => 'decimal:2', 'starts_at' => 'datetime', 'ends_at' => 'datetime', 'activated_at' => 'datetime',
+            'amount' => 'decimal:2', 'discount_amount' => 'decimal:2', 'starts_at' => 'datetime', 'ends_at' => 'datetime', 'activated_at' => 'datetime',
             'reminded_at' => 'datetime', 'paid_at' => 'datetime', 'immediate_access_accepted_at' => 'datetime',
         ];
     }

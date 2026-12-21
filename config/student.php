@@ -120,6 +120,13 @@ return [
         'pause_minutes' => (int) env('CONTENT_PAUSE_MINUTES', 30),
     ],
 
+    // Refer a friend (App\Services\Referrals): when a student who signed up with a friend's link pays by
+    // card for the first time, the friend gets this many free days (owner's choice 2026-12-21: one month).
+    'referrals' => [
+        'enabled' => (bool) env('REFERRALS', true),
+        'days' => (int) env('REFERRAL_DAYS', 30),
+    ],
+
     'mocks' => [
         'presets' => [
             ['title' => 'Quick check', 'questions' => 10, 'minutes' => 10],
