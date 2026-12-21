@@ -477,6 +477,8 @@ it('keeps the welcome for a new student who must confirm the email first, then s
 
 it('offers discount codes on the Stripe page and keeps what a discounted payment really paid', function () {
     Mail::fake();
+    // Its own alert address, so the test does not depend on the .env of the machine (CI has none).
+    config(['legal.email' => 'owner@example.test', 'mail.payment_alerts' => '']);
     $student = User::factory()->create();
     $this->actingAs($student)->post('/subscription/checkout', ['immediate_access' => true, 'plan_id' => $this->threeMonths->id]);
     expect($this->stripe->created[0]['allow_promotion_codes'])->toBeTrue();
