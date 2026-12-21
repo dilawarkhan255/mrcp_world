@@ -23,7 +23,7 @@ class StripeEventResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-signal';
 
-    protected static ?string $navigationGroup = 'Users and billing';
+    protected static ?string $navigationGroup = 'Sales and payments';
 
     protected static ?string $navigationLabel = 'Stripe webhook log';
 

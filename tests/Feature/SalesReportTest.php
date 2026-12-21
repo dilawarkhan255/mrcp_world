@@ -1,6 +1,9 @@
 <?php
 
 use App\Filament\Pages\Sales;
+use App\Filament\Resources\PlanResource;
+use App\Filament\Resources\StripeEventResource;
+use App\Filament\Resources\SubscriptionResource;
 use App\Models\Qbank;
 use App\Models\Subscription;
 use App\Models\User;
@@ -60,6 +63,12 @@ it('shows the page only to staff who may view payments and keeps formulas out of
     $admin = User::factory()->create();
     $admin->assignRole('admin');
     $this->actingAs($admin)->get('/admin/sales')->assertOk()->assertSee('Net revenue')->assertSee('£8.00');
+    // Money in one group: Sales, Subscriptions, Plans and the webhook log; plans keep their own page.
+    expect(Sales::getNavigationGroup())->toBe('Sales and payments')
+        ->and(PlanResource::getNavigationGroup())->toBe('Sales and payments')
+        ->and(SubscriptionResource::getNavigationGroup())->toBe('Sales and payments')
+        ->and(StripeEventResource::getNavigationGroup())->toBe('Sales and payments');
+    $this->actingAs($admin)->get('/admin/sales')->assertSee('Manage plans');
 
     expect(Sales::safeCell('=HYPERLINK("x")'))->toBe('\'=HYPERLINK("x")')
         ->and(Sales::safeCell('-5.00'))->toBe('-5.00')

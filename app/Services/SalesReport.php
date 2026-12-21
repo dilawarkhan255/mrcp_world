@@ -10,7 +10,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Sales figures for Users and billing → Sales (App\Filament\Pages\Sales), from the site's own
+ * Sales figures for Sales and payments → Sales (App\Filament\Pages\Sales), from the site's own
  * records only. A sale is a subscription that was activated (card payment or a manual payment
  * an admin activated) and is not free access: "Granted by admin" and "Referral reward" rows are
  * counted apart, never as revenue. Revenue is the amount paid (after any discount code); refunds
@@ -46,7 +46,7 @@ class SalesReport
      * The sales of a period with what the page needs, oldest first.
      *
      * @return Collection<int, \stdClass> One row per sale: subscription id, user_id, activated_at, amount, currency, discount_amount,
-     *     promotion_code, stripe_payment_intent, payment_provider, qbank, plan, name, email, country.
+     *                                    promotion_code, stripe_payment_intent, payment_provider, qbank, plan, name, email, country.
      */
     public function sales(?Carbon $from, Carbon $to): Collection
     {

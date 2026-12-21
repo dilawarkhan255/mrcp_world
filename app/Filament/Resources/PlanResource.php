@@ -18,9 +18,9 @@ class PlanResource extends Resource
 {
     protected static ?string $model = Plan::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-banknotes';
+    protected static ?string $navigationIcon = 'heroicon-o-tag';
 
-    protected static ?string $navigationGroup = 'Users and billing';
+    protected static ?string $navigationGroup = 'Sales and payments';
 
     protected static ?int $navigationSort = 3;
 

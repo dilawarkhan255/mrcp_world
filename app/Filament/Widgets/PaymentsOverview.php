@@ -8,7 +8,7 @@ use App\Support\StripeWebhookHealth;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
-/** Top of Users and billing → Subscriptions: access running now, requests waiting, card payments and the webhook. */
+/** Top of Sales and payments → Subscriptions: access running now, requests waiting, card payments and the webhook. */
 class PaymentsOverview extends StatsOverviewWidget
 {
     protected static bool $isLazy = false;

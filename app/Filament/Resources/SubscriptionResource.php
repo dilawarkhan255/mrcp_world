@@ -29,7 +29,7 @@ class SubscriptionResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-credit-card';
 
-    protected static ?string $navigationGroup = 'Users and billing';
+    protected static ?string $navigationGroup = 'Sales and payments';
 
     protected static ?int $navigationSort = 2;
 

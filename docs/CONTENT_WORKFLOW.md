@@ -13,10 +13,10 @@ A **Qbank** is the product a student subscribes to. Each Qbank groups exams:
 
 ## Subscriptions
 
-Each Qbank is sold on its own: **3 months for £8** or **5 months for £12** (plans are in **Users and billing → Plans**; the old 6-month plans are switched off). Payment is manual until a payment gateway is added:
+Each Qbank is sold on its own: **3 months for £8** or **5 months for £12** (plans are in **Sales and payments → Plans**; the old 6-month plans are switched off). Payment is manual until a payment gateway is added:
 
 1. The student opens **Subscription**, picks the Qbank, pays through the method the team gave them and sends the payment reference. The text above the form comes from `SUBSCRIPTION_PAYMENT_INSTRUCTIONS` in `.env` (put your real payment details there; none are invented in the code).
-2. The request appears under **Users and billing → Subscriptions** with a badge. Check the payment, then **Activate** (180 days by default, editable). Activating while an earlier subscription is still running starts the new period when the old one ends, so no days are lost.
+2. The request appears under **Sales and payments → Subscriptions** with a badge. Check the payment, then **Activate** (180 days by default, editable). Activating while an earlier subscription is still running starts the new period when the old one ends, so no days are lost.
 3. **Deactivate** removes access at once. **Grant access** creates an active subscription directly, for example for a free trial.
 
 Without an active subscription a student sees a "free demo mode" banner and lock icons in the sidebar. They can practise only the questions marked **Free demo question** in the MCQ form. Past papers, mocks, search, reviews, notes, comments, the textbook and the Image Atlas send them to the subscription page; so does a session with non-demo questions after a subscription ends. Editors and admins always have access. One subscription opens every exam in that Qbank.

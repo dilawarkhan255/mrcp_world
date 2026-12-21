@@ -1,4 +1,4 @@
-{{-- Users and billing → Sales (App\Filament\Pages\Sales, App\Services\SalesReport). --}}
+{{-- Sales and payments → Sales (App\Filament\Pages\Sales, App\Services\SalesReport). --}}
 <x-filament-panels::page>
     @php
         $r = $this->report();

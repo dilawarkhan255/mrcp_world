@@ -2,26 +2,27 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Resources\PlanResource;
 use App\Services\SalesReport;
 use Filament\Actions;
 use Filament\Pages\Page;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Users and billing → Sales: sales, revenue, discounts and refunds by period, Qbank, plan,
+ * Sales and payments → Sales: sales, revenue, discounts and refunds by period, Qbank, plan,
  * discount code and country, from the site's own records (App\Services\SalesReport).
  */
 class Sales extends Page
 {
     protected static ?string $navigationIcon = 'heroicon-o-presentation-chart-line';
 
-    protected static ?string $navigationGroup = 'Users and billing';
+    protected static ?string $navigationGroup = 'Sales and payments';
 
     protected static ?string $navigationLabel = 'Sales';
 
     protected static ?string $title = 'Sales';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 1;
 
     protected static string $view = 'filament.pages.sales';
 
@@ -52,6 +53,9 @@ class Sales extends Page
     protected function getHeaderActions(): array
     {
         return [
+            Actions\Action::make('plans')->label('Manage plans')->icon('heroicon-o-tag')->color('gray')
+                ->url(fn (): string => PlanResource::getUrl('index'))
+                ->visible(fn (): bool => auth()->user()?->can('billing.plans.manage') ?? false),
             Actions\Action::make('downloadCsv')->label('Download CSV')->icon('heroicon-o-arrow-down-tray')->color('gray')
                 ->action(fn (): StreamedResponse => $this->downloadCsv()),
         ];

@@ -7,7 +7,7 @@ use App\Support\StripeWebhookHealth;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
-/** Top of Users and billing → Stripe webhook log: does the webhook work, at a glance. */
+/** Top of Sales and payments → Stripe webhook log: does the webhook work, at a glance. */
 class StripeWebhookStatus extends StatsOverviewWidget
 {
     protected static bool $isLazy = false;

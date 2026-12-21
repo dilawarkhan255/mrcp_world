@@ -90,6 +90,8 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('Content'),
                 NavigationGroup::make('Media'),
                 NavigationGroup::make('Community'),
+                // Everything about money in one place: Sales, Subscriptions, Plans, Stripe webhook log.
+                NavigationGroup::make('Sales and payments'),
                 NavigationGroup::make('Users and billing'),
                 NavigationGroup::make('System')->collapsed(),
             ])
