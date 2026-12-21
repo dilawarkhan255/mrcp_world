@@ -302,9 +302,70 @@
     .mw-topbar-btn, .fi-topbar .fi-icon-btn { border-radius: 9999px; }
     .fi-topbar .fi-user-menu .fi-avatar { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(30, 111, 217, 0.25); }
     .dark .fi-topbar .fi-user-menu .fi-avatar { box-shadow: 0 0 0 2px #0e1730, 0 0 0 4px rgba(96, 165, 250, 0.3); }
-    /* Search on the left, next to the menu button, like the student app; the buttons stay on the right. */
-    .fi-topbar > nav > .ms-auto { flex: 1 1 auto; margin-left: 0 !important; }
-    .fi-topbar > nav > .ms-auto > .fi-global-search { margin-right: auto; }
-    @media (min-width: 1024px) { .fi-topbar .fi-global-search-field { width: 22rem; } }
-    .fi-topbar .fi-global-search-field .fi-input-wrp { border-radius: 9999px; }
+    /* ---- Top bar in two rows (2026-12-21), like the student app: row 1 is cells split by thin lines
+       (menu, search across the free width, Student app, bell, Day/Dark, name + avatar); row 2 is Back,
+       Home and the breadcrumb trail with tall chevrons. Shape only; the colours stay. ---- */
+    .fi-topbar > nav { padding: 0 !important; column-gap: 0 !important; align-items: stretch; }
+    .fi-topbar > nav > .mw-topbar-toggle { width: 5rem; height: auto; flex-shrink: 0; border: 0; border-right: 1px solid #dde4ef; border-radius: 0; }
+    .fi-topbar > nav > .ms-auto { flex: 1 1 auto; margin-left: 0 !important; column-gap: 0 !important; align-items: stretch; min-width: 0; }
+    .fi-topbar > nav > .ms-auto > *:not(a) { display: flex; align-items: center; flex-shrink: 0; }
+    .fi-topbar > nav { box-shadow: none !important; }
+    .fi-topbar > nav > .ms-auto > .fi-global-search { flex: 1 1 auto; min-width: 0; margin-right: 0; }
+    .fi-topbar .fi-global-search > div, .fi-topbar .fi-global-search-field { width: 100% !important; height: 100%; display: flex; align-items: center; }
+    .fi-topbar .fi-global-search-field > * { width: 100%; }
+    .fi-topbar .fi-global-search-field .fi-input-wrp { border-radius: 0 !important; box-shadow: none !important; --tw-ring-shadow: 0 0 #0000 !important; background: transparent !important; padding-left: 0.75rem; }
+    .fi-topbar .fi-global-search-field .fi-input-wrp:focus-within { background: rgba(30, 111, 217, 0.04) !important; border-radius: 0.75rem !important; }
+    .fi-topbar .fi-global-search-field input { font-size: 15px; }
+    .fi-topbar > nav > .ms-auto > a.fi-btn, .fi-topbar > nav > .ms-auto > a.fi-icon-btn { height: auto; border-radius: 0 !important; box-shadow: none !important; --tw-ring-shadow: 0 0 #0000 !important; border-left: 1px solid #dde4ef; padding: 0 1.25rem; background: transparent; }
+    .fi-topbar > nav > .ms-auto > div:not(.fi-global-search):not(.fi-user-menu) { width: 4.5rem; justify-content: center; border-left: 1px solid #dde4ef; }
+    .fi-topbar > nav > .ms-auto > .mw-appearance { width: 4.5rem; height: auto; border: 0; border-left: 1px solid #dde4ef; border-radius: 0; }
+    .fi-topbar > nav > .ms-auto > .mw-topbar-name { flex-direction: column; align-items: flex-end; justify-content: center; border-left: 1px solid #dde4ef; padding: 0 0.75rem 0 1.25rem; line-height: 1.15; text-align: right; }
+    .mw-topbar-name__name { font-size: 0.875rem; font-weight: 600; color: rgb(15 23 42); max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mw-topbar-name__role { font-size: 0.75rem; color: rgb(100 116 139); }
+    .dark .mw-topbar-name__name { color: #e6eaf2; }
+    .fi-topbar > nav > .ms-auto > .fi-user-menu { padding: 0 1.25rem 0 0; }
+    .fi-topbar > nav > .ms-auto > .mw-appearance:hover, .fi-topbar > nav > .mw-topbar-toggle:hover, .fi-topbar > nav > .ms-auto > a.fi-btn:hover,
+    .fi-topbar > nav > .ms-auto > div:not(.fi-global-search):not(.fi-user-menu):hover, .fi-topbar > nav > .ms-auto > .mw-topbar-name:hover { background: rgba(30, 111, 217, 0.05); }
+    .dark .fi-topbar > nav > .mw-topbar-toggle, .dark .fi-topbar > nav > .ms-auto > a.fi-btn, .dark .fi-topbar > nav > .ms-auto > a.fi-icon-btn,
+    .dark .fi-topbar > nav > .ms-auto > div:not(.fi-global-search):not(.fi-user-menu), .dark .fi-topbar > nav > .ms-auto > .mw-appearance,
+    .dark .fi-topbar > nav > .ms-auto > .mw-topbar-name { border-color: #26304a; }
+    @media (max-width: 767px) {
+        .fi-topbar > nav > .mw-topbar-toggle { width: 3.5rem; }
+        .fi-topbar > nav > .ms-auto > div:not(.fi-global-search):not(.fi-user-menu), .fi-topbar > nav > .ms-auto > .mw-appearance { width: 3.25rem; }
+        .fi-topbar > nav > .ms-auto > .mw-topbar-name { display: none; }
+        .fi-topbar > nav > .ms-auto > .fi-user-menu { padding: 0 0.75rem; border-left: 1px solid #dde4ef; }
+        .fi-topbar > nav > .ms-auto > a.fi-btn, .fi-topbar > nav > .ms-auto > a.fi-icon-btn { padding: 0 0.85rem; }
+    }
+    /* Row 2. It stays under row 1 while the page scrolls. */
+    .mw-admin-subbar { position: sticky; top: 5rem; z-index: 29; display: flex; align-items: stretch; height: 2.5rem; border-bottom: 1px solid #dde4ef; background: rgba(255, 255, 255, 0.92); backdrop-filter: saturate(1.4) blur(10px); font-size: 0.875rem; color: rgb(100 116 139); box-shadow: 0 6px 20px -18px rgba(15, 23, 42, 0.4); }
+    .dark .mw-admin-subbar { border-bottom-color: #26304a; background: rgba(14, 23, 48, 0.92); color: #a9b4c7; }
+    .mw-admin-subbar__back { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0 1rem; border-right: 1px solid #dde4ef; font-weight: 500; transition: background 150ms ease, color 150ms ease; }
+    .mw-admin-subbar__back[hidden] { display: none; }
+    .dark .mw-admin-subbar__back { border-right-color: #26304a; }
+    .mw-admin-subbar__back:hover { background: #f3f6fb; color: rgb(15 23 42); }
+    .dark .mw-admin-subbar__back:hover { background: #111a2e; color: #e6eaf2; }
+    .mw-admin-subbar__trail { display: flex; align-items: stretch; min-width: 0; flex: 1 1 auto; }
+    .mw-admin-subbar__trail > li { display: flex; align-items: stretch; flex-shrink: 0; white-space: nowrap; }
+    .mw-admin-subbar__trail > li:last-child { flex-shrink: 1; min-width: 0; }
+    .mw-admin-subbar__link { display: inline-flex; align-items: center; padding: 0 0.85rem; font-weight: 500; min-width: 0; transition: color 150ms ease; }
+    .mw-admin-subbar__trail > li:first-child .mw-admin-subbar__link { padding: 0 1rem; }
+    a.mw-admin-subbar__link:hover { color: rgb(15 23 42); }
+    .dark a.mw-admin-subbar__link:hover { color: #e6eaf2; }
+    .mw-admin-subbar__link.is-current { font-weight: 600; color: #1e6fd9; }
+    .dark .mw-admin-subbar__link.is-current { color: #60a5fa; }
+    .mw-admin-subbar__link.is-current > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mw-admin-subbar__chevron { width: 0.75rem; height: 100%; flex-shrink: 0; fill: none; stroke: #dde4ef; stroke-width: 1.25; }
+    .dark .mw-admin-subbar__chevron { stroke: #26304a; }
+    /* The trail now lives in row 2, so the header card drops its own copy once row 2 is filled. */
+    body:has(.mw-admin-subbar[data-ready]) .fi-header .fi-breadcrumbs { display: none; }
+    /* The page fades in softly. */
+    @keyframes mw-page-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .fi-main { animation: mw-page-in 220ms ease-out both; }
+    @media (prefers-reduced-motion: reduce) { .fi-main { animation: none; } }
+    /* Table toolbar: "per page" and Search in the same soft, rounded shape as the rest of the panel. */
+    .mw-yajra .dt-input { height: 2.5rem; border: 1px solid #dde4ef !important; border-radius: 0.625rem !important; background: #fff; padding: 0 0.75rem; font-size: 0.875rem; transition: border-color 150ms ease, box-shadow 150ms ease; }
+    .mw-yajra .dt-search .dt-input { min-width: 16rem; padding-left: 2.25rem; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 0.75rem center / 1rem; }
+    .mw-yajra .dt-input:focus { outline: none; border-color: #1e6fd9 !important; box-shadow: 0 0 0 3px rgba(30, 111, 217, 0.15); }
+    .dark .mw-yajra .dt-input { border-color: #26304a !important; background-color: #0e1730; color: #e6eaf2; }
+    .mw-yajra tbody tr { transition: background-color 120ms ease; }
 </style>

@@ -4,71 +4,79 @@ import NotificationBell from '@/components/NotificationBell.vue';
 import SidebarToggle from '@/components/SidebarToggle.vue';
 import ThemeToggle from '@/components/ThemeToggle.vue';
 import TopbarUser from '@/components/TopbarUser.vue';
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 import type { BreadcrumbItemType, SharedData } from '@/types';
-import { usePage } from '@inertiajs/vue3';
-import { Home, Shield } from 'lucide-vue-next';
+import { Link, router, usePage } from '@inertiajs/vue3';
+import { ArrowLeft, Home, Shield } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 /**
- * Top bar of the student app: sidebar toggle, search and the breadcrumb trail (from xl; the page's name on
- * phones) on the left; the Admin panel icon (staff only), notifications and Day/Dark in one pill, and the account
- * menu on the right. Its height matches the sidebar's logo row, so their bottom borders line up; the look is in .mw-topbar.
+ * Top bar of the student app, in two rows.
+ * Row 1, cells split by thin lines: the menu button; the search across the free width (an icon on phones);
+ * the Admin panel shield (staff only), notifications, Day/Dark; the account menu. Its height matches the
+ * sidebar's logo row, so their bottom borders line up.
+ * Row 2: Back, Home and the breadcrumb trail with tall chevrons; the current page in the primary colour.
+ * The look is in .mw-topbar (app.css).
  */
 const props = defineProps<{
     breadcrumbs?: BreadcrumbItemType[];
 }>();
 const page = usePage<SharedData>();
-const current = computed(() => props.breadcrumbs?.at(-1)?.title ?? '');
+const trail = computed(() => (props.breadcrumbs ?? []).filter((item) => item.href !== '/dashboard'));
+
+function back() {
+    if (window.history.length > 1) {
+        window.history.back();
+    } else {
+        router.visit('/dashboard');
+    }
+}
 </script>
 
 <template>
-    <header class="mw-topbar sticky top-0 z-30 flex h-20 shrink-0 items-center gap-2 px-3 sm:gap-3 sm:px-4 md:px-6">
-        <SidebarToggle />
-        <!-- Search sits on the left, next to the menu button (an icon on phones). -->
-        <GlobalSearch />
-        <!-- On phones the bar shows the page's name; from xl the whole trail after the search. -->
-        <p v-if="current" class="min-w-0 flex-1 truncate text-[15px] font-semibold tracking-tight md:hidden" :title="current">{{ current }}</p>
-        <!-- The breadcrumbs take the space left and cut a long subject name ("…"), so the bar never gets wider than the screen. -->
-        <nav
-            v-if="breadcrumbs && breadcrumbs.length > 0"
-            aria-label="Breadcrumb"
-            class="hidden min-w-0 flex-1 overflow-hidden border-l pl-4 xl:block"
-        >
-            <Breadcrumb>
-                <BreadcrumbList class="flex-nowrap">
-                    <BreadcrumbItem class="shrink-0">
-                        <BreadcrumbLink href="/dashboard" class="inline-flex items-center" aria-label="Dashboard"
-                            ><Home class="size-4" aria-hidden="true"
-                        /></BreadcrumbLink>
-                    </BreadcrumbItem>
-                    <BreadcrumbSeparator />
-                    <template v-for="(item, index) in breadcrumbs" :key="index">
-                        <BreadcrumbItem :class="index === breadcrumbs.length - 1 ? 'min-w-0' : 'shrink-0 whitespace-nowrap'">
-                            <BreadcrumbPage
-                                v-if="index === breadcrumbs.length - 1"
-                                class="block truncate rounded-full bg-primary/[0.07] px-2.5 py-0.5 font-semibold text-primary"
-                                :title="item.title"
-                                >{{ item.title }}</BreadcrumbPage
-                            >
-                            <BreadcrumbLink v-else :href="item.href">{{ item.title }}</BreadcrumbLink>
-                        </BreadcrumbItem>
-                        <BreadcrumbSeparator v-if="index !== breadcrumbs.length - 1" />
-                    </template>
-                </BreadcrumbList>
-            </Breadcrumb>
-        </nav>
-        <div class="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-            <!-- Admin panel (staff only), notifications and Day/Dark sit together in one quiet pill. -->
-            <div class="mw-topbar-tools flex items-center gap-0.5 rounded-full border bg-card p-0.5 shadow-sm">
-                <a v-if="page.props.auth.canManageContent" href="/admin" class="mw-topbar-tool" title="Open the admin panel" aria-label="Admin panel"
-                    ><Shield class="size-4" aria-hidden="true"
-                /></a>
-                <NotificationBell />
-                <ThemeToggle />
+    <header class="mw-topbar sticky top-0 z-30 shrink-0">
+        <div class="flex h-20 items-stretch">
+            <div class="mw-topbar-cell border-r px-3 md:px-5">
+                <SidebarToggle />
             </div>
-            <span class="hidden h-8 w-px bg-border sm:block" aria-hidden="true" />
-            <TopbarUser />
+            <!-- Search takes the free width; on phones it is an icon that opens a box under the bar. -->
+            <div class="mw-topbar-search flex min-w-0 flex-1 items-center px-3 md:px-0">
+                <GlobalSearch />
+            </div>
+            <a v-if="page.props.auth.canManageContent" href="/admin" class="mw-topbar-cell mw-topbar-icon" title="Open the admin panel">
+                <Shield class="size-[18px]" aria-hidden="true" /><span class="sr-only">Admin panel</span>
+            </a>
+            <div class="mw-topbar-cell mw-topbar-icon"><NotificationBell /></div>
+            <div class="mw-topbar-cell mw-topbar-icon"><ThemeToggle /></div>
+            <div class="mw-topbar-cell mw-topbar-user border-l px-2 sm:px-4">
+                <TopbarUser />
+            </div>
         </div>
+        <!-- The breadcrumbs take the space left and cut a long subject name ("…"), so the bar never gets wider than the screen. -->
+        <nav class="mw-subbar flex h-10 min-w-0 items-stretch border-t text-sm" aria-label="Breadcrumb">
+            <button v-if="trail.length" type="button" class="mw-subbar-back shrink-0 border-r" @click="back">
+                <ArrowLeft class="size-4" aria-hidden="true" />Back
+            </button>
+            <ol class="flex min-w-0 flex-1 items-stretch">
+                <li class="flex shrink-0 items-stretch">
+                    <Link href="/dashboard" class="mw-subbar-link" :class="{ 'is-current': !trail.length }" aria-label="Dashboard">
+                        <Home class="size-4" aria-hidden="true" /><span v-if="!trail.length" class="ml-2">Dashboard</span>
+                    </Link>
+                </li>
+                <li
+                    v-for="(item, index) in trail"
+                    :key="index"
+                    class="flex items-stretch"
+                    :class="index === trail.length - 1 ? 'min-w-0' : 'shrink-0 whitespace-nowrap'"
+                >
+                    <svg class="mw-subbar-chevron" viewBox="0 0 12 40" preserveAspectRatio="none" aria-hidden="true">
+                        <path d="M1 0 L11 20 L1 40" />
+                    </svg>
+                    <span v-if="index === trail.length - 1" class="mw-subbar-link is-current min-w-0" aria-current="page" :title="item.title"
+                        ><span class="block truncate">{{ item.title }}</span></span
+                    >
+                    <Link v-else :href="item.href" class="mw-subbar-link">{{ item.title }}</Link>
+                </li>
+            </ol>
+        </nav>
     </header>
 </template>

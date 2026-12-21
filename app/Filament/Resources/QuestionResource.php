@@ -44,6 +44,9 @@ class QuestionResource extends Resource
 
     protected static ?string $modelLabel = 'MCQ';
 
+    // Without this the plural is "MCQS" (headings, Back trail).
+    protected static ?string $pluralModelLabel = 'MCQs';
+
     protected static ?int $navigationSort = 4;
 
     /** Markdown toolbar: tables and images are needed for MCQ stems and explanations. */

@@ -171,20 +171,25 @@ it('joins the admin top bar border with the logo row and scrolls only the menu',
     $this->actingAs($this->admin)->get('/admin')->assertOk()
         ->assertDontSee('.fi-topbar::after', false)
         ->assertSee('.fi-sidebar-header { position: relative; z-index: 10; flex-shrink: 0; }', false)
-        ->assertSee('.fi-sidebar-nav { overscroll-behavior: contain;', false);
+        ->assertSee('.fi-sidebar-nav { overscroll-behavior: contain;', false)
+        // Row 2 of the top bar (Back, Home, trail) and the signed-in name next to the avatar.
+        ->assertSee('class="mw-admin-subbar"', false)
+        ->assertSee('class="mw-topbar-name"', false)
+        ->assertSee($this->admin->name);
     $sidebar = file_get_contents(resource_path('js/components/AppSidebar.vue'));
     expect($sidebar)->toContain('mw-sidebar-scroll')->toContain('relative z-10 h-20 shrink-0')
         ->and(file_get_contents(resource_path('js/components/AppSidebarHeader.vue')))->not->toContain('brand-rainbow');
 });
 
 it('keeps the student top bar within the screen with a long subject name, and shows the open subject in the menu', function () {
-    // The breadcrumbs take only the space left and cut a long name; the buttons on the right never shrink.
+    // Row 2: the trail takes only the space left and cuts a long name; row 1: the search takes the free
+    // width and the cells on the right never shrink.
     $header = file_get_contents(resource_path('js/components/AppSidebarHeader.vue'));
-    expect($header)->toContain('class="hidden min-w-0 flex-1 overflow-hidden border-l pl-4 xl:block"')
-        ->toContain('<BreadcrumbList class="flex-nowrap">')
-        ->toContain('class="block truncate rounded-full')
-        ->toContain('class="min-w-0 flex-1 truncate')
-        ->toContain('class="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2.5"');
+    expect($header)->toContain('<ol class="flex min-w-0 flex-1 items-stretch">')
+        ->toContain("index === trail.length - 1 ? 'min-w-0' : 'shrink-0 whitespace-nowrap'")
+        ->toContain('<span class="block truncate">{{ item.title }}</span>')
+        ->toContain('class="mw-topbar-search flex min-w-0 flex-1 items-center')
+        ->and(file_get_contents(resource_path('css/app.css')))->toContain(".mw-topbar-cell {\n    display: flex;\n    flex-shrink: 0;");
     // The menu scrolls to the open page's link (a subject far down the list).
     expect(file_get_contents(resource_path('js/components/AppSidebar.vue')))
         ->toContain("document.querySelector('[data-sidebar=content] [aria-current=page]')")

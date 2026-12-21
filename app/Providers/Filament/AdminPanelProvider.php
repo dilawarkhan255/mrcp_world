@@ -109,7 +109,9 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('partials.logo-gradient-defs')->render())
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => view('filament.admin-styles')->render())
             ->renderHook(PanelsRenderHook::TOPBAR_START, fn (): string => view('filament.topbar-toggle')->render())
-            ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn (): string => view('filament.appearance-switch')->render())
+            ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn (): string => view('filament.appearance-switch')->render().view('filament.topbar-user-name')->render())
+            // Row 2 of the top bar: Back, Home and the breadcrumb trail.
+            ->renderHook(PanelsRenderHook::TOPBAR_AFTER, fn (): string => view('filament.admin-subbar')->render())
             // DataTables for the resource lists (App\Filament\Concerns\UsesYajraTable).
             ->renderHook(PanelsRenderHook::BODY_END, fn (): string => app(Vite::class)(['resources/js/admin-yajra.ts'])->toHtml())
             ->globalSearchKeyBindings(['command+k', 'ctrl+k'])
