@@ -411,5 +411,7 @@
     .fi-sidebar-nav { padding: 1rem 0.75rem 1.25rem !important; scrollbar-gutter: stable both-edges !important; }
     .fi-sidebar-group-button { padding-left: 0.5rem !important; padding-right: 0.5rem !important; }
     /* The logo's left edge lines up with the menu icons below it. */
+    /* A little room above and below the logo (64px row, 48px logo). */
+    .fi-sidebar-header { height: 4rem !important; min-height: 4rem !important; }
     .fi-sidebar-header { justify-content: flex-start !important; padding-left: var(--mw-menu-icon-x, 1.875rem) !important; padding-right: 0.75rem !important; }
 </style>

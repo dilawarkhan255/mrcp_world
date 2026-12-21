@@ -65,7 +65,7 @@ watch(
     <Sidebar collapsible="icon">
         <!-- The logo row is as tall as the navbar's first row (56px); like a business app it has no line under it, and the menu starts a little below. -->
         <SidebarHeader
-            class="relative z-10 h-14 shrink-0 flex-row items-center justify-start bg-sidebar p-0 group-data-[collapsible=icon]:justify-center"
+            class="relative z-10 h-16 shrink-0 flex-row items-center justify-start bg-sidebar p-0 group-data-[collapsible=icon]:justify-center"
         >
             <!-- The logo's left edge lines up with the menu icons below it (--mw-menu-icon-x, app.css). -->
             <Link
