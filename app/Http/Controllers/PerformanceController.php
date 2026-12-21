@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Exam;
 use App\Services\PerformanceService;
+use App\Services\ReadinessService;
 use App\Support\CurrentExam;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -28,6 +29,7 @@ class PerformanceController extends Controller
             'categories' => $performance->categoryBreakdown($userId, $exam->id),
             'weakest' => $performance->weakestQuestions($userId, $exam->id),
             'streak' => $performance->streak($userId, $exam->id),
+            'readiness' => app(ReadinessService::class)->forStudent($userId, $exam->id),
         ]);
     }
 }

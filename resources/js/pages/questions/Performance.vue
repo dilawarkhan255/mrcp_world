@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ReadinessCard, { type Readiness } from '@/components/practice/ReadinessCard.vue';
 import StatCard from '@/components/StatCard.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { CategoryPerformance, PerformanceSummary, TrendPoint, WeakQuestion } from '@/types/practice';
@@ -12,6 +13,7 @@ const props = defineProps<{
     categories: CategoryPerformance[];
     weakest: WeakQuestion[];
     streak: number;
+    readiness: Readiness;
 }>();
 const maxAnswered = computed(() => Math.max(1, ...props.trend.map((point) => point.answered)));
 function shortDay(day: string): string {
@@ -30,6 +32,7 @@ function barHeight(answered: number): string {
                 <h1 class="mw-page-title mt-2">Performance</h1>
                 <p class="mt-3 text-sm text-muted-foreground">Your saved answers for the selected exam. Only submitted answers are counted.</p>
             </div>
+            <ReadinessCard :readiness="readiness" full />
             <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <StatCard
                     title="Questions answered"

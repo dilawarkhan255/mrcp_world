@@ -5,6 +5,7 @@ use App\Http\Controllers\AdminContentDeleteController;
 use App\Http\Controllers\AiTutorController;
 use App\Http\Controllers\AtlasController;
 use App\Http\Controllers\BookmarkController;
+use App\Http\Controllers\ChallengeController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\DashboardController;
@@ -150,6 +151,13 @@ Route::middleware(['auth', 'verified', 'subscribed'])->group(function () {
     Route::patch('/revision/bookmarks/{bookmark}', [BookmarkController::class, 'update'])->name('bookmarks.update');
     Route::delete('/revision/bookmarks/{bookmark}', [BookmarkController::class, 'destroy'])->name('bookmarks.destroy');
     Route::post('/revision/bookmarks/practice', [BookmarkController::class, 'practice'])->middleware('throttle:10,1')->middleware('qbank')->name('bookmarks.practice');
+    // Challenge a friend (App\Services\Challenges): the same MCQs for everyone with the link, and a scoreboard.
+    Route::get('/challenges', [ChallengeController::class, 'index'])->name('challenges.index');
+    Route::post('/challenges', [ChallengeController::class, 'store'])->middleware(['qbank', 'throttle:10,60'])->name('challenges.store');
+    Route::get('/challenges/{token}', [ChallengeController::class, 'show'])->where('token', '[a-z0-9]{20}')->name('challenges.show');
+    Route::post('/challenges/{token}/take', [ChallengeController::class, 'take'])->where('token', '[a-z0-9]{20}')->middleware('throttle:20,1')->name('challenges.take');
+    // Normal lab values for revision (the MCQ screens open the same list in a pop-up).
+    Route::inertia('/lab-values', 'LabValues')->name('lab-values');
     Route::get('/image-atlas', [AtlasController::class, 'index'])->middleware('throttle:60,1')->middleware('qbank')->name('atlas.index');
     Route::get('/search/quick', QuickSearchController::class)->middleware('throttle:90,1')->name('search.quick');
     Route::get('/textbooks', [TextbookController::class, 'index'])->middleware('qbank')->name('textbooks.index');

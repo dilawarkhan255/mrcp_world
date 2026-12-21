@@ -166,6 +166,14 @@ class QuestionResource extends Resource
                 ])->columns(2)->maxItems(20)->defaultItems(0)->addActionLabel('Add image link')
                     ->helperText('Only these links are shown to students under "Image links".'),
             ]),
+            // The "Updated for current guidance" badge students see under the answer.
+            Forms\Components\Section::make('Guideline update')->icon('heroicon-o-arrow-path')->collapsible()->collapsed()->columns(3)
+                ->description('Set this when the MCQ was checked against, or changed for, new NICE or WHO guidance. Students see a badge with the month and the note.')
+                ->schema([
+                    Forms\Components\DatePicker::make('guideline_updated_at')->label('Updated on')->native(false)->maxDate(now()),
+                    Forms\Components\TextInput::make('guideline_note')->label('What changed (optional)')->maxLength(255)->columnSpan(2)
+                        ->placeholder('e.g. Checked against NICE NG196 (updated 2021)'),
+                ]),
             Forms\Components\Section::make('Learning resources (right sidebar)')->icon('heroicon-o-book-open')->collapsible()
                 ->description('Shown next to the MCQ once it is answered. Without a chapter, the subject\'s chapters are shown; without an image, atlas images matching the search term above.')
                 ->columns(2)->schema([
@@ -230,6 +238,8 @@ class QuestionResource extends Resource
                     ->placeholder('None (the subject chapters are used)'),
                 Infolists\Components\TextEntry::make('atlasImages.title')->label('Linked atlas images')->badge()->color('info')->placeholder('None'),
                 Infolists\Components\TextEntry::make('image_search')->label('Image and video search term')->placeholder('—'),
+                Infolists\Components\TextEntry::make('guideline_updated_at')->label('Updated for current guidance')->date('F Y')->placeholder('Not marked')
+                    ->helperText(fn (Question $record): ?string => $record->guideline_note),
                 Infolists\Components\TextEntry::make('youtube_url')->label('YouTube video')->url(fn (Question $record): ?string => $record->youtube_url)
                     ->openUrlInNewTab()->placeholder('—'),
                 Infolists\Components\TextEntry::make('youtube_links')->label('YouTube links')->listWithLineBreaks()
@@ -347,6 +357,14 @@ class QuestionResource extends Resource
                 ->action(function (Collection $records): void {
                     $count = Question::whereKey($records->modelKeys())->update(['is_demo' => true]);
                     Notification::make()->success()->title($count.' MCQs added to the free demo')->send();
+                })->deselectRecordsAfterCompletion(),
+            Tables\Actions\BulkAction::make('guidelineUpdated')->label('Mark as updated for current guidance')->icon('heroicon-o-arrow-path')->color('info')
+                ->authorize(fn (): bool => auth()->user()?->can('update', new Question) ?? false)
+                ->modalDescription('Students see "Updated for current guidance" with this month under the answer of these MCQs.')
+                ->form([Forms\Components\TextInput::make('note')->label('What changed (optional)')->maxLength(255)])
+                ->action(function (Collection $records, array $data): void {
+                    $count = Question::whereKey($records->modelKeys())->update(['guideline_updated_at' => now()->toDateString(), 'guideline_note' => $data['note'] ?? null]);
+                    Notification::make()->success()->title($count.' MCQs marked as updated for current guidance')->send();
                 })->deselectRecordsAfterCompletion(),
             Tables\Actions\BulkAction::make('removeDemo')->label('Remove from the free demo')->icon('heroicon-o-x-mark')->color('gray')
                 ->authorize(fn (): bool => auth()->user()?->can('update', new Question) ?? false)

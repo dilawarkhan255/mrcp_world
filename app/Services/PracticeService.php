@@ -388,6 +388,8 @@ class PracticeService
                 'candidates' => $item->question_id === null ? null : app(CandidateStatsService::class)->forQuestion($item->question_id),
                 // Right sidebar: textbook, atlas and search links of this MCQ (after the answer only).
                 'resources' => app(QuestionResources::class)->forQuestion($item->question_id, $snapshot),
+                // "Updated for current guidance" (set by editors), read from the MCQ as it is today.
+                'guideline_update' => $item->question_id === null ? null : self::guidelineUpdate($item->question_id),
             ];
         }
 
@@ -450,5 +452,20 @@ class PracticeService
     public function markFlagged(PracticeSession $session, int $position, bool $flagged): void
     {
         $session->items()->where('position', $position)->firstOrFail()->update(['flagged_at' => $flagged ? now() : null]);
+    }
+
+    /**
+     * When an editor last brought the MCQ in line with current guidance, and what changed.
+     *
+     * @return array{date: string, note: string|null}|null
+     */
+    public static function guidelineUpdate(int $questionId): ?array
+    {
+        $question = Question::withTrashed()->whereKey($questionId)->first(['id', 'guideline_updated_at', 'guideline_note']);
+        if ($question?->guideline_updated_at === null) {
+            return null;
+        }
+
+        return ['date' => $question->guideline_updated_at->format('F Y'), 'note' => $question->guideline_note];
     }
 }

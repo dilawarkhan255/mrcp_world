@@ -6,6 +6,7 @@ use App\Models\PracticeSession;
 use App\Models\User;
 use App\Services\PerformanceService;
 use App\Services\PracticeService;
+use App\Services\ReadinessService;
 use App\Support\CurrentExam;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -30,7 +31,8 @@ class DashboardController extends Controller
             'coverage' => $user === null ? [] : $this->coverage($practice, $user, $examId),
             'resume' => $user === null ? null : $this->resume($practice, $user, $examId),
             // The countdown card; a date already passed is offered again as empty.
-            'examDate' => $user?->upcomingExamDate()]);
+            'examDate' => $user?->upcomingExamDate(),
+            'readiness' => $user === null ? null : app(ReadinessService::class)->forStudent($userId, $examId)]);
     }
 
     /**

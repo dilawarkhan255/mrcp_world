@@ -17,11 +17,13 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import type { SharedData } from '@/types';
 import type { CommentThread, NavigatorItem, PracticeQuestion, SessionSummary } from '@/types/practice';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Eraser, Eye, EyeOff, Flag, Keyboard, ListOrdered, Timer } from 'lucide-vue-next';
+import { Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Eraser, Eye, EyeOff, Flag, Keyboard, ListOrdered, Swords, Timer } from 'lucide-vue-next';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 const page = usePage<SharedData>();
 const props = defineProps<{
     session: SessionSummary;
+    /** The challenge this session belongs to (its scoreboard), if any. */
+    challenge?: string | null;
     question: PracticeQuestion;
     /** The question navigator: right column on desktop, a drawer on phones. */
     navigator: NavigatorItem[];
@@ -205,6 +207,9 @@ function toggleBookmark() {
                         label="Delete MCQ"
                         confirm-text="Delete this MCQ? It is archived: hidden from students everywhere. Restore it or delete it for good in the admin panel (MCQs → Archived)."
                     />
+                    <Link v-if="challenge" :href="'/challenges/' + challenge" class="mw-btn mw-btn-secondary h-9 gap-1.5 px-3 text-sm"
+                        ><Swords class="size-4" aria-hidden="true" />Scoreboard</Link
+                    >
                     <Link href="/questions/sessions" class="px-2 text-sm font-semibold text-primary">Leave session</Link>
                 </div>
             </header>

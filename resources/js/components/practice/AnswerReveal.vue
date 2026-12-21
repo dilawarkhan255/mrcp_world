@@ -1,15 +1,24 @@
 <script setup lang="ts">
+import ListenButton from '@/components/practice/ListenButton.vue';
 import RichText from '@/components/practice/RichText.vue';
 import { APP_NAME } from '@/lib/brand';
+import { readableText } from '@/lib/readable';
 import type { QuestionResult } from '@/types/practice';
-import { CheckCircle2, Clock, Lightbulb, Sparkles, Users, XCircle } from 'lucide-vue-next';
-import { computed } from 'vue';
+import { BadgeCheck, CheckCircle2, Clock, Lightbulb, Sparkles, Users, XCircle } from 'lucide-vue-next';
+import { computed, ref } from 'vue';
 const props = defineProps<{
     result: QuestionResult;
     selected: string | null;
     options: Record<string, string>;
 }>();
 const candidates = computed(() => props.result.candidates ?? null);
+/** Listen mode reads the correct answer, the explanation and the key points as shown. */
+const reading = ref<HTMLElement | null>(null);
+function listenText(): string {
+    const answer = props.options[props.result.correct_option];
+    const intro = `The correct answer is ${props.result.correct_option}${answer ? ': ' + answer : ''}. `;
+    return intro + readableText(reading.value);
+}
 function seconds(value: number | null | undefined): string {
     if (value === null || value === undefined) return '—';
     if (value < 60) return value + 's';
@@ -80,14 +89,30 @@ function seconds(value: number | null | undefined): string {
             </p>
         </div>
 
-        <div v-if="result.explanation_html || result.explanation" class="space-y-2">
-            <h3 class="text-lg font-semibold">Explanation</h3>
-            <RichText :html="result.explanation_html" :text="result.explanation" variant="reading" />
-        </div>
+        <p
+            v-if="result.guideline_update"
+            class="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-success/30 bg-success-soft px-3 py-2 text-sm text-success-foreground"
+        >
+            <BadgeCheck class="size-4 shrink-0" aria-hidden="true" />
+            <strong>Updated for current guidance · {{ result.guideline_update.date }}</strong>
+            <span v-if="result.guideline_update.note" class="opacity-90">{{ result.guideline_update.note }}</span>
+        </p>
 
-        <div v-if="result.key_points_html" class="mw-logo-left rounded-xl bg-secondary/60 p-4">
-            <h3 class="mb-2 flex items-center gap-2 text-sm font-semibold"><Lightbulb class="size-4 text-primary" aria-hidden="true" />Key points</h3>
-            <RichText :html="result.key_points_html" class="text-sm" />
+        <div ref="reading" class="space-y-5">
+            <div v-if="result.explanation_html || result.explanation" class="space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-lg font-semibold">Explanation</h3>
+                    <ListenButton data-no-read :key="result.correct_option + (result.explanation ?? '').length" :text="listenText" label="Listen" />
+                </div>
+                <RichText :html="result.explanation_html" :text="result.explanation" variant="reading" />
+            </div>
+
+            <div v-if="result.key_points_html" class="mw-logo-left rounded-xl bg-secondary/60 p-4">
+                <h3 class="mb-2 flex items-center gap-2 text-sm font-semibold">
+                    <Lightbulb class="size-4 text-primary" aria-hidden="true" />Key points
+                </h3>
+                <RichText :html="result.key_points_html" class="text-sm" />
+            </div>
         </div>
 
         <div v-if="result.mnemonics_html" class="rounded-xl border-l-4 p-4" style="border-color: var(--amber); background: var(--tint-amber-bg)">

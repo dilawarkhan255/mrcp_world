@@ -59,6 +59,8 @@ export interface QuestionResult {
     candidates?: CandidateStats | null;
     /** Right sidebar resources of this MCQ (App\Services\QuestionResources). */
     resources?: QuestionResources;
+    /** When an editor brought the MCQ in line with current guidance (PracticeService::guidelineUpdate). */
+    guideline_update?: { date: string; note: string | null } | null;
 }
 export interface QuestionResources {
     textbook: { items: { title: string; summary: string | null; url: string }[]; linked: boolean; subject: string | null };

@@ -21,6 +21,7 @@ return [
         ['title' => 'Past Papers', 'icon' => 'FileClock', 'href' => '/questions/past-papers', 'subscription' => true],
         ['title' => 'Extended Textbook', 'icon' => 'BookOpen', 'href' => '/textbooks', 'match' => ['/textbooks/'], 'subscription' => true],
         ['title' => 'Image Atlas', 'icon' => 'Images', 'href' => '/image-atlas', 'subscription' => true],
+        ['title' => 'Lab Values', 'icon' => 'FlaskConical', 'href' => '/lab-values', 'subscription' => true],
         // Facts with spaced repetition, the facts answered so far, and the AI tutor with saved conversations.
         ['title' => 'Knowledge Tutor', 'icon' => 'GraduationCap', 'href' => null, 'children' => [
             ['title' => 'Knowledge Tutor', 'icon' => 'Zap', 'href' => '/tutor', 'match' => ['/tutor/study'], 'subscription' => true],
@@ -33,6 +34,7 @@ return [
         ['title' => 'Mock Tests', 'icon' => 'ClipboardList', 'href' => '/questions/mocks', 'subscription' => true],
         ['title' => 'Performance', 'icon' => 'TrendingUp', 'href' => '/questions/performance'],
         ['title' => 'Leaderboard', 'icon' => 'Trophy', 'href' => '/leaderboard', 'subscription' => true],
+        ['title' => 'Challenge a Friend', 'icon' => 'Swords', 'href' => '/challenges', 'subscription' => true],
         ['title' => 'AI Study Plan', 'icon' => 'Sparkles', 'href' => '/study-plan', 'subscription' => true],
         ['title' => 'Subscription', 'icon' => 'CreditCard', 'href' => '/subscription'],
         ['title' => 'Feedback', 'icon' => 'MessageSquare', 'href' => '/feedback'],

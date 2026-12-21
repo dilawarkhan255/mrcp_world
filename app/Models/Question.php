@@ -25,6 +25,7 @@ class Question extends Model
         'exam_id', 'category_id', 'past_paper_id', 'code', 'body', 'options', 'correct_option', 'explanation',
         'key_points', 'mnemonics', 'references', 'youtube_url', 'youtube_links', 'image_links', 'image_search', 'image_search_sites', 'system', 'repeat_count', 'source_reference',
         'needs_review', 'review_note', 'is_published', 'is_demo', 'is_sample', 'difficulty',
+        'guideline_updated_at', 'guideline_note',
     ];
 
     /** Reference sources an editor can choose. Other covers BNF, BTS, ESC and similar bodies. */
@@ -44,7 +45,7 @@ class Question extends Model
         return [
             'options' => 'array', 'references' => 'array', 'image_links' => 'array', 'youtube_links' => 'array', 'image_search_sites' => 'array',
             'is_published' => 'boolean', 'is_demo' => 'boolean', 'is_sample' => 'boolean', 'needs_review' => 'boolean',
-            'difficulty' => 'integer', 'repeat_count' => 'integer',
+            'difficulty' => 'integer', 'repeat_count' => 'integer', 'guideline_updated_at' => 'date',
         ];
     }
 

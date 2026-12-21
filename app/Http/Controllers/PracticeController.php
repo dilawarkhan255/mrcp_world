@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\ChallengeEntry;
 use App\Models\Exam;
 use App\Models\PastPaper;
 use App\Models\PracticeSession;
@@ -123,6 +124,8 @@ class PracticeController extends Controller
             ...$this->discussion($question, $request, $comments),
             'navigator' => $practice->navigator($session),
             'maxQuestions' => PracticeService::MAX_QUESTIONS,
+            // A session of a challenge links back to its scoreboard.
+            'challenge' => ChallengeEntry::where('practice_session_id', $session->id)->with('challenge:id,token')->first()?->challenge?->token,
         ]);
     }
 
