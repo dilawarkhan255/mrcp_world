@@ -58,7 +58,7 @@ return [
         'content.questions.delete' => 'Archive MCQs',
         'content.imports.view' => 'View bulk uploads',
         'content.atlas.manage' => 'Manage the Image Atlas',
-        'content.textbooks.manage' => 'Manage the textbook',
+        'content.textbooks.manage' => 'Manage the textbook and the lab values',
         'content.flashcards.manage' => 'Manage flashcards',
         'community.comments.moderate' => 'Moderate comments and read student feedback',
         'billing.users.view' => 'View user accounts and student activity',

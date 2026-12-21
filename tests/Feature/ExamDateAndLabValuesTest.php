@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Support\LabValues;
 use Database\Seeders\ExamSeeder;
 use Database\Seeders\RoleSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -38,10 +39,10 @@ it('needs a signed-in student to save an exam date', function () {
 });
 
 it('shows normal lab values on the practice and mock screens', function () {
-    $values = json_decode((string) file_get_contents(resource_path('js/content/lab-values.json')), true, flags: JSON_THROW_ON_ERROR);
-    $tests = collect($values['groups'])->flatMap(fn (array $group): array => array_column($group['items'], 'test'));
+    // The ranges come from the database, filled from database/data/lab-values.json by the migration.
+    $tests = collect(LabValues::all())->flatMap(fn (array $group): array => array_column($group['items'], 'test'));
     expect($tests)->toContain('Sodium', 'Potassium', 'TSH', 'pH')
-        ->and($values['note'])->toContain('use those');
+        ->and(LabValues::NOTE)->toContain('use those');
     foreach (['questions/Practice.vue', 'questions/Mock.vue'] as $page) {
         expect(file_get_contents(resource_path('js/pages/'.$page)))->toContain('<LabValues />')->toContain('<kbd class="mw-kbd">L</kbd> lab values');
     }

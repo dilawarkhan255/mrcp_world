@@ -1,15 +1,33 @@
 <script setup lang="ts">
-import LabValuesBrowser from '@/components/practice/LabValuesBrowser.vue';
+import LabValuesBrowser, { type LabGroup } from '@/components/practice/LabValuesBrowser.vue';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { ExternalLink, FlaskConical } from 'lucide-vue-next';
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { ExternalLink, FlaskConical, LoaderCircle } from 'lucide-vue-next';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 /**
  * Normal lab values in a pop-up card on the practice and mock screens, like the reference ranges
  * the real exam provides. L opens it, Esc closes it. The full list is also a page (/lab-values).
  */
 const open = ref(false);
+
+/** The values come from the server (Content → Lab values) the first time the card opens. */
+const data = ref<{ groups: LabGroup[]; note: string } | null>(null);
+const failed = ref(false);
+async function load() {
+    if (data.value) return;
+    failed.value = false;
+    try {
+        const response = await fetch('/lab-values/data', { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+        if (!response.ok) throw new Error(String(response.status));
+        data.value = await response.json();
+    } catch {
+        failed.value = true;
+    }
+}
+watch(open, (value) => {
+    if (value) load();
+});
 
 /** L opens the card; ignored while typing and with Ctrl, Alt or Command held. */
 function onKey(event: KeyboardEvent) {
@@ -46,7 +64,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
                 </DialogDescription>
             </DialogHeader>
             <div class="flex min-h-0 flex-1 flex-col p-5">
-                <LabValuesBrowser autofocus />
+                <LabValuesBrowser v-if="data" :groups="data.groups" :note="data.note" autofocus />
+                <p v-else-if="failed" class="py-10 text-center text-sm text-muted-foreground">
+                    The lab values could not be loaded.
+                    <button type="button" class="font-semibold text-primary hover:underline" @click="load">Try again</button>
+                </p>
+                <p v-else class="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
+                    <LoaderCircle class="size-4 animate-spin" aria-hidden="true" />Loading lab values…
+                </p>
             </div>
         </DialogContent>
     </Dialog>

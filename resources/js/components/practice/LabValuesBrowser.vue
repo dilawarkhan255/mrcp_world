@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import labValues from '@/content/lab-values.json';
 import { ArrowLeft, FlaskConical, LayoutGrid, Search, X } from 'lucide-vue-next';
 import { computed, nextTick, ref, watch } from 'vue';
 
@@ -7,22 +6,27 @@ import { computed, nextTick, ref, watch } from 'vue';
  * The normal lab values, organised: a search, the groups as a list (chips on a phone) and one
  * card per group with test, range and unit. All cards show by default; choosing a group shows
  * only that group's card, in place at the top (no scrolling to it). Used by the pop-up on the
- * MCQ screens and by the Lab values page. The ranges live in content/lab-values.json.
+ * MCQ screens and by the Lab values page. The ranges come from the database (Content → Lab values).
  */
-const props = defineProps<{ autofocus?: boolean; columns?: boolean }>();
+export interface LabGroup {
+    title: string;
+    items: { test: string; range: string; unit: string }[];
+}
+const props = defineProps<{ groups: LabGroup[]; note?: string; autofocus?: boolean; columns?: boolean }>();
+const labValues = computed(() => ({ groups: props.groups, note: props.note ?? '' }));
 
 const query = ref('');
 /** The chosen group's title, or null for all groups. */
 const active = ref<string | null>(null);
 const scroller = ref<HTMLElement | null>(null);
-const total = labValues.groups.reduce((sum, group) => sum + group.items.length, 0);
+const total = computed(() => labValues.value.groups.reduce((sum, group) => sum + group.items.length, 0));
 
-const groups = computed(() => {
+const visible = computed(() => {
     const words = query.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
     if (!words.length) {
-        return active.value ? labValues.groups.filter((group) => group.title === active.value) : labValues.groups;
+        return active.value ? labValues.value.groups.filter((group) => group.title === active.value) : labValues.value.groups;
     }
-    return labValues.groups
+    return labValues.value.groups
         .map((group) => ({
             ...group,
             items: group.items.filter((item) => {
@@ -32,7 +36,7 @@ const groups = computed(() => {
         }))
         .filter((group) => group.items.length);
 });
-const count = computed(() => groups.value.reduce((sum, group) => sum + group.items.length, 0));
+const count = computed(() => visible.value.reduce((sum, group) => sum + group.items.length, 0));
 /** One group chosen (and no search): its card gets the larger, detailed look. */
 const single = computed(() => !query.value && active.value !== null);
 
@@ -147,14 +151,16 @@ const slug = (title: string) => 'lab-' + title.toLowerCase().replace(/[^a-z0-9]+
                 </div>
 
                 <p v-if="query" class="mb-3 text-xs text-muted-foreground">{{ count }} {{ count === 1 ? 'test' : 'tests' }} found</p>
-                <p v-if="!groups.length" class="py-10 text-center text-sm text-muted-foreground">No test matches "{{ query }}".</p>
+                <p v-if="!visible.length" class="py-10 text-center text-sm text-muted-foreground">
+                    {{ query ? `No test matches "${query}".` : 'No lab values yet.' }}
+                </p>
 
                 <!-- One group chosen: a single detailed card at the top. -->
                 <section
-                    v-if="single && groups[0]"
-                    :key="groups[0].title"
+                    v-if="single && visible[0]"
+                    :key="visible[0].title"
                     class="mw-lab-card overflow-hidden rounded-xl border bg-card shadow-sm"
-                    :aria-labelledby="slug(groups[0].title) + '-title'"
+                    :aria-labelledby="slug(visible[0].title) + '-title'"
                 >
                     <header class="relative flex flex-wrap items-center gap-3 border-b px-5 py-4">
                         <span class="absolute inset-x-0 top-0 h-[3px] [background:var(--logo-gradient)]" aria-hidden="true"></span>
@@ -163,10 +169,10 @@ const slug = (title: string) => 'lab-' + title.toLowerCase().replace(/[^a-z0-9]+
                         </span>
                         <div class="min-w-0 flex-1">
                             <p class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Normal ranges</p>
-                            <h3 :id="slug(groups[0].title) + '-title'" class="text-base font-semibold leading-tight">{{ groups[0].title }}</h3>
+                            <h3 :id="slug(visible[0].title) + '-title'" class="text-base font-semibold leading-tight">{{ visible[0].title }}</h3>
                         </div>
                         <span class="rounded-full border bg-muted/40 px-2.5 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
-                            {{ groups[0].items.length }} {{ groups[0].items.length === 1 ? 'test' : 'tests' }}
+                            {{ visible[0].items.length }} {{ visible[0].items.length === 1 ? 'test' : 'tests' }}
                         </span>
                         <button
                             type="button"
@@ -185,7 +191,7 @@ const slug = (title: string) => 'lab-' + title.toLowerCase().replace(/[^a-z0-9]+
                             </tr>
                         </thead>
                         <tbody>
-                            <tr v-for="item in groups[0].items" :key="item.test" class="border-t transition-colors hover:bg-primary/[0.04]">
+                            <tr v-for="item in visible[0].items" :key="item.test" class="border-t transition-colors hover:bg-primary/[0.04]">
                                 <th scope="row" class="px-5 py-2.5 text-left font-medium">{{ item.test }}</th>
                                 <td class="whitespace-nowrap px-2 py-2.5 text-right font-semibold tabular-nums text-primary">{{ item.range }}</td>
                                 <td class="w-28 whitespace-nowrap py-2.5 pl-2 pr-5 text-xs text-muted-foreground">{{ item.unit }}</td>
@@ -197,7 +203,7 @@ const slug = (title: string) => 'lab-' + title.toLowerCase().replace(/[^a-z0-9]+
                 <!-- All groups (or search results): every card. -->
                 <div v-else :class="columns ? 'grid gap-4 xl:grid-cols-2' : 'space-y-4'">
                     <section
-                        v-for="group in groups"
+                        v-for="group in visible"
                         :id="slug(group.title)"
                         :key="group.title"
                         class="overflow-hidden rounded-xl border bg-card shadow-sm"

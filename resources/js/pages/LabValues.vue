@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import LabValuesBrowser from '@/components/practice/LabValuesBrowser.vue';
+import LabValuesBrowser, { type LabGroup } from '@/components/practice/LabValuesBrowser.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head } from '@inertiajs/vue3';
 import { FlaskConical } from 'lucide-vue-next';
 
-/** The normal lab values as a page, for revision (the MCQ screens open the same list in a pop-up). */
+/** The normal lab values as a page, for revision (the MCQ screens open the same list in a pop-up). From the database. */
+defineProps<{ groups: LabGroup[]; note: string }>();
 </script>
 
 <template>
@@ -23,7 +24,7 @@ import { FlaskConical } from 'lucide-vue-next';
                     </p>
                 </div>
             </div>
-            <LabValuesBrowser columns />
+            <LabValuesBrowser :groups="groups" :note="note" columns />
         </div>
     </AppLayout>
 </template>

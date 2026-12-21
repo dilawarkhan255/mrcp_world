@@ -16,6 +16,7 @@ use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\FlashcardController;
 use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\KnowledgeTutorController;
+use App\Http\Controllers\LabValuesController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LeaderboardController;
 use App\Http\Controllers\LlmsTxtController;
@@ -156,8 +157,9 @@ Route::middleware(['auth', 'verified', 'subscribed'])->group(function () {
     Route::post('/challenges', [ChallengeController::class, 'store'])->middleware(['qbank', 'throttle:10,60'])->name('challenges.store');
     Route::get('/challenges/{token}', [ChallengeController::class, 'show'])->where('token', '[a-z0-9]{20}')->name('challenges.show');
     Route::post('/challenges/{token}/take', [ChallengeController::class, 'take'])->where('token', '[a-z0-9]{20}')->middleware('throttle:20,1')->name('challenges.take');
-    // Normal lab values for revision (the MCQ screens open the same list in a pop-up).
-    Route::inertia('/lab-values', 'LabValues')->name('lab-values');
+    // Normal lab values for revision, edited in Content → Lab values (the MCQ screens open the same list in a pop-up).
+    Route::get('/lab-values', [LabValuesController::class, 'show'])->name('lab-values');
+    Route::get('/lab-values/data', [LabValuesController::class, 'data'])->middleware('throttle:60,1')->name('lab-values.data');
     Route::get('/image-atlas', [AtlasController::class, 'index'])->middleware('throttle:60,1')->middleware('qbank')->name('atlas.index');
     Route::get('/search/quick', QuickSearchController::class)->middleware('throttle:90,1')->name('search.quick');
     Route::get('/textbooks', [TextbookController::class, 'index'])->middleware('qbank')->name('textbooks.index');
