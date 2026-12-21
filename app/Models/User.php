@@ -37,6 +37,25 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
     }
 
     /**
+     * The email is confirmed only after a package is bought (2026-12-21): staff, and students
+     * with a subscription that was ever activated. A student who only signed up gets no
+     * verification email (so our mail is never sent to an address typed by someone else).
+     */
+    public function mayVerifyEmail(): bool
+    {
+        return $this->isStaff() || $this->subscriptions()->whereNotNull('activated_at')->exists();
+    }
+
+    /** No verification email before the first payment; SubscriptionService::activate sends it then. */
+    public function sendEmailVerificationNotification(): void
+    {
+        if (! $this->mayVerifyEmail()) {
+            return;
+        }
+        parent::sendEmailVerificationNotification();
+    }
+
+    /**
      * The attributes that are mass assignable.
      *
      * @var list<string>

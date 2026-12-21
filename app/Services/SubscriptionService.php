@@ -106,9 +106,28 @@ class SubscriptionService
                 ($locked->qbank->name ?? 'Your Qbank').' is open until '.$locked->ends_at?->toFormattedDateString().'. Happy studying!',
                 '/dashboard', 'CheckCircle2', 'success');
             $this->sendWelcome($locked);
+            $this->sendVerification($locked->user);
 
             return $locked;
         }, 3);
+    }
+
+    /**
+     * The email confirmation link, now that a package is bought (none is sent at sign-up).
+     * After the commit, so the activation counts; a mail problem never undoes the activation.
+     */
+    private function sendVerification(?User $user): void
+    {
+        if ($user === null || $user->hasVerifiedEmail()) {
+            return;
+        }
+        DB::afterCommit(function () use ($user): void {
+            try {
+                $user->sendEmailVerificationNotification();
+            } catch (Throwable $exception) {
+                Log::warning('Verification email after payment failed', ['user' => $user->id, 'error' => $exception->getMessage()]);
+            }
+        });
     }
 
     /** The welcome email, queued after the commit; a mail problem never undoes the activation. */

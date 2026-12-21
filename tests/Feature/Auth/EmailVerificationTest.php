@@ -2,7 +2,10 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\Qbank;
+use App\Models\Subscription;
 use App\Models\User;
+use Database\Seeders\ExamSeeder;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
@@ -16,6 +19,8 @@ class EmailVerificationTest extends TestCase
     public function test_email_verification_screen_can_be_rendered()
     {
         $user = User::factory()->unverified()->create();
+        $this->seed(ExamSeeder::class);
+        Subscription::create(['user_id' => $user->id, 'qbank_id' => Qbank::value('id'), 'status' => Subscription::STATUS_ACTIVE, 'amount' => '8.00', 'currency' => 'GBP', 'activated_at' => now()]);
 
         $response = $this->actingAs($user)->get('/verify-email');
 

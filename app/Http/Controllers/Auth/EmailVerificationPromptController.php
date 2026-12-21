@@ -15,8 +15,15 @@ class EmailVerificationPromptController extends Controller
      */
     public function __invoke(Request $request): RedirectResponse|Response
     {
-        return $request->user()->hasVerifiedEmail()
-                    ? redirect()->intended(route('dashboard', absolute: false))
-                    : Inertia::render('auth/VerifyEmail', ['status' => $request->session()->get('status')]);
+        $user = $request->user();
+        if ($user->hasVerifiedEmail()) {
+            return redirect()->intended(route('dashboard', absolute: false));
+        }
+        // Before the first payment there is nothing to confirm yet: the package comes first.
+        if (! $user->mayVerifyEmail()) {
+            return redirect()->route('subscription.index');
+        }
+
+        return Inertia::render('auth/VerifyEmail', ['status' => $request->session()->get('status')]);
     }
 }

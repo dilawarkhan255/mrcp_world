@@ -28,7 +28,7 @@ const steps = [
     },
     {
         title: 'Confirm your email',
-        body: 'We send you a link by email. Click it to confirm your address. If you cannot find it, check your spam folder.',
+        body: 'Once your payment is confirmed, we send you a link by email. Click it to confirm your address. If you cannot find it, check your spam folder.',
     },
     {
         title: 'Start revising',

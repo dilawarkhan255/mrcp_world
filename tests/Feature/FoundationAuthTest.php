@@ -1,14 +1,16 @@
 <?php
 
 use App\Models\Plan;
+use App\Models\Subscription;
 use App\Models\User;
+use App\Services\SubscriptionService;
 use Database\Seeders\ExamSeeder;
 use Database\Seeders\PlanSeeder;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 
-it('registers students and sends a verification notification', function () {
+it('registers students without a verification email: it comes after the payment', function () {
     Notification::fake();
     $this->seed([ExamSeeder::class, PlanSeeder::class]);
     $this->post('/register', ['immediate_access' => true,
@@ -18,8 +20,18 @@ it('registers students and sends a verification notification', function () {
     ])->assertRedirect('/subscription');
     $user = User::where('email', 'new@example.test')->firstOrFail();
     expect($user->hasRole('student'))->toBeTrue()->and($user->hasRole('admin'))->toBeFalse();
-    Notification::assertSentTo($user, VerifyEmail::class);
+    Notification::assertNotSentTo($user, VerifyEmail::class);
     $this->get('/dashboard')->assertRedirect('/verify-email');
+    // Nothing to confirm before a package: the verify page and its "send again" lead to the payment page.
+    $this->get('/verify-email')->assertRedirect('/subscription');
+    $this->post('/email/verification-notification')->assertRedirect('/subscription');
+    Notification::assertNotSentTo($user, VerifyEmail::class);
+
+    // The payment is confirmed: now the confirmation link is sent, and the verify page shows.
+    $subscription = Subscription::where('user_id', $user->id)->firstOrFail();
+    app(SubscriptionService::class)->activate($subscription, null, 30);
+    Notification::assertSentTo($user, VerifyEmail::class);
+    $this->get('/verify-email')->assertOk();
 });
 
 it('blocks login after five failed attempts for the same email and IP', function () {
