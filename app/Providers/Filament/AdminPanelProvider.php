@@ -73,9 +73,9 @@ class AdminPanelProvider extends PanelProvider
             // "Profile" in the user menu: change your name, email and password inside the panel.
             ->profile(isSimple: false)
             ->brandName(fn (): string => (string) config('app.name'))
-            ->brandLogo(asset('brand/mrcp-world-logo.trim.png'))
-            ->darkModeBrandLogo(asset('brand/mrcp-world-logo.dark.png'))
-            ->brandLogoHeight('4rem')
+            // The mark and the name on one line (resources/views/filament/brand.blade.php).
+            ->brandLogo(fn () => view('filament.brand'))
+            ->brandLogoHeight('2rem')
             ->favicon(asset('brand/mrcp-world-mark.trim.png'))
             // The same face as the student app (Inter), served by Filament's font provider (Bunny Fonts).
             ->font('Inter')

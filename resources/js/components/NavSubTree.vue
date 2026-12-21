@@ -7,7 +7,7 @@ import { ACTIVE_CLASS } from '@/lib/nav-classes';
 import { navIcon } from '@/lib/nav-icons';
 import type { NavNode } from '@/types';
 import { Link } from '@inertiajs/vue3';
-import { Lock, Minus, Plus } from 'lucide-vue-next';
+import { ChevronRight, Lock } from 'lucide-vue-next';
 
 withDefaults(defineProps<{ nodes: NavNode[]; nested?: boolean }>(), { nested: false });
 
@@ -48,8 +48,7 @@ const LABEL = 'min-w-0 flex-1 !whitespace-normal break-words leading-snug';
                         >
                             <component :is="navIcon(node.icon)" v-if="navIcon(node.icon)" class="size-3.5 shrink-0" aria-hidden="true" />
                             <span :class="LABEL">{{ node.title }}</span>
-                            <Minus v-if="open" class="ml-auto size-3.5 shrink-0" />
-                            <Plus v-else class="ml-auto size-3.5 shrink-0" />
+                            <ChevronRight class="mw-nav-chevron ml-auto size-3.5 shrink-0" :class="{ 'is-open': open }" aria-hidden="true" />
                         </SidebarMenuSubButton>
                     </CollapsibleTrigger>
                     <CollapsibleContent>

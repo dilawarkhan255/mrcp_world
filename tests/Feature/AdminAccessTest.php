@@ -147,11 +147,13 @@ it('links from the admin panel to the student app', function () {
     $this->get('/dashboard')->assertOk();
 });
 
-it('uses the same trimmed, transparent logo and favicon as the student app', function () {
+it('shows the same logo as the student app: the trimmed mark and the name on one line', function () {
     $this->actingAs($this->admin)->get('/admin')->assertOk()
-        ->assertSee('brand/mrcp-world-logo.trim.png', false)
+        ->assertSee('class="mw-admin-brand"', false)
         ->assertSee('brand/mrcp-world-mark.trim.png', false);
-    expect(file_get_contents(resource_path('js/components/AppSidebar.vue')))->toContain('/brand/mrcp-world-logo.trim.png');
+    expect(file_get_contents(resource_path('js/components/AppSidebar.vue')))
+        ->toContain('/brand/mrcp-world-mark.trim.png')
+        ->toContain('<span class="brand-rainbow-text">MRCP</span>World');
 });
 
 it('shows table row actions as icon buttons with their name as a tooltip', function () {
@@ -177,7 +179,7 @@ it('joins the admin top bar border with the logo row and scrolls only the menu',
         ->assertSee('class="mw-topbar-name"', false)
         ->assertSee($this->admin->name);
     $sidebar = file_get_contents(resource_path('js/components/AppSidebar.vue'));
-    expect($sidebar)->toContain('mw-sidebar-scroll')->toContain('relative z-10 h-20 shrink-0')
+    expect($sidebar)->toContain('mw-sidebar-scroll')->toContain('relative z-10 h-14 shrink-0')
         ->and(file_get_contents(resource_path('js/components/AppSidebarHeader.vue')))->not->toContain('brand-rainbow');
 });
 

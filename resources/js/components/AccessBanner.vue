@@ -19,7 +19,7 @@ const impersonator = computed(() => page.props.auth?.impersonator ?? null);
     <div
         v-if="impersonator"
         role="status"
-        class="sticky top-20 z-20 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2.5 text-sm md:px-8"
+        class="sticky top-[5.875rem] z-20 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2.5 text-sm md:px-8"
         style="background: var(--tint-amber-bg); color: var(--tint-amber-fg)"
     >
         <span class="flex min-w-0 items-center gap-2">

@@ -2,14 +2,14 @@
      dashboard uses these small hand-written classes instead of Tailwind. --}}
 <style>
     /* The sidebar header and the top bar share one height, so their bottom borders line up. */
-    .fi-sidebar-header, .fi-topbar > nav { height: 5rem; min-height: 5rem; }
-    .fi-sidebar-header { justify-content: center; }
+    .fi-sidebar-header, .fi-topbar > nav { height: 3.5rem; min-height: 3.5rem; }
+    .fi-sidebar-header { justify-content: flex-start; padding-left: 1.25rem !important; padding-right: 1.25rem !important; }
     /* The same colours as the student app (resources/css/app.css). */
     .fi-body { background-color: #f3f6fb; }
     .dark .fi-body { background-color: #0b1224; }
     .dark .fi-sidebar, .dark .fi-sidebar-header, .dark .fi-topbar > nav { background-color: #0e1730; }
     /* The top bar stays sticky above the page. Its 1px bottom border and the one under the logo
-       form a single line (both bars are 5rem), so no extra strip is drawn below it. */
+       form a single line (both bars are 3.5rem), so no extra strip is drawn below it. */
     .fi-topbar { z-index: 30; }
     /* Only the menu scrolls; the logo row stays above it, and the scrollbar is thin. */
     .fi-sidebar-header { position: relative; z-index: 10; flex-shrink: 0; }
@@ -40,8 +40,8 @@
     .dark .fi-sidebar-header { border-bottom-color: #26304a; background: #0e1730; }
     .fi-sidebar { border-right: 1px solid #dde4ef; background: #fff; }
     .dark .fi-sidebar { border-right-color: #26304a; background: #0e1730; }
-    .fi-sidebar-nav { padding: 0.75rem 0.5rem !important; row-gap: 1rem !important; }
-    .fi-sidebar-item a, .fi-sidebar-item button { border-radius: 0.5rem; padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .fi-sidebar-nav { padding: 0.75rem 0.5rem !important; row-gap: 0.35rem !important; }
+    .fi-sidebar-item a, .fi-sidebar-item button { border-radius: 0.5rem; padding-top: 0.4rem; padding-bottom: 0.4rem; }
     .fi-sidebar-item-label { font-size: 0.875rem; font-weight: 500; }
     .fi-sidebar-item a:hover, .fi-sidebar-item button:hover { background-color: #eef2fa; }
     .dark .fi-sidebar-item a:hover, .dark .fi-sidebar-item button:hover { background-color: #172241; }
@@ -140,7 +140,7 @@
        Filament draws it as a slide-over modal (id database-notifications); only that modal is restyled. ---- */
     [data-fi-modal-id="database-notifications"] .fi-modal-close-overlay { background: transparent !important; }
     [data-fi-modal-id="database-notifications"] .fi-modal-slide-over-window {
-        position: fixed; top: 4.5rem; right: 1rem; left: auto;
+        position: fixed; top: 4rem; right: 1rem; left: auto;
         width: min(calc(100vw - 1rem), 24rem); max-width: 24rem;
         height: auto !important; max-height: min(75vh, 36rem);
         border-radius: 0.875rem; border: 1px solid #dde4ef;
@@ -306,7 +306,7 @@
        (menu, search across the free width, Student app, bell, Day/Dark, name + avatar); row 2 is Back,
        Home and the breadcrumb trail with tall chevrons. Shape only; the colours stay. ---- */
     .fi-topbar > nav { padding: 0 !important; column-gap: 0 !important; align-items: stretch; }
-    .fi-topbar > nav > .mw-topbar-toggle { width: 5rem; height: auto; flex-shrink: 0; border: 0; border-right: 1px solid #dde4ef; border-radius: 0; }
+    .fi-topbar > nav > .mw-topbar-toggle { width: 3.75rem; height: auto; flex-shrink: 0; border: 0; border-right: 1px solid #dde4ef; border-radius: 0; }
     .fi-topbar > nav > .ms-auto { flex: 1 1 auto; margin-left: 0 !important; column-gap: 0 !important; align-items: stretch; min-width: 0; }
     .fi-topbar > nav > .ms-auto > *:not(a) { display: flex; align-items: center; flex-shrink: 0; }
     .fi-topbar > nav { box-shadow: none !important; }
@@ -315,10 +315,10 @@
     .fi-topbar .fi-global-search-field > * { width: 100%; }
     .fi-topbar .fi-global-search-field .fi-input-wrp { border-radius: 0 !important; box-shadow: none !important; --tw-ring-shadow: 0 0 #0000 !important; background: transparent !important; padding-left: 0.75rem; }
     .fi-topbar .fi-global-search-field .fi-input-wrp:focus-within { background: rgba(30, 111, 217, 0.04) !important; border-radius: 0.75rem !important; }
-    .fi-topbar .fi-global-search-field input { font-size: 15px; }
+    .fi-topbar .fi-global-search-field input { font-size: 14px; }
     .fi-topbar > nav > .ms-auto > a.fi-btn, .fi-topbar > nav > .ms-auto > a.fi-icon-btn { height: auto; border-radius: 0 !important; box-shadow: none !important; --tw-ring-shadow: 0 0 #0000 !important; border-left: 1px solid #dde4ef; padding: 0 1.25rem; background: transparent; }
-    .fi-topbar > nav > .ms-auto > div:not(.fi-global-search):not(.fi-user-menu) { width: 4.5rem; justify-content: center; border-left: 1px solid #dde4ef; }
-    .fi-topbar > nav > .ms-auto > .mw-appearance { width: 4.5rem; height: auto; border: 0; border-left: 1px solid #dde4ef; border-radius: 0; }
+    .fi-topbar > nav > .ms-auto > div:not(.fi-global-search):not(.fi-user-menu) { width: 3.75rem; justify-content: center; border-left: 1px solid #dde4ef; }
+    .fi-topbar > nav > .ms-auto > .mw-appearance { width: 3.75rem; height: auto; border: 0; border-left: 1px solid #dde4ef; border-radius: 0; }
     .fi-topbar > nav > .ms-auto > .mw-topbar-name { flex-direction: column; align-items: flex-end; justify-content: center; border-left: 1px solid #dde4ef; padding: 0 0.75rem 0 1.25rem; line-height: 1.15; text-align: right; }
     .mw-topbar-name__name { font-size: 0.875rem; font-weight: 600; color: rgb(15 23 42); max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .mw-topbar-name__role { font-size: 0.75rem; color: rgb(100 116 139); }
@@ -337,7 +337,7 @@
         .fi-topbar > nav > .ms-auto > a.fi-btn, .fi-topbar > nav > .ms-auto > a.fi-icon-btn { padding: 0 0.85rem; }
     }
     /* Row 2. It stays under row 1 while the page scrolls. */
-    .mw-admin-subbar { position: sticky; top: 5rem; z-index: 29; display: flex; align-items: stretch; height: 2.5rem; border-bottom: 1px solid #dde4ef; background: rgba(255, 255, 255, 0.92); backdrop-filter: saturate(1.4) blur(10px); font-size: 0.875rem; color: rgb(100 116 139); box-shadow: 0 6px 20px -18px rgba(15, 23, 42, 0.4); }
+    .mw-admin-subbar { position: sticky; top: 3.5rem; z-index: 29; display: flex; align-items: stretch; height: 2.25rem; border-bottom: 1px solid #dde4ef; background: rgba(255, 255, 255, 0.92); backdrop-filter: saturate(1.4) blur(10px); font-size: 0.875rem; color: rgb(100 116 139); box-shadow: 0 6px 20px -18px rgba(15, 23, 42, 0.4); }
     .dark .mw-admin-subbar { border-bottom-color: #26304a; background: rgba(14, 23, 48, 0.92); color: #a9b4c7; }
     .mw-admin-subbar__back { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0 1rem; border-right: 1px solid #dde4ef; font-weight: 500; transition: background 150ms ease, color 150ms ease; }
     .mw-admin-subbar__back[hidden] { display: none; }
@@ -368,4 +368,28 @@
     .mw-yajra .dt-input:focus { outline: none; border-color: #1e6fd9 !important; box-shadow: 0 0 0 3px rgba(30, 111, 217, 0.15); }
     .dark .mw-yajra .dt-input { border-color: #26304a !important; background-color: #0e1730; color: #e6eaf2; }
     .mw-yajra tbody tr { transition: background-color 120ms ease; }
+    /* Logo row: the mark and the name on one line (filament/brand.blade.php). */
+    .mw-admin-brand { display: inline-flex; align-items: center; gap: 0.625rem; }
+    .mw-admin-brand__mark { width: 2rem; height: 2rem; object-fit: contain; }
+    .mw-admin-brand__name { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.02em; color: #0b2a6f; }
+    .dark .mw-admin-brand__name { color: #e6eaf2; }
+    .mw-admin-brand__mrcp { background-image: linear-gradient(90deg, #f28c28 0%, #f5c518 22%, #2dbe4e 45%, #1bb8d6 68%, #1e6fd9 85%, #5b3fc4 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    /* Sidebar groups: a quiet heading with a chevron that points right when closed and down when open. */
+    .fi-sidebar-group { row-gap: 0.15rem !important; }
+    .fi-sidebar-group-button { padding-top: 0.55rem !important; padding-bottom: 0.35rem !important; }
+    .fi-sidebar-group-label { font-size: 0.68rem; color: rgb(100 116 139); }
+    .fi-sidebar-group-collapse-button { transition: transform 200ms ease; transform: rotate(180deg); }
+    .fi-sidebar-group-collapse-button.-rotate-180 { transform: rotate(90deg); }
+    .fi-sidebar-group-collapse-button svg { width: 1rem; height: 1rem; color: rgb(148 163 184); }
+    /* The menu scrolls smoothly; its scrollbar shows only while the pointer is over it. */
+    .fi-sidebar-nav { scroll-behavior: smooth; scrollbar-color: transparent transparent; }
+    .fi-sidebar-nav:hover { scrollbar-color: #dde4ef transparent; }
+    .dark .fi-sidebar-nav:hover { scrollbar-color: #26304a transparent; }
+    .fi-sidebar-nav::-webkit-scrollbar-thumb { background: transparent; }
+    .fi-sidebar-nav:hover::-webkit-scrollbar-thumb { background: #dde4ef; }
+    .dark .fi-sidebar-nav:hover::-webkit-scrollbar-thumb { background: #26304a; }
+    .fi-sidebar-nav-groups { row-gap: 0.5rem !important; margin-left: 0 !important; margin-right: 0 !important; }
+    .fi-sidebar-group-items { row-gap: 0.125rem !important; }
+    .fi-sidebar-item-icon { width: 1.25rem !important; height: 1.25rem !important; }
+    .dark .mw-yajra .dt-search .dt-input { background: #0e1730 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 0.75rem center / 1rem !important; }
 </style>

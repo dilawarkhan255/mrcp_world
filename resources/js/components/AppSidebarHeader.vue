@@ -34,8 +34,8 @@ function back() {
 
 <template>
     <header class="mw-topbar sticky top-0 z-30 shrink-0">
-        <div class="flex h-20 items-stretch">
-            <div class="mw-topbar-cell border-r px-3 md:px-5">
+        <div class="flex h-14 items-stretch">
+            <div class="mw-topbar-cell border-r px-2 md:px-3">
                 <SidebarToggle />
             </div>
             <!-- Search takes the free width; on phones it is an icon that opens a box under the bar. -->
@@ -43,7 +43,7 @@ function back() {
                 <GlobalSearch />
             </div>
             <a v-if="page.props.auth.canManageContent" href="/admin" class="mw-topbar-cell mw-topbar-icon" title="Open the admin panel">
-                <Shield class="size-[18px]" aria-hidden="true" /><span class="sr-only">Admin panel</span>
+                <Shield class="size-[17px]" aria-hidden="true" /><span class="sr-only">Admin panel</span>
             </a>
             <div class="mw-topbar-cell mw-topbar-icon"><NotificationBell /></div>
             <div class="mw-topbar-cell mw-topbar-icon"><ThemeToggle /></div>
@@ -52,7 +52,7 @@ function back() {
             </div>
         </div>
         <!-- The breadcrumbs take the space left and cut a long subject name ("…"), so the bar never gets wider than the screen. -->
-        <nav class="mw-subbar flex h-10 min-w-0 items-stretch border-t text-sm" aria-label="Breadcrumb">
+        <nav class="mw-subbar flex h-9 min-w-0 items-stretch border-t text-sm" aria-label="Breadcrumb">
             <button v-if="trail.length" type="button" class="mw-subbar-back shrink-0 border-r" @click="back">
                 <ArrowLeft class="size-4" aria-hidden="true" />Back
             </button>

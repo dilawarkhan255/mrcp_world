@@ -257,7 +257,9 @@ const RATING_HELP = 'A++ facts come up again and again in the exam; C facts are 
 
             <template v-else>
                 <!-- Start bar -->
-                <section class="sticky top-2 z-10 flex flex-wrap items-center gap-4 rounded-2xl border bg-card/95 p-4 shadow-sm backdrop-blur">
+                <section
+                    class="sticky top-[6.375rem] z-10 flex flex-wrap items-center gap-4 rounded-2xl border bg-card/95 p-4 shadow-sm backdrop-blur"
+                >
                     <Button size="lg" :disabled="starting || count.ready === 0" @click="start">
                         <Play class="size-4" aria-hidden="true" />Start the Knowledge Tutor
                     </Button>

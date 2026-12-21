@@ -19,7 +19,7 @@ import { ACTIVE_CLASS } from '@/lib/nav-classes';
 import { navIcon } from '@/lib/nav-icons';
 import type { SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/vue3';
-import { Lock, MessageCircle, Minus, Plus, Smartphone } from 'lucide-vue-next';
+import { ChevronRight, Lock, MessageCircle, Smartphone } from 'lucide-vue-next';
 import { computed, nextTick, onMounted, watch } from 'vue';
 
 /**
@@ -63,22 +63,16 @@ watch(
 
 <template>
     <Sidebar collapsible="icon">
-        <!-- The logo row and the navbar are both 80px with a 1px bottom border, so the two borders form one line. -->
-        <SidebarHeader class="relative z-10 h-20 shrink-0 flex-row items-center justify-center border-b border-sidebar-border bg-sidebar p-0">
-            <Link href="/dashboard" class="flex h-full items-center justify-center px-3" aria-label="MRCPWorld dashboard">
-                <!-- Full logo when expanded; the small mark alone when the sidebar is icon-only. -->
-                <img
-                    src="/brand/mrcp-world-logo.trim.png"
-                    alt="MRCPWorld MCQ Bank"
-                    class="h-16 w-auto object-contain group-data-[collapsible=icon]:hidden dark:hidden"
-                />
-                <!-- Dark mode: the same logo with the word "World" in a light colour. -->
-                <img
-                    src="/brand/mrcp-world-logo.dark.png"
-                    alt="MRCPWorld MCQ Bank"
-                    class="hidden h-16 w-auto object-contain group-data-[collapsible=icon]:!hidden dark:block"
-                />
-                <img src="/brand/mrcp-world-mark.trim.png" alt="" class="hidden size-10 object-contain group-data-[collapsible=icon]:block" />
+        <!-- The logo row and the navbar's first row are both 56px with a 1px bottom border, so the two borders form one line. -->
+        <SidebarHeader class="relative z-10 h-14 shrink-0 flex-row items-center border-b border-sidebar-border bg-sidebar p-0">
+            <!-- The mark and the name on one line; the mark alone when the sidebar is icon-only. -->
+            <Link
+                href="/dashboard"
+                class="flex h-full w-full items-center gap-2.5 px-5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+                aria-label="MRCPWorld dashboard"
+            >
+                <img src="/brand/mrcp-world-mark.trim.png" alt="" class="size-8 shrink-0 object-contain" />
+                <span class="mw-brand-name group-data-[collapsible=icon]:hidden"><span class="brand-rainbow-text">MRCP</span>World</span>
             </Link>
         </SidebarHeader>
 
@@ -128,8 +122,11 @@ watch(
                                 <SidebarMenuButton :is-active="containsActive(item)" :class="ACTIVE_CLASS">
                                     <component :is="navIcon(item.icon)" v-if="navIcon(item.icon)" class="mw-nav-icon" />
                                     <span class="group-data-[collapsible=icon]:hidden">{{ item.title }}</span>
-                                    <Minus v-if="open" class="ml-auto size-4" />
-                                    <Plus v-else class="ml-auto size-4" />
+                                    <ChevronRight
+                                        class="mw-nav-chevron ml-auto size-4 group-data-[collapsible=icon]:hidden"
+                                        :class="{ 'is-open': open }"
+                                        aria-hidden="true"
+                                    />
                                 </SidebarMenuButton>
                             </CollapsibleTrigger>
                             <CollapsibleContent>
