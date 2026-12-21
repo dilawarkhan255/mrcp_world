@@ -3,7 +3,7 @@
 <style>
     /* The sidebar header and the top bar share one height, so their bottom borders line up. */
     .fi-sidebar-header, .fi-topbar > nav { height: 3.5rem; min-height: 3.5rem; }
-    .fi-sidebar-header { justify-content: flex-start; padding-left: 1.25rem !important; padding-right: 1.25rem !important; }
+    .fi-sidebar-header { justify-content: center; }
     /* The same colours as the student app (resources/css/app.css). */
     .fi-body { background-color: #f3f6fb; }
     .dark .fi-body { background-color: #0b1224; }
@@ -368,12 +368,6 @@
     .mw-yajra .dt-input:focus { outline: none; border-color: #1e6fd9 !important; box-shadow: 0 0 0 3px rgba(30, 111, 217, 0.15); }
     .dark .mw-yajra .dt-input { border-color: #26304a !important; background-color: #0e1730; color: #e6eaf2; }
     .mw-yajra tbody tr { transition: background-color 120ms ease; }
-    /* Logo row: the mark and the name on one line (filament/brand.blade.php). */
-    .mw-admin-brand { display: inline-flex; align-items: center; gap: 0.625rem; }
-    .mw-admin-brand__mark { width: 2rem; height: 2rem; object-fit: contain; }
-    .mw-admin-brand__name { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.02em; color: #0b2a6f; }
-    .dark .mw-admin-brand__name { color: #e6eaf2; }
-    .mw-admin-brand__mrcp { background-image: linear-gradient(90deg, #f28c28 0%, #f5c518 22%, #2dbe4e 45%, #1bb8d6 68%, #1e6fd9 85%, #5b3fc4 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
     /* Sidebar groups: a quiet heading with a chevron that points right when closed and down when open. */
     .fi-sidebar-group { row-gap: 0.15rem !important; }
     .fi-sidebar-group-button { padding-top: 0.55rem !important; padding-bottom: 0.35rem !important; }

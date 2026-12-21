@@ -147,13 +147,11 @@ it('links from the admin panel to the student app', function () {
     $this->get('/dashboard')->assertOk();
 });
 
-it('shows the same logo as the student app: the trimmed mark and the name on one line', function () {
+it('uses the same trimmed, transparent logo and favicon as the student app', function () {
     $this->actingAs($this->admin)->get('/admin')->assertOk()
-        ->assertSee('class="mw-admin-brand"', false)
+        ->assertSee('brand/mrcp-world-logo.trim.png', false)
         ->assertSee('brand/mrcp-world-mark.trim.png', false);
-    expect(file_get_contents(resource_path('js/components/AppSidebar.vue')))
-        ->toContain('/brand/mrcp-world-mark.trim.png')
-        ->toContain('<span class="brand-rainbow-text">MRCP</span>World');
+    expect(file_get_contents(resource_path('js/components/AppSidebar.vue')))->toContain('/brand/mrcp-world-logo.trim.png');
 });
 
 it('shows table row actions as icon buttons with their name as a tooltip', function () {

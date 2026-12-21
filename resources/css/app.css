@@ -984,16 +984,6 @@ a.mw-subbar-link:hover {
     background: hsl(var(--primary) / 0.06);
 }
 
-/* The name next to the logo mark in the sidebar's logo row. */
-.mw-brand-name {
-    font-size: 1.125rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: #0b2a6f;
-}
-.dark .mw-brand-name {
-    color: #e6eaf2;
-}
 /* Group arrows: a chevron that turns down when the group is open. */
 .mw-nav-chevron {
     color: hsl(var(--muted-foreground));
