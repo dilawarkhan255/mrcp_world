@@ -50,7 +50,7 @@ function pick(value: string) {
 <template>
     <Head title="Image Atlas" />
     <AppLayout :breadcrumbs="[{ title: 'Image Atlas', href: '/image-atlas' }]">
-        <div class="mx-auto w-full max-w-7xl space-y-6 p-4 md:p-8">
+        <div class="mx-auto w-full max-w-7xl space-y-6 p-5 md:p-8 lg:p-10">
             <div class="mw-page-hero">
                 <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
                 <h1 class="mw-page-title mt-2">Image Atlas</h1>

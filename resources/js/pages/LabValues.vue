@@ -10,7 +10,7 @@ import { FlaskConical } from 'lucide-vue-next';
 <template>
     <Head title="Lab values" />
     <AppLayout :breadcrumbs="[{ title: 'Lab values', href: '/lab-values' }]">
-        <div class="mx-auto flex w-full max-w-6xl flex-col p-5 md:p-8 lg:p-10">
+        <div class="mx-auto flex w-full max-w-7xl flex-col p-5 md:p-8 lg:p-10">
             <div class="mw-page-hero mb-6 flex items-start gap-4">
                 <span class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                     <FlaskConical class="size-6" aria-hidden="true" />

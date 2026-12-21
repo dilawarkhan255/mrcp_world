@@ -7,7 +7,7 @@ defineProps<{ title: string; href: string }>();
 <template>
     <Head :title="title" />
     <AppLayout :breadcrumbs="[{ title, href }]">
-        <div class="p-6 md:p-10">
+        <div class="mx-auto w-full max-w-7xl p-5 md:p-8 lg:p-10">
             <div class="mw-page-hero">
                 <p class="text-xs font-semibold uppercase tracking-widest text-primary">Your learning space</p>
                 <h1 class="mw-page-title">{{ title }}</h1>

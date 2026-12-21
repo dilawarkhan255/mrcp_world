@@ -20,7 +20,7 @@ function practise(ids: number[]) {
 <template>
     <Head title="Review questions" />
     <AppLayout :breadcrumbs="[{ title: 'Review questions', href: '/questions/review' }]">
-        <div class="mx-auto w-full max-w-5xl space-y-6 p-6 md:p-10">
+        <div class="mx-auto w-full max-w-7xl space-y-6 p-5 md:p-8 lg:p-10">
             <div class="mw-page-hero">
                 <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
                 <h1 class="mw-page-title mt-2">Review questions</h1>

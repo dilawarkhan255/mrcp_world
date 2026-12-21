@@ -80,7 +80,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
             { title: 'Session', href: '/tutor/study/' + run.id },
         ]"
     >
-        <div class="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-8">
+        <div class="mx-auto w-full max-w-7xl space-y-6 p-5 md:p-8 lg:p-10">
             <div class="mw-page-hero flex flex-wrap items-center justify-between gap-3">
                 <div class="min-w-0">
                     <p class="truncate text-sm font-semibold text-primary" :title="run.label">{{ exam.name }} · {{ run.label }}</p>

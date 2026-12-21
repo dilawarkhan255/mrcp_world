@@ -826,7 +826,12 @@
     box-shadow: 0 6px 20px -14px rgb(0 0 0 / 0.7);
 }
 /* Buttons inside the tools pill drop their own outline and become round. */
-.mw-topbar-tools button {
+.mw-topbar-tools button,
+.mw-topbar-tools .mw-topbar-tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: hsl(var(--muted-foreground));
     width: 2.125rem;
     height: 2.125rem;
     border-color: transparent;
@@ -834,7 +839,8 @@
     background: transparent;
     box-shadow: none;
 }
-.mw-topbar-tools button:hover {
+.mw-topbar-tools button:hover,
+.mw-topbar-tools .mw-topbar-tool:hover {
     background: hsl(var(--primary) / 0.08);
     color: hsl(var(--primary));
 }

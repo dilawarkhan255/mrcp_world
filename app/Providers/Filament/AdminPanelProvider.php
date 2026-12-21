@@ -85,7 +85,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->sidebarCollapsibleOnDesktop()
             ->sidebarWidth('17rem')
-            ->maxContentWidth(MaxWidth::ScreenTwoExtraLarge)
+            ->maxContentWidth(MaxWidth::Full)
             ->navigationGroups([
                 NavigationGroup::make('Content'),
                 NavigationGroup::make('Media'),

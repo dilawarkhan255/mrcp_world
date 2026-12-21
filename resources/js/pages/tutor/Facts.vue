@@ -65,7 +65,7 @@ function reset(fact: Fact) {
             { title: 'Review facts', href: '/tutor/facts' },
         ]"
     >
-        <div class="mx-auto w-full max-w-5xl space-y-6 p-4 md:p-8">
+        <div class="mx-auto w-full max-w-7xl space-y-6 p-5 md:p-8 lg:p-10">
             <div class="mw-page-hero">
                 <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
                 <h1 class="mw-page-title mt-1 flex items-center gap-2"><History class="size-7 text-primary" aria-hidden="true" />Review facts</h1>

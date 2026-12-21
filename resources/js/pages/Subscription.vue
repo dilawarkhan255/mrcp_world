@@ -157,7 +157,7 @@ const steps = ['Account created', 'Choose your Qbank', 'Start revising'];
 <template>
     <Head title="Subscription" />
     <component :is="layout" :breadcrumbs="[{ title: 'Subscription', href: '/subscription' }]">
-        <div class="mx-auto w-full max-w-5xl space-y-8 px-4 py-8 md:px-6 md:py-12">
+        <div class="mx-auto w-full space-y-8" :class="onboarding ? 'max-w-5xl px-4 py-8 md:px-6 md:py-12' : 'max-w-7xl p-5 md:p-8 lg:p-10'">
             <!-- Steps: only while the student has no package yet. -->
             <ol v-if="onboarding" class="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm" aria-label="Sign-up steps">
                 <li v-for="(step, index) in steps" :key="step" class="flex items-center gap-2" :aria-current="index === 1 ? 'step' : undefined">

@@ -151,7 +151,7 @@ const RATING_HELP = 'A++ facts come up again and again in the exam; C facts are 
 <template>
     <Head title="Knowledge Tutor" />
     <AppLayout :breadcrumbs="[{ title: 'Knowledge Tutor', href: '/tutor' }]">
-        <div class="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 md:p-8">
+        <div class="mx-auto flex w-full max-w-7xl flex-col gap-6 p-5 md:p-8 lg:p-10">
             <!-- Intro and progress -->
             <section class="mw-page-hero !p-0">
                 <div class="grid gap-6 p-6 md:p-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">

@@ -180,7 +180,7 @@ it('joins the admin top bar border with the logo row and scrolls only the menu',
 it('keeps the student top bar within the screen with a long subject name, and shows the open subject in the menu', function () {
     // The breadcrumbs take only the space left and cut a long name; the buttons on the right never shrink.
     $header = file_get_contents(resource_path('js/components/AppSidebarHeader.vue'));
-    expect($header)->toContain('class="hidden min-w-0 flex-1 overflow-hidden xl:block"')
+    expect($header)->toContain('class="hidden min-w-0 flex-1 overflow-hidden border-l pl-4 xl:block"')
         ->toContain('<BreadcrumbList class="flex-nowrap">')
         ->toContain('class="block truncate rounded-full')
         ->toContain('class="min-w-0 flex-1 truncate')

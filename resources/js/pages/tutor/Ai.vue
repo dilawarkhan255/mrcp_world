@@ -137,7 +137,7 @@ async function scroll(smooth = true) {
             { title: 'AI Tutor', href: '/tutor/ai' },
         ]"
     >
-        <div class="mx-auto w-full max-w-7xl p-4 md:p-8">
+        <div class="mx-auto w-full max-w-7xl p-5 md:p-8 lg:p-10">
             <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
                 <div class="mw-page-hero">
                     <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>

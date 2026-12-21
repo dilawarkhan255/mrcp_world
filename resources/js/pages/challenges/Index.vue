@@ -27,7 +27,7 @@ const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-
 <template>
     <Head title="Challenge a friend" />
     <AppLayout :breadcrumbs="[{ title: 'Challenge a friend', href: '/challenges' }]">
-        <div class="mx-auto w-full max-w-5xl space-y-8 p-5 md:p-8 lg:p-10">
+        <div class="mx-auto w-full max-w-7xl space-y-8 p-5 md:p-8 lg:p-10">
             <section class="mw-page-hero">
                 <div class="flex flex-wrap items-center justify-between gap-6">
                     <div class="max-w-xl">

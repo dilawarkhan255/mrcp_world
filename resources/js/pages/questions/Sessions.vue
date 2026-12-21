@@ -32,7 +32,7 @@ const actions = [openAction((row) => (row.kind === 'Mock' ? '/questions/mocks/' 
 <template>
     <Head title="Previous sessions" />
     <AppLayout :breadcrumbs="[{ title: 'Previous sessions', href: '/questions/sessions' }]">
-        <div class="mx-auto w-full max-w-6xl space-y-6 p-6 md:p-10">
+        <div class="mx-auto w-full max-w-7xl space-y-6 p-5 md:p-8 lg:p-10">
             <div class="mw-page-hero flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <p v-if="exam" class="text-sm font-semibold text-primary">{{ exam.name }}</p>

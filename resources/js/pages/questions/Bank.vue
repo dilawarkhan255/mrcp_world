@@ -47,7 +47,7 @@ function answered(id: number): number {
 <template>
     <Head title="Question bank" />
     <AppLayout :breadcrumbs="[{ title: 'Question bank', href: '/questions/bank' }]">
-        <div class="mx-auto w-full max-w-6xl space-y-6 p-6 md:p-10">
+        <div class="mx-auto w-full max-w-7xl space-y-6 p-5 md:p-8 lg:p-10">
             <div class="mw-page-hero">
                 <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
                 <h1 class="mw-page-title mt-2">Question bank</h1>

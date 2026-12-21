@@ -302,4 +302,9 @@
     .mw-topbar-btn, .fi-topbar .fi-icon-btn { border-radius: 9999px; }
     .fi-topbar .fi-user-menu .fi-avatar { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(30, 111, 217, 0.25); }
     .dark .fi-topbar .fi-user-menu .fi-avatar { box-shadow: 0 0 0 2px #0e1730, 0 0 0 4px rgba(96, 165, 250, 0.3); }
+    /* Search on the left, next to the menu button, like the student app; the buttons stay on the right. */
+    .fi-topbar > nav > .ms-auto { flex: 1 1 auto; margin-left: 0 !important; }
+    .fi-topbar > nav > .ms-auto > .fi-global-search { margin-right: auto; }
+    @media (min-width: 1024px) { .fi-topbar .fi-global-search-field { width: 22rem; } }
+    .fi-topbar .fi-global-search-field .fi-input-wrp { border-radius: 9999px; }
 </style>

@@ -40,7 +40,7 @@ async function copy() {
             { title: 'Scoreboard', href: '/challenges/' + challenge.token },
         ]"
     >
-        <div class="mx-auto w-full max-w-4xl space-y-6 p-5 md:p-8 lg:p-10">
+        <div class="mx-auto w-full max-w-7xl space-y-6 p-5 md:p-8 lg:p-10">
             <section class="mw-page-hero">
                 <p class="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-primary">
                     <Swords class="size-4" aria-hidden="true" />Challenge
