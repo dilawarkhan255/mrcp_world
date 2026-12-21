@@ -68,19 +68,22 @@ const tools = [
     <Head title="Dashboard" />
     <AppLayout :breadcrumbs="[{ title: 'Dashboard', href: '/dashboard' }]">
         <div class="mx-auto w-full max-w-7xl space-y-8 p-5 md:p-8 lg:p-10">
-            <section class="relative flex flex-wrap items-end justify-between gap-4 overflow-hidden rounded-2xl border bg-card p-6 shadow-sm md:p-8">
+            <section
+                class="relative flex flex-col gap-6 overflow-hidden rounded-2xl border bg-card p-6 shadow-sm md:p-8 lg:flex-row lg:items-center lg:justify-between"
+            >
                 <span class="brand-rainbow absolute inset-x-0 top-0 h-1" aria-hidden="true" />
                 <div>
                     <p class="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-primary">Your learning space</p>
                     <h1 class="mw-page-title">Welcome back, {{ firstName }}.</h1>
                     <p class="mt-3 text-sm text-muted-foreground">A little progress, every day. Make your next study session count.</p>
                 </div>
-                <span class="rounded-full border bg-card px-4 py-2 text-xs font-semibold">{{
-                    page.props.currentExam?.name || 'Choose your exam'
-                }}</span>
+                <ExamCountdown
+                    :exam-date="examDate ?? null"
+                    :unanswered="unanswered"
+                    :exam-name="page.props.currentExam?.name || 'Choose your exam'"
+                />
             </section>
-            <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-                <ExamCountdown :exam-date="examDate ?? null" :unanswered="unanswered" />
+            <div v-if="resume || banks.length" class="grid gap-4 lg:grid-cols-3">
                 <Link
                     v-if="resume"
                     :href="'/questions/sessions/' + resume.id"
