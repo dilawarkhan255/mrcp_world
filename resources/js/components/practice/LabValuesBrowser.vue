@@ -1,22 +1,27 @@
 <script setup lang="ts">
 import labValues from '@/content/lab-values.json';
-import { Search, X } from 'lucide-vue-next';
-import { computed, nextTick, ref } from 'vue';
+import { ArrowLeft, FlaskConical, LayoutGrid, Search, X } from 'lucide-vue-next';
+import { computed, nextTick, ref, watch } from 'vue';
 
 /**
  * The normal lab values, organised: a search, the groups as a list (chips on a phone) and one
- * table per group with test, range and unit. Used by the pop-up on the MCQ screens and by the
- * Lab values page. The ranges live in content/lab-values.json.
+ * card per group with test, range and unit. All cards show by default; choosing a group shows
+ * only that group's card, in place at the top (no scrolling to it). Used by the pop-up on the
+ * MCQ screens and by the Lab values page. The ranges live in content/lab-values.json.
  */
 const props = defineProps<{ autofocus?: boolean; columns?: boolean }>();
 
 const query = ref('');
-const active = ref(labValues.groups[0]?.title ?? '');
+/** The chosen group's title, or null for all groups. */
+const active = ref<string | null>(null);
 const scroller = ref<HTMLElement | null>(null);
+const total = labValues.groups.reduce((sum, group) => sum + group.items.length, 0);
 
 const groups = computed(() => {
     const words = query.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
-    if (!words.length) return labValues.groups;
+    if (!words.length) {
+        return active.value ? labValues.groups.filter((group) => group.title === active.value) : labValues.groups;
+    }
     return labValues.groups
         .map((group) => ({
             ...group,
@@ -27,27 +32,21 @@ const groups = computed(() => {
         }))
         .filter((group) => group.items.length);
 });
-const count = computed(() => groups.value.reduce((total, group) => total + group.items.length, 0));
+const count = computed(() => groups.value.reduce((sum, group) => sum + group.items.length, 0));
+/** One group chosen (and no search): its card gets the larger, detailed look. */
+const single = computed(() => !query.value && active.value !== null);
 
-const slug = (title: string) => 'lab-' + title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-async function show(title: string) {
+async function show(title: string | null) {
     active.value = title;
     await nextTick();
-    document.getElementById(slug(title))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    scroller.value?.scrollTo({ top: 0 });
 }
-/** The group at the top of the list becomes the highlighted one while scrolling. */
-function onScroll() {
-    const box = scroller.value;
-    if (!box || query.value) return;
-    const top = box.getBoundingClientRect().top;
-    for (const group of groups.value) {
-        const element = document.getElementById(slug(group.title));
-        if (element && element.getBoundingClientRect().bottom > top + 24) {
-            active.value = group.title;
-            break;
-        }
-    }
-}
+// A search looks through every group.
+watch(query, (value) => {
+    if (value) active.value = null;
+});
+
+const slug = (title: string) => 'lab-' + title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 </script>
 
 <template>
@@ -74,9 +73,29 @@ function onScroll() {
         </div>
 
         <div class="mt-4 flex min-h-0 flex-1 gap-5">
-            <!-- The groups: a list beside the tables from md up. -->
-            <nav v-if="!query" class="hidden w-48 shrink-0 md:block" aria-label="Groups of tests">
+            <!-- The groups: a list beside the cards from md up. -->
+            <nav class="hidden w-52 shrink-0 overflow-y-auto md:block" aria-label="Groups of tests">
                 <ul class="space-y-0.5">
+                    <li>
+                        <button
+                            type="button"
+                            class="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-left text-sm transition"
+                            :class="
+                                active === null && !query
+                                    ? 'bg-primary/10 font-semibold text-primary'
+                                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                            "
+                            :aria-pressed="active === null && !query"
+                            @click="
+                                query = '';
+                                show(null);
+                            "
+                        >
+                            <LayoutGrid class="size-3.5 shrink-0" aria-hidden="true" />
+                            <span class="flex-1">All groups</span><span class="text-xs tabular-nums opacity-70">{{ total }}</span>
+                        </button>
+                    </li>
+                    <li class="my-1.5 border-t" aria-hidden="true"></li>
                     <li v-for="group in labValues.groups" :key="group.title">
                         <button
                             type="button"
@@ -86,7 +105,11 @@ function onScroll() {
                                     ? 'bg-primary/10 font-semibold text-primary'
                                     : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                             "
-                            @click="show(group.title)"
+                            :aria-pressed="active === group.title"
+                            @click="
+                                query = '';
+                                show(group.title);
+                            "
                         >
                             {{ group.title }}<span class="text-xs tabular-nums opacity-70">{{ group.items.length }}</span>
                         </button>
@@ -94,16 +117,30 @@ function onScroll() {
                 </ul>
             </nav>
 
-            <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto pr-1" @scroll.passive="onScroll">
+            <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto pr-1">
                 <!-- The groups as chips on a phone. -->
-                <div v-if="!query" class="mb-3 flex gap-1.5 overflow-x-auto pb-1 md:hidden">
+                <div class="mb-3 flex gap-1.5 overflow-x-auto pb-1 md:hidden">
+                    <button
+                        type="button"
+                        class="shrink-0 rounded-full border px-3 py-1 text-xs font-medium"
+                        :class="active === null && !query ? 'border-primary bg-primary/10 text-primary' : 'text-muted-foreground'"
+                        @click="
+                            query = '';
+                            show(null);
+                        "
+                    >
+                        All
+                    </button>
                     <button
                         v-for="group in labValues.groups"
                         :key="group.title"
                         type="button"
                         class="shrink-0 rounded-full border px-3 py-1 text-xs font-medium"
                         :class="active === group.title ? 'border-primary bg-primary/10 text-primary' : 'text-muted-foreground'"
-                        @click="show(group.title)"
+                        @click="
+                            query = '';
+                            show(group.title);
+                        "
                     >
                         {{ group.title }}
                     </button>
@@ -112,15 +149,73 @@ function onScroll() {
                 <p v-if="query" class="mb-3 text-xs text-muted-foreground">{{ count }} {{ count === 1 ? 'test' : 'tests' }} found</p>
                 <p v-if="!groups.length" class="py-10 text-center text-sm text-muted-foreground">No test matches "{{ query }}".</p>
 
-                <div :class="columns ? 'grid gap-4 xl:grid-cols-2' : 'space-y-4'">
+                <!-- One group chosen: a single detailed card at the top. -->
+                <section
+                    v-if="single && groups[0]"
+                    :key="groups[0].title"
+                    class="mw-lab-card overflow-hidden rounded-xl border bg-card shadow-sm"
+                    :aria-labelledby="slug(groups[0].title) + '-title'"
+                >
+                    <header class="relative flex flex-wrap items-center gap-3 border-b px-5 py-4">
+                        <span class="absolute inset-x-0 top-0 h-[3px] [background:var(--logo-gradient)]" aria-hidden="true"></span>
+                        <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                            <FlaskConical class="size-5" aria-hidden="true" />
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Normal ranges</p>
+                            <h3 :id="slug(groups[0].title) + '-title'" class="text-base font-semibold leading-tight">{{ groups[0].title }}</h3>
+                        </div>
+                        <span class="rounded-full border bg-muted/40 px-2.5 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+                            {{ groups[0].items.length }} {{ groups[0].items.length === 1 ? 'test' : 'tests' }}
+                        </span>
+                        <button
+                            type="button"
+                            class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-primary hover:bg-primary/10"
+                            @click="show(null)"
+                        >
+                            <ArrowLeft class="size-3.5" aria-hidden="true" />All groups
+                        </button>
+                    </header>
+                    <table class="w-full text-sm">
+                        <thead class="bg-muted/40 text-[11px] uppercase tracking-wider text-muted-foreground">
+                            <tr>
+                                <th scope="col" class="px-5 py-2 text-left font-semibold">Test</th>
+                                <th scope="col" class="px-2 py-2 text-right font-semibold">Normal range</th>
+                                <th scope="col" class="w-28 py-2 pl-2 pr-5 text-left font-semibold">Unit</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="item in groups[0].items" :key="item.test" class="border-t transition-colors hover:bg-primary/[0.04]">
+                                <th scope="row" class="px-5 py-2.5 text-left font-medium">{{ item.test }}</th>
+                                <td class="whitespace-nowrap px-2 py-2.5 text-right font-semibold tabular-nums text-primary">{{ item.range }}</td>
+                                <td class="w-28 whitespace-nowrap py-2.5 pl-2 pr-5 text-xs text-muted-foreground">{{ item.unit }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <!-- All groups (or search results): every card. -->
+                <div v-else :class="columns ? 'grid gap-4 xl:grid-cols-2' : 'space-y-4'">
                     <section
                         v-for="group in groups"
                         :id="slug(group.title)"
                         :key="group.title"
-                        class="scroll-mt-2 overflow-hidden rounded-xl border bg-card shadow-sm"
+                        class="overflow-hidden rounded-xl border bg-card shadow-sm"
                         :aria-labelledby="slug(group.title) + '-title'"
                     >
-                        <h3 :id="slug(group.title) + '-title'" class="border-b bg-muted/50 px-4 py-2 text-sm font-semibold">{{ group.title }}</h3>
+                        <h3 :id="slug(group.title) + '-title'" class="border-b bg-muted/50 text-sm font-semibold">
+                            <button
+                                type="button"
+                                class="flex w-full items-center justify-between px-4 py-2 text-left hover:text-primary"
+                                :title="'Show only ' + group.title"
+                                @click="
+                                    query = '';
+                                    show(group.title);
+                                "
+                            >
+                                {{ group.title }}<span class="text-xs font-normal tabular-nums text-muted-foreground">{{ group.items.length }}</span>
+                            </button>
+                        </h3>
                         <table class="w-full text-sm">
                             <thead class="sr-only">
                                 <tr>
@@ -144,3 +239,20 @@ function onScroll() {
         </div>
     </div>
 </template>
+
+<style scoped>
+.mw-lab-card {
+    animation: mw-lab-in 180ms ease-out;
+}
+@keyframes mw-lab-in {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .mw-lab-card {
+        animation: none;
+    }
+}
+</style>
