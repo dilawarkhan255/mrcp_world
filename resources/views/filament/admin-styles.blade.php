@@ -359,8 +359,11 @@
     /* The trail now lives in row 2, so the header card drops its own copy once row 2 is filled. */
     body:has(.mw-admin-subbar[data-ready]) .fi-header .fi-breadcrumbs { display: none; }
     /* The page fades in softly. */
-    @keyframes mw-page-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-    .fi-main { animation: mw-page-in 220ms ease-out both; }
+    /* Opacity only and no fill: a transform (or a filled animation) on .fi-main would make it the frame of every
+       modal inside it (the Yajra list pages render their action modals there), so a modal would open inside the
+       main column, under the sidebar and top bar, without its own scrolling (2026-12-21). */
+    @keyframes mw-page-in { from { opacity: 0; } to { opacity: 1; } }
+    .fi-main { animation: mw-page-in 200ms ease-out; }
     @media (prefers-reduced-motion: reduce) { .fi-main { animation: none; } }
     /* Table toolbar: "per page" and Search in the same soft, rounded shape as the rest of the panel. */
     .mw-yajra .dt-input { height: 2.5rem; border: 1px solid #dde4ef !important; border-radius: 0.625rem !important; background: #fff; padding: 0 0.75rem; font-size: 0.875rem; transition: border-color 150ms ease, box-shadow 150ms ease; }

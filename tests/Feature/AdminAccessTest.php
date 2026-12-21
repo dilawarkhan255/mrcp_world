@@ -207,3 +207,13 @@ createInertiaApp(')
         ->toContain("LOCATION_VISIT_KEY = 'inertiaLocationVisit'")
         ->toContain('if (!state?.page && window.sessionStorage.getItem(LOCATION_VISIT_KEY) !== null)');
 });
+
+it('never gives the admin main column a transform or a filled animation, so modals cover the whole screen and scroll', function () {
+    // A transform or a filled animation on .fi-main made it the frame of the modals rendered inside it:
+    // they opened in the main column under the sidebar and top bar, without scrolling (2026-12-21).
+    $css = (string) file_get_contents(resource_path('views/filament/admin-styles.blade.php'));
+    preg_match('/@keyframes mw-page-in \{(.*?)\}\s*\}/s', $css, $keyframes);
+    preg_match('/\.fi-main \{ animation: ([^;]+);/', $css, $animation);
+    expect($keyframes[1] ?? '')->not->toContain('transform')
+        ->and($animation[1] ?? '')->not->toMatch('/\b(both|forwards)\b/');
+});
