@@ -64,8 +64,15 @@ watch(
 <template>
     <Sidebar collapsible="icon">
         <!-- The logo row is as tall as the navbar's first row (56px); like a business app it has no line under it, and the menu starts a little below. -->
-        <SidebarHeader class="relative z-10 h-14 shrink-0 flex-row items-center justify-center bg-sidebar p-0">
-            <Link href="/dashboard" class="flex h-full items-center justify-center px-3" aria-label="MRCPWorld dashboard">
+        <SidebarHeader
+            class="relative z-10 h-14 shrink-0 flex-row items-center justify-start bg-sidebar p-0 group-data-[collapsible=icon]:justify-center"
+        >
+            <!-- The logo's left edge lines up with the menu icons below it (--mw-menu-icon-x, app.css). -->
+            <Link
+                href="/dashboard"
+                class="mw-sidebar-logo flex h-full items-center group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+                aria-label="MRCPWorld dashboard"
+            >
                 <!-- Full logo when expanded; the small mark alone when the sidebar is icon-only. -->
                 <img
                     src="/brand/mrcp-world-logo.trim.png"

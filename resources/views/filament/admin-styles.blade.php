@@ -410,4 +410,6 @@
        both edges), and it starts a little below the logo row. */
     .fi-sidebar-nav { padding: 1rem 0.75rem 1.25rem !important; scrollbar-gutter: stable both-edges !important; }
     .fi-sidebar-group-button { padding-left: 0.5rem !important; padding-right: 0.5rem !important; }
+    /* The logo's left edge lines up with the menu icons below it. */
+    .fi-sidebar-header { justify-content: flex-start !important; padding-left: var(--mw-menu-icon-x, 1.875rem) !important; padding-right: 0.75rem !important; }
 </style>
