@@ -250,6 +250,12 @@
     .mw-visitors__note { font-size: 0.8rem; color: rgb(100 116 139); }
     .mw-visitors__totals { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     @media (min-width: 1024px) { .mw-visitors__totals { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    /* Sales (App\Filament\Pages\Sales): five cards, the latest sales with muted details. */
+    @media (min-width: 1280px) { .mw-sales__totals { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+    .mw-sales__totals .mw-visitors__total dd { font-size: 1.6rem; }
+    .mw-sales__muted { display: block; font-size: 0.75rem; color: rgb(148 163 184); }
+    .mw-sales__refunded { margin-left: 0.35rem; border-radius: 9999px; background: #fee2e2; padding: 0.05rem 0.45rem; font-size: 0.7rem; font-weight: 600; color: #b91c1c; }
+    .mw-sales__recent td { vertical-align: top; }
     .mw-visitors__total { position: relative; overflow: hidden; display: flex; flex-direction: column; padding: 1.1rem 1.25rem; border-radius: 0.875rem; background: #fff; border: 1px solid #dde4ef; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06); }
     .mw-visitors__total::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--logo-gradient); }
     .dark .mw-visitors__total { background: rgb(var(--gray-900)); border-color: #26304a; }
