@@ -1,13 +1,5 @@
-{{-- Top-bar button to the student app (AdminPanelProvider); the label shows from the sm breakpoint, icon only below. --}}
-<x-filament::button
-    tag="a"
-    :href="url('/dashboard')"
-    icon="heroicon-o-academic-cap"
-    color="gray"
-    size="sm"
-    outlined
-    labeled-from="sm"
-    tooltip="Open the student app"
->
-    Student app
-</x-filament::button>
+{{-- Top-bar link to the student app (AdminPanelProvider): a large icon with a small label (label from the sm breakpoint). --}}
+<a href="{{ url('/dashboard') }}" class="mw-student-app-link" title="Open the student app">
+    <x-filament::icon icon="heroicon-o-academic-cap" class="mw-student-app-icon" />
+    <span class="mw-student-app-label">Student app</span>
+</a>

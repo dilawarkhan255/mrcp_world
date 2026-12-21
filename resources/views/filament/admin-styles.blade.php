@@ -414,4 +414,11 @@
     /* A little room above and below the logo (80px row, 64px logo). */
     .fi-sidebar-header { height: 5rem !important; min-height: 5rem !important; }
     .fi-sidebar-header { justify-content: flex-start !important; padding-left: var(--mw-menu-icon-x, 1.875rem) !important; padding-right: 0.75rem !important; }
+    /* Student app link in the top bar: large icon, small label, a cell like the others. */
+    .fi-topbar > nav > .ms-auto > a.mw-student-app-link { display: flex; align-items: center; gap: 0.45rem; flex-shrink: 0; padding: 0 1.1rem; border-left: 1px solid #dde4ef; color: #334155; transition: background 150ms ease, color 150ms ease; }
+    .fi-topbar > nav > .ms-auto > a.mw-student-app-link:hover { background: rgba(30, 111, 217, 0.06); color: #1d4ed8; }
+    .dark .fi-topbar > nav > .ms-auto > a.mw-student-app-link { border-left-color: #26304a; color: #d6dceb; }
+    .mw-student-app-icon { width: 1.375rem; height: 1.375rem; }
+    .mw-student-app-label { font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; }
+    @media (max-width: 639px) { .mw-student-app-label { display: none; } .fi-topbar > nav > .ms-auto > a.mw-student-app-link { padding: 0 0.85rem; } }
 </style>

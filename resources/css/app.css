@@ -1003,3 +1003,20 @@ a.mw-subbar-link:hover {
     padding-left: var(--mw-menu-icon-x, 1.875rem);
     padding-right: 0.75rem;
 }
+
+/* The staff link to the admin panel: a person icon with a small "Admin" label beside it. */
+.mw-topbar-icon.mw-topbar-admin {
+    width: auto;
+    gap: 0.4rem;
+    padding: 0 0.9rem;
+}
+.mw-topbar-admin-label {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+}
+@media (max-width: 639px) {
+    .mw-topbar-admin-label {
+        display: none;
+    }
+}

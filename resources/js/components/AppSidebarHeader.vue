@@ -6,13 +6,13 @@ import ThemeToggle from '@/components/ThemeToggle.vue';
 import TopbarUser from '@/components/TopbarUser.vue';
 import type { BreadcrumbItemType, SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { ArrowLeft, Home, Shield } from 'lucide-vue-next';
+import { ArrowLeft, Home, UserCog } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 /**
  * Top bar of the student app, in two rows.
  * Row 1, cells split by thin lines: the menu button; the search across the free width (an icon on phones);
- * the Admin panel shield (staff only), notifications, Day/Dark; the account menu. Its height matches the
+ * the Admin panel link (person icon + small "Admin", staff only), notifications, Day/Dark; the account menu. Its height matches the
  * sidebar's logo row, so their bottom borders line up.
  * Row 2: Back, Home and the breadcrumb trail with tall chevrons; the current page in the primary colour.
  * The look is in .mw-topbar (app.css).
@@ -42,8 +42,13 @@ function back() {
             <div class="mw-topbar-search flex min-w-0 flex-1 items-center px-3 md:px-0">
                 <GlobalSearch />
             </div>
-            <a v-if="page.props.auth.canManageContent" href="/admin" class="mw-topbar-cell mw-topbar-icon" title="Open the admin panel">
-                <Shield class="size-[17px]" aria-hidden="true" /><span class="sr-only">Admin panel</span>
+            <a
+                v-if="page.props.auth.canManageContent"
+                href="/admin"
+                class="mw-topbar-cell mw-topbar-icon mw-topbar-admin"
+                title="Open the admin panel"
+            >
+                <UserCog class="size-5" aria-hidden="true" /><span class="mw-topbar-admin-label">Admin</span>
             </a>
             <div class="mw-topbar-cell mw-topbar-icon"><NotificationBell /></div>
             <div class="mw-topbar-cell mw-topbar-icon"><ThemeToggle /></div>
