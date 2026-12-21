@@ -65,7 +65,7 @@ watch(
     <Sidebar collapsible="icon">
         <!-- The logo row is as tall as the navbar's first row (56px); like a business app it has no line under it, and the menu starts a little below. -->
         <SidebarHeader
-            class="relative z-10 h-16 shrink-0 flex-row items-center justify-start bg-sidebar p-0 group-data-[collapsible=icon]:justify-center"
+            class="relative z-10 h-20 shrink-0 flex-row items-center justify-start bg-sidebar p-0 group-data-[collapsible=icon]:justify-center"
         >
             <!-- The logo's left edge lines up with the menu icons below it (--mw-menu-icon-x, app.css). -->
             <Link
@@ -77,13 +77,13 @@ watch(
                 <img
                     src="/brand/mrcp-world-logo.trim.png"
                     alt="MRCPWorld MCQ Bank"
-                    class="h-12 w-auto object-contain group-data-[collapsible=icon]:hidden dark:hidden"
+                    class="h-16 w-auto object-contain group-data-[collapsible=icon]:hidden dark:hidden"
                 />
                 <!-- Dark mode: the same logo with the word "World" in a light colour. -->
                 <img
                     src="/brand/mrcp-world-logo.dark.png"
                     alt="MRCPWorld MCQ Bank"
-                    class="hidden h-12 w-auto object-contain group-data-[collapsible=icon]:!hidden dark:block"
+                    class="hidden h-16 w-auto object-contain group-data-[collapsible=icon]:!hidden dark:block"
                 />
                 <img src="/brand/mrcp-world-mark.trim.png" alt="" class="hidden size-9 object-contain group-data-[collapsible=icon]:block" />
             </Link>

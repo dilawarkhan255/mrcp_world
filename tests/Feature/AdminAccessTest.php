@@ -177,7 +177,7 @@ it('joins the admin top bar border with the logo row and scrolls only the menu',
         ->assertSee('class="mw-topbar-name"', false)
         ->assertSee($this->admin->name);
     $sidebar = file_get_contents(resource_path('js/components/AppSidebar.vue'));
-    expect($sidebar)->toContain('mw-sidebar-scroll')->toContain('relative z-10 h-16 shrink-0')
+    expect($sidebar)->toContain('mw-sidebar-scroll')->toContain('relative z-10 h-20 shrink-0')
         ->and(file_get_contents(resource_path('js/components/AppSidebarHeader.vue')))->not->toContain('brand-rainbow');
 });
 
