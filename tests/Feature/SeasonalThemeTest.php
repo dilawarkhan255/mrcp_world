@@ -18,25 +18,28 @@ function seasonOn(string $date): ?string
     return SeasonalThemes::current(Carbon::parse($date.' 12:00', 'Europe/London'))['theme'] ?? null;
 }
 
-it('follows the starting calendar on its own: winter, Christmas, New Year, Ramadan, Eid and normal days', function () {
-    expect(SeasonalTheme::count())->toBe(9)
-        ->and(seasonOn('2026-12-17'))->toBeNull()
+it('follows the starting calendar on its own: every season, with Christmas, New Year, Ramadan and Eid on top', function () {
+    expect(SeasonalTheme::count())->toBe(13)
+        ->and(seasonOn('2026-12-17'))->toBe('autumn')
         ->and(seasonOn('2026-12-18'))->toBe('winter')
         ->and(seasonOn('2026-12-25'))->toBe('christmas')
         ->and(seasonOn('2026-12-28'))->toBe('winter')
         ->and(seasonOn('2026-12-31'))->toBe('new-year')
         ->and(seasonOn('2027-01-02'))->toBe('new-year')
         ->and(seasonOn('2027-01-10'))->toBe('winter')
-        // Mostly the normal look: winter ends on 10 January, Ramadan is a two-day greeting.
-        ->and(seasonOn('2027-01-11'))->toBeNull()
+        // Every season has its look (2026-12-21); Ramadan is a two-day greeting on top of it.
+        ->and(seasonOn('2027-01-11'))->toBe('winter')
         ->and(seasonOn('2027-02-08'))->toBe('ramadan')
         ->and(seasonOn('2027-02-09'))->toBe('ramadan')
-        ->and(seasonOn('2027-02-10'))->toBeNull()
+        ->and(seasonOn('2027-02-10'))->toBe('winter')
         ->and(seasonOn('2027-03-10'))->toBe('eid')
-        ->and(seasonOn('2027-03-13'))->toBeNull()
+        ->and(seasonOn('2027-03-13'))->toBe('winter')
+        ->and(seasonOn('2027-03-20'))->toBe('spring')
+        ->and(seasonOn('2027-07-15'))->toBe('summer')
+        ->and(seasonOn('2027-10-15'))->toBe('autumn')
         ->and(seasonOn('2027-05-17'))->toBe('eid')
-        ->and(seasonOn('2027-05-19'))->toBeNull()
-        ->and(seasonOn('2027-12-01'))->toBeNull()
+        ->and(seasonOn('2027-05-19'))->toBe('spring')
+        ->and(seasonOn('2027-12-01'))->toBe('autumn')
         // Yearly lines come back the next year.
         ->and(seasonOn('2027-12-20'))->toBe('winter')
         ->and(seasonOn('2027-12-26'))->toBe('christmas')
@@ -55,8 +58,8 @@ it('leaves out lines that are off, and everything with SEASONAL_THEMES off', fun
 });
 
 it('picks up an edit at once', function () {
-    expect(seasonOn('2027-04-10'))->toBeNull();
-    SeasonalTheme::create(['name' => 'Spring test', 'theme' => 'winter', 'starts_on' => '2027-04-01', 'ends_on' => '2027-04-30', 'repeats_yearly' => false, 'is_active' => true]);
+    expect(seasonOn('2027-04-10'))->toBe('spring');
+    SeasonalTheme::create(['name' => 'Spring test', 'theme' => 'ramadan', 'starts_on' => '2027-04-01', 'ends_on' => '2027-04-30', 'repeats_yearly' => false, 'is_active' => true]);
     expect(SeasonalThemes::current(Carbon::parse('2027-04-10 12:00', 'Europe/London'))['name'])->toBe('Spring test');
 });
 
@@ -98,4 +101,15 @@ it('gives every theme a strip, with the admin\'s own message when one is written
         expect($strip)->toContain($text);
     }
     expect($strip)->not->toContain('% off')->not->toContain('£');
+});
+
+it('gives every theme its own strip and colours in the browser', function () {
+    $vue = (string) file_get_contents(resource_path('js/components/landing/SeasonalTheme.vue'));
+    $types = (string) file_get_contents(resource_path('js/types/index.ts'));
+    foreach (array_keys(SeasonalTheme::THEMES) as $theme) {
+        expect($vue)->toMatch('/\n    '.preg_quote(str_contains($theme, '-') ? "'{$theme}'" : $theme, '/').': \{/')
+            ->and($types)->toContain("'{$theme}'");
+    }
+    // Christmas has its tree and Santa, Ramadan and Eid their lanterns, summer the sun.
+    expect($vue)->toContain('mw-tree')->toContain('mw-sleigh')->toContain('mw-lantern')->toContain('mw-sun')->toContain('mw-firework');
 });

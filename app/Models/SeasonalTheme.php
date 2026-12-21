@@ -24,11 +24,14 @@ class SeasonalTheme extends Model
 {
     /** Theme => label, the first wins when two lines cover the same day (a festival beats the season). */
     public const THEMES = [
-        'eid' => 'Eid (crescent and "Eid Mubarak")',
-        'ramadan' => 'Ramadan (crescent and "Ramadan Mubarak")',
-        'new-year' => 'New Year (sparkles and "Happy New Year")',
-        'christmas' => 'Christmas (snow and "Merry Christmas")',
-        'winter' => 'Winter (light snow)',
+        'eid' => 'Eid (emerald and gold: crescent, lanterns, golden lights, "Eid Mubarak")',
+        'ramadan' => 'Ramadan (night blue and gold: crescent, lanterns, golden lights, "Ramadan Mubarak")',
+        'new-year' => 'New Year (navy and gold: fireworks, sparkles, "Happy New Year")',
+        'christmas' => 'Christmas (red and gold: lit tree, Santa, coloured lights, snow, "Merry Christmas")',
+        'winter' => 'Winter (icy blue: falling snow)',
+        'autumn' => 'Autumn (orange: falling leaves)',
+        'summer' => 'Summer (warm gold: the sun)',
+        'spring' => 'Spring (blossom pink: falling petals)',
     ];
 
     protected $fillable = ['name', 'theme', 'starts_on', 'ends_on', 'repeats_yearly', 'is_active', 'message', 'notes'];
