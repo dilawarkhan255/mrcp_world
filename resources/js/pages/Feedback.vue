@@ -23,7 +23,7 @@ function submit() {
     <Head title="Feedback" />
     <AppLayout :breadcrumbs="[{ title: 'Feedback', href: '/feedback' }]">
         <div class="mx-auto w-full max-w-3xl space-y-8 p-6 md:p-10">
-            <div>
+            <div class="mw-page-hero">
                 <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
                 <h1 class="mw-page-title mt-2">Feedback</h1>
                 <p class="mt-3 text-sm text-muted-foreground">

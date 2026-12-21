@@ -27,7 +27,7 @@ function barHeight(answered: number): string {
     <Head title="Performance" />
     <AppLayout :breadcrumbs="[{ title: 'Performance', href: '/questions/performance' }]">
         <div class="mx-auto w-full max-w-6xl space-y-6 p-6 md:p-10">
-            <div>
+            <div class="mw-page-hero">
                 <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
                 <h1 class="mw-page-title mt-2">Performance</h1>
                 <p class="mt-3 text-sm text-muted-foreground">Your saved answers for the selected exam. Only submitted answers are counted.</p>

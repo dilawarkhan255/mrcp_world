@@ -61,7 +61,7 @@ function dayLabel(date: string): string {
     <Head title="AI Study Plan" />
     <AppLayout :breadcrumbs="[{ title: 'AI Study Plan', href: '/study-plan' }]">
         <div class="mx-auto w-full max-w-5xl space-y-8 p-6 md:p-10">
-            <div>
+            <div class="mw-page-hero">
                 <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
                 <h1 class="mw-page-title mt-2 flex items-center gap-2"><Sparkles class="size-7 text-primary" aria-hidden="true" />AI Study Plan</h1>
                 <p class="mt-2 text-sm text-muted-foreground">

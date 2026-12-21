@@ -139,7 +139,7 @@ async function scroll(smooth = true) {
     >
         <div class="mx-auto w-full max-w-7xl p-4 md:p-8">
             <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
-                <div>
+                <div class="mw-page-hero">
                     <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
                     <h1 class="mw-page-title mt-1 flex items-center gap-2"><Sparkles class="size-7 text-primary" aria-hidden="true" />AI Tutor</h1>
                     <p class="mt-2 max-w-2xl text-sm text-muted-foreground">

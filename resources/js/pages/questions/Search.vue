@@ -41,7 +41,7 @@ function startPractice() {
     <Head title="Search MCQs" />
     <AppLayout :breadcrumbs="[{ title: 'Search MCQs', href: '/questions/search' }]">
         <div class="mx-auto w-full max-w-4xl space-y-6 p-6 md:p-10">
-            <div>
+            <div class="mw-page-hero">
                 <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
                 <h1 class="mw-page-title mt-2">Search MCQs</h1>
                 <p class="mt-3 text-sm text-muted-foreground">Find published questions by their code or by words in the question.</p>

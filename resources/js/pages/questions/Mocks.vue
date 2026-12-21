@@ -53,7 +53,7 @@ const attemptActions = [openAction(() => '/questions/mocks/')];
     <Head title="Mock exams" />
     <AppLayout :breadcrumbs="[{ title: 'Mock exams', href: '/questions/mocks' }]">
         <div class="mx-auto w-full max-w-6xl space-y-6 p-6 md:p-10">
-            <div>
+            <div class="mw-page-hero">
                 <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
                 <h1 class="mw-page-title mt-2">Mock exams</h1>
                 <p class="mt-3 text-sm text-muted-foreground">

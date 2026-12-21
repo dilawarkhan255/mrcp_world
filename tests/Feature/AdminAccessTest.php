@@ -182,8 +182,9 @@ it('keeps the student top bar within the screen with a long subject name, and sh
     $header = file_get_contents(resource_path('js/components/AppSidebarHeader.vue'));
     expect($header)->toContain('class="hidden min-w-0 flex-1 overflow-hidden xl:block"')
         ->toContain('<BreadcrumbList class="flex-nowrap">')
-        ->toContain('class="block truncate"')
-        ->toContain('class="ml-auto flex shrink-0 items-center gap-1 sm:gap-2"');
+        ->toContain('class="block truncate rounded-full')
+        ->toContain('class="min-w-0 flex-1 truncate')
+        ->toContain('class="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2.5"');
     // The menu scrolls to the open page's link (a subject far down the list).
     expect(file_get_contents(resource_path('js/components/AppSidebar.vue')))
         ->toContain("document.querySelector('[data-sidebar=content] [aria-current=page]')")

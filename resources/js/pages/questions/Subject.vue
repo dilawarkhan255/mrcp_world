@@ -62,7 +62,7 @@ function start() {
         ]"
     >
         <div class="mx-auto w-full max-w-6xl space-y-6 p-6 md:p-10">
-            <div>
+            <div class="mw-page-hero">
                 <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
                 <h1 class="mw-page-title mt-2">{{ subject.name }}</h1>
                 <p class="mt-3 text-sm text-muted-foreground">Practise {{ sourceLabel.toLowerCase() }} questions in this subject.</p>

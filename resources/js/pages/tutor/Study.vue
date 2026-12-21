@@ -81,7 +81,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
         ]"
     >
         <div class="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-8">
-            <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="mw-page-hero flex flex-wrap items-center justify-between gap-3">
                 <div class="min-w-0">
                     <p class="truncate text-sm font-semibold text-primary" :title="run.label">{{ exam.name }} · {{ run.label }}</p>
                     <h1 class="mw-page-title mt-1 flex items-center gap-2"><Zap class="size-6 text-primary" aria-hidden="true" />Knowledge Tutor</h1>

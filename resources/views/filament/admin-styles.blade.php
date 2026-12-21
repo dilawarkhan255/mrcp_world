@@ -279,4 +279,27 @@
     .mw-visitors__meter span { display: block; height: 100%; border-radius: 9999px; background: var(--logo-gradient); }
     .mw-visitors__path { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; word-break: break-all; }
     .mw-visitors__empty { font-size: 0.875rem; color: rgb(100 116 139); }
+    /* ---- Page header card and top bar (2026-12-21): the same card as the student pages' header
+       (logo line on top, a soft glow of the logo colours and a dot grid on the right). Shape only. ---- */
+    .fi-header { position: relative; isolation: isolate; overflow: hidden; border: 1px solid #dde4ef; border-radius: 1rem;
+        background: var(--logo-gradient) top / 100% 3px no-repeat, #fff; padding: 1.25rem 1.5rem;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 30px -18px rgba(15, 23, 42, 0.18); }
+    .dark .fi-header { border-color: #26304a; background: var(--logo-gradient) top / 100% 3px no-repeat, #111a2e; box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.6); }
+    .fi-header::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+        background: radial-gradient(circle at 92% 8%, rgba(27, 184, 214, 0.12), transparent 38%), radial-gradient(circle at 100% 100%, rgba(91, 63, 196, 0.09), transparent 42%), radial-gradient(circle at 74% 0%, rgba(242, 140, 40, 0.07), transparent 30%); }
+    .fi-header::after { content: ''; position: absolute; inset: 0 0 0 60%; z-index: -1; pointer-events: none;
+        background-image: radial-gradient(rgba(15, 23, 42, 0.09) 1px, transparent 1.2px); background-size: 16px 16px;
+        -webkit-mask-image: linear-gradient(to left, black, transparent 85%); mask-image: linear-gradient(to left, black, transparent 85%); }
+    .dark .fi-header::after { background-image: radial-gradient(rgba(230, 234, 242, 0.08) 1px, transparent 1.2px); }
+    @media (min-width: 768px) { .fi-header { padding: 1.5rem 1.75rem; } }
+    .fi-header-heading { font-size: 1.625rem; line-height: 2rem; }
+    .fi-header-subheading { max-width: 46rem; margin-top: 0.35rem; }
+    .fi-header .fi-breadcrumbs { margin-bottom: 0.6rem; }
+    .fi-header .fi-breadcrumbs ol { display: inline-flex; border: 1px solid #dde4ef; border-radius: 9999px; background: rgba(238, 242, 250, 0.7); padding: 0.15rem 0.75rem; }
+    .dark .fi-header .fi-breadcrumbs ol { border-color: #26304a; background: rgba(14, 23, 48, 0.7); }
+    .fi-topbar > nav { box-shadow: 0 6px 20px -16px rgba(15, 23, 42, 0.35) !important; backdrop-filter: saturate(1.4) blur(10px); }
+    .dark .fi-topbar > nav { box-shadow: 0 6px 20px -14px rgba(0, 0, 0, 0.7) !important; }
+    .mw-topbar-btn, .fi-topbar .fi-icon-btn { border-radius: 9999px; }
+    .fi-topbar .fi-user-menu .fi-avatar { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(30, 111, 217, 0.25); }
+    .dark .fi-topbar .fi-user-menu .fi-avatar { box-shadow: 0 0 0 2px #0e1730, 0 0 0 4px rgba(96, 165, 250, 0.3); }
 </style>

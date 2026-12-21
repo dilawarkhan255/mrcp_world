@@ -12,7 +12,7 @@ defineProps<{
     <Head title="Textbook" />
     <AppLayout :breadcrumbs="[{ title: 'Textbook', href: '/textbooks' }]">
         <div class="mx-auto w-full max-w-5xl space-y-8 p-6 md:p-10">
-            <div>
+            <div class="mw-page-hero">
                 <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
                 <h1 class="mw-page-title mt-2">Extended textbook</h1>
                 <p class="mt-2 text-sm text-muted-foreground">Chapters by subject, with tables, images and key points.</p>

@@ -153,8 +153,7 @@ const RATING_HELP = 'A++ facts come up again and again in the exam; C facts are 
     <AppLayout :breadcrumbs="[{ title: 'Knowledge Tutor', href: '/tutor' }]">
         <div class="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 md:p-8">
             <!-- Intro and progress -->
-            <section class="relative overflow-hidden rounded-2xl border bg-card shadow-sm">
-                <span class="brand-rainbow absolute inset-x-0 top-0 h-1" aria-hidden="true" />
+            <section class="mw-page-hero !p-0">
                 <div class="grid gap-6 p-6 md:p-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
                     <div>
                         <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>

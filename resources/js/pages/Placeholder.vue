@@ -8,8 +8,10 @@ defineProps<{ title: string; href: string }>();
     <Head :title="title" />
     <AppLayout :breadcrumbs="[{ title, href }]">
         <div class="p-6 md:p-10">
-            <p class="text-xs font-semibold uppercase tracking-widest text-primary">Your learning space</p>
-            <h1 class="mw-page-title mt-3">{{ title }}</h1>
+            <div class="mw-page-hero">
+                <p class="text-xs font-semibold uppercase tracking-widest text-primary">Your learning space</p>
+                <h1 class="mw-page-title">{{ title }}</h1>
+            </div>
             <div class="mt-8 rounded-xl border border-dashed bg-card px-6 py-16 text-center">
                 <Construction class="mx-auto size-9 text-primary" />
                 <h2 class="mw-card-title mt-4">Coming soon</h2>

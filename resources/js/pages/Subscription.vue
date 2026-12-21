@@ -177,7 +177,7 @@ const steps = ['Account created', 'Choose your Qbank', 'Start revising'];
                 </li>
             </ol>
 
-            <div :class="onboarding ? 'text-center' : ''">
+            <div :class="onboarding ? 'text-center' : 'mw-page-hero'">
                 <p v-if="!onboarding" class="text-xs font-semibold uppercase tracking-widest text-primary">Subscription</p>
                 <h1 class="mw-page-title mt-2">Choose your Qbank</h1>
                 <p class="mt-3 text-muted-foreground" :class="onboarding ? 'mx-auto max-w-2xl' : 'max-w-2xl text-sm'">

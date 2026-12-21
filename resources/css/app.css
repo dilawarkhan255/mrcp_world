@@ -733,3 +733,114 @@
     line-height: 1.2rem;
     color: hsl(var(--foreground));
 }
+
+/*
+ * The header card at the top of every student page (2026-12-21): a card with the logo line on top,
+ * a soft glow of the logo colours and a dot grid on the right, the eyebrow (exam name or section)
+ * as a small pill and the description kept to a readable width. Brand colours only.
+ */
+.mw-page-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border: 1px solid hsl(var(--border));
+    border-radius: 1rem;
+    background:
+        var(--logo-gradient) top / 100% 3px no-repeat,
+        hsl(var(--card));
+    padding: 1.5rem;
+    box-shadow:
+        0 1px 2px rgb(15 23 42 / 0.04),
+        0 10px 30px -18px rgb(15 23 42 / 0.18);
+}
+@media (min-width: 768px) {
+    .mw-page-hero {
+        padding: 1.75rem 2rem;
+    }
+}
+.mw-page-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 92% 8%, rgb(27 184 214 / 0.13), transparent 38%),
+        radial-gradient(circle at 100% 100%, rgb(91 63 196 / 0.1), transparent 42%),
+        radial-gradient(circle at 74% 0%, rgb(242 140 40 / 0.08), transparent 30%);
+}
+.mw-page-hero::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 55%;
+    z-index: -1;
+    pointer-events: none;
+    background-image: radial-gradient(hsl(var(--foreground) / 0.09) 1px, transparent 1.2px);
+    background-size: 16px 16px;
+    -webkit-mask-image: linear-gradient(to left, black, transparent 85%);
+    mask-image: linear-gradient(to left, black, transparent 85%);
+}
+/* The eyebrow: the line just above the page title. */
+.mw-page-hero p:has(+ h1) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0 0 0.6rem;
+    border: 1px solid hsl(var(--primary) / 0.18);
+    border-radius: 9999px;
+    background: hsl(var(--primary) / 0.07);
+    padding: 0.2rem 0.7rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    line-height: 1.2rem;
+    text-transform: uppercase;
+    color: hsl(var(--primary));
+}
+.mw-page-hero p:has(+ h1)::before {
+    content: '';
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 9999px;
+    background: var(--logo-gradient);
+}
+.mw-page-hero h1 {
+    margin-top: 0;
+}
+.mw-page-hero h1 ~ p {
+    max-width: 46rem;
+}
+.dark .mw-page-hero {
+    box-shadow: 0 10px 30px -18px rgb(0 0 0 / 0.6);
+}
+
+/* The student top bar: frosted, with a hairline and a soft shadow under it. */
+.mw-topbar {
+    border-bottom: 1px solid hsl(var(--sidebar-border));
+    background: hsl(var(--background) / 0.85);
+    -webkit-backdrop-filter: saturate(1.4) blur(10px);
+    backdrop-filter: saturate(1.4) blur(10px);
+    box-shadow: 0 6px 20px -16px rgb(15 23 42 / 0.35);
+}
+.dark .mw-topbar {
+    box-shadow: 0 6px 20px -14px rgb(0 0 0 / 0.7);
+}
+/* Buttons inside the tools pill drop their own outline and become round. */
+.mw-topbar-tools button {
+    width: 2.125rem;
+    height: 2.125rem;
+    border-color: transparent;
+    border-radius: 9999px;
+    background: transparent;
+    box-shadow: none;
+}
+.mw-topbar-tools button:hover {
+    background: hsl(var(--primary) / 0.08);
+    color: hsl(var(--primary));
+}
+.mw-topbar input[type='search'] {
+    border-radius: 9999px;
+}
+.mw-topbar button[aria-label='Search'] {
+    border-radius: 9999px;
+}

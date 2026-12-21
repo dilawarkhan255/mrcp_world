@@ -38,7 +38,7 @@ function medal(rank: number): string {
     <Head title="Leaderboard" />
     <AppLayout :breadcrumbs="[{ title: 'Leaderboard', href: '/leaderboard' }]">
         <div class="mx-auto w-full max-w-4xl space-y-6 p-6 md:p-10">
-            <div>
+            <div class="mw-page-hero">
                 <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
                 <h1 class="mw-page-title mt-2 flex items-center gap-2"><Trophy class="size-7 text-primary" aria-hidden="true" />Leaderboard</h1>
                 <p class="mt-2 text-sm text-muted-foreground">

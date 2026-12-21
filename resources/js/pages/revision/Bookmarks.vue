@@ -36,7 +36,7 @@ function remove(bookmark: BookmarkItem) {
     <Head :title="pageTitle" />
     <AppLayout :breadcrumbs="[{ title: pageTitle, href: pageHref }]">
         <div class="mx-auto w-full max-w-4xl space-y-6 p-6 md:p-10">
-            <div>
+            <div class="mw-page-hero">
                 <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
                 <h1 class="mw-page-title mt-2">{{ pageTitle }}</h1>
                 <p class="mt-3 text-sm text-muted-foreground">

@@ -41,8 +41,7 @@ async function copy() {
         ]"
     >
         <div class="mx-auto w-full max-w-4xl space-y-6 p-5 md:p-8 lg:p-10">
-            <section class="relative overflow-hidden rounded-2xl border bg-card p-6 shadow-sm md:p-8">
-                <span class="brand-rainbow absolute inset-x-0 top-0 h-1" aria-hidden="true" />
+            <section class="mw-page-hero">
                 <p class="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-primary">
                     <Swords class="size-4" aria-hidden="true" />Challenge
                 </p>
