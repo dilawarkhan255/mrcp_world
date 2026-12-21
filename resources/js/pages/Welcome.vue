@@ -14,10 +14,10 @@ import Testimonials from '@/components/landing/Testimonials.vue';
 import TextbookCard from '@/components/landing/TextbookCard.vue';
 import TopicProgressCard from '@/components/landing/TopicProgressCard.vue';
 import AcceptedCards from '@/components/payment/AcceptedCards.vue';
+import SeoHead from '@/components/SeoHead.vue';
 import { landingCopy, landingSeo } from '@/content/landing';
 import PublicLayout from '@/layouts/PublicLayout.vue';
 import type { LandingExam, LandingHistogram, LandingPlanGroup, LandingSample, LandingStats } from '@/types/landing';
-import { Head } from '@inertiajs/vue3';
 import { computed } from 'vue';
 const props = defineProps<{
     appName: string;
@@ -35,7 +35,7 @@ const demoHref = computed(() => (demoSlug.value ? '/exams/' + demoSlug.value + '
 <template>
     <!-- Description, canonical, social and structured data come from the server (App\Support\Seo in app.blade.php). -->
     <!-- The original landing design (centred hero, exams, three feature splits, plans), with the new top bar, footer and additions. -->
-    <Head :title="landingSeo.title" />
+    <SeoHead :fallback="landingSeo.title" />
     <PublicLayout :app-name="appName" allow-dark :demo-href="demoHref">
         <Hero :demo-slug="demoSlug" :stats="stats" />
         <ExamGrid :exams="exams" :plans="plans" />

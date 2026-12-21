@@ -105,6 +105,7 @@ it('writes search and preview tags into the first HTML and keeps private pages o
         ->and(file_get_contents(resource_path('js/content/landing.ts')))->toContain('title: `${APP_NAME} - MRCP Part 1 & Part 2 Question Bank`');
     expect($home)
         ->toContain('<meta name="description" content="Exam-style MCQs for the MRCP Part 1 and MRCP Part 2 written exams')
+        ->toContain('" inertia="description">')
         ->toContain('<meta name="robots" content="index, follow">')
         ->toContain('<link rel="canonical" href="'.rtrim(config('app.url'), '/').'/">')
         ->toContain('<meta property="og:title"')->toContain('<meta property="og:image"')
@@ -112,7 +113,7 @@ it('writes search and preview tags into the first HTML and keeps private pages o
 
     expect($this->get('/terms')->getContent())->toContain('<title inertia>Terms of use - MRCP World</title>')->toContain('index, follow')
         ->not->toContain('application/ld+json');
-    expect($this->get('/exams/mrcp-part-1/demo')->getContent())->toContain('<title inertia>Free ')->toContain(' practice questions - MRCP World</title>');
+    expect($this->get('/exams/mrcp-part-1/demo')->getContent())->toContain('<title inertia>Free MRCP Part 1 practice questions with answers - MRCP World</title>');
     expect($this->get('/login')->getContent())->toContain('<meta name="robots" content="noindex, nofollow">');
     expect(file_get_contents(public_path('robots.txt')))->toContain('Sitemap: https://mrcpworld.com/sitemap.xml')->toContain('Disallow: /admin');
 });
@@ -387,4 +388,23 @@ it('shows a real free-demo MCQ with its answer and the start of its explanation'
         ->where('sample.explanation_html', fn (string $html): bool => str_contains($html, 'because of the guidance') && str_contains($html, 'not this one') && ! str_contains($html, 'Summary table') && ! str_contains($html, '<table')));
     // The server HTML carries it too; the hidden MCQ's explanation never appears.
     $this->get('/')->assertSee('NICE CG150 Headaches in over 12s')->assertDontSee('Hidden NICE explanation');
+});
+
+it('keeps the search title and description after Vue starts, and keeps forms out of Google', function () {
+    // The public pages get the server's title and description as a shared prop (components/SeoHead.vue),
+    // so the title Google reads after the JavaScript is the one written for search, with one description.
+    $this->get('/terms')->assertInertia(fn (Assert $page) => $page->where('seo.title', 'Terms of use - MRCP World')
+        ->where('seo.description', fn (string $text) => str_contains($text, 'terms that apply')));
+    $this->get('/exams/mrcp-part-1/demo')->assertInertia(fn (Assert $page) => $page
+        ->where('seo.title', 'Free MRCP Part 1 practice questions with answers - MRCP World'));
+    foreach (['pages/Welcome.vue', 'pages/ExamPage.vue', 'pages/ExamDemo.vue', 'pages/Legal/About.vue', 'pages/Legal/Contact.vue', 'pages/Legal/HowToSubscribe.vue', 'components/legal/LegalDocument.vue'] as $file) {
+        expect(file_get_contents(resource_path('js/'.$file)))->toContain('<SeoHead')->not->toContain('<Head');
+    }
+    expect(file_get_contents(resource_path('js/components/SeoHead.vue')))->toContain('head-key="description"');
+
+    // The sign-up form and the cookie page are not search results (Google listed /register?exam=mrcp2).
+    expect($this->get('/register?exam=mrcp-part-2-written')->getContent())->toContain('<meta name="robots" content="noindex, nofollow">');
+    expect($this->get('/cookie-settings')->getContent())->toContain('<meta name="robots" content="noindex, nofollow">')
+        ->toContain('<title inertia>Cookie settings - MRCP World</title>');
+    $this->get('/sitemap.xml')->assertOk()->assertDontSee(route('register'), false)->assertSee(route('about'), false);
 });

@@ -14,7 +14,7 @@
 
         {{-- In the first HTML for search engines and link previews (App\Support\Seo); Inertia's <Head> may refine them. --}}
         <title inertia>{{ $seo['title'] }}</title>
-        <meta name="description" content="{{ $seo['description'] }}">
+        <meta name="description" content="{{ $seo['description'] }}" inertia="description">
         <meta name="robots" content="{{ $seo['robots'] }}">
         <link rel="canonical" href="{{ $seo['canonical'] }}">
         <meta property="og:site_name" content="{{ config('app.name') }}">

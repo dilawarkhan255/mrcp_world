@@ -3,11 +3,12 @@ import AnswerReveal from '@/components/practice/AnswerReveal.vue';
 import QuestionLabels from '@/components/practice/QuestionLabels.vue';
 import ResourcesPanel from '@/components/practice/resources/ResourcesPanel.vue';
 import RichText from '@/components/practice/RichText.vue';
-import { landingCopy, landingSeo } from '@/content/landing';
+import SeoHead from '@/components/SeoHead.vue';
+import { landingCopy } from '@/content/landing';
 import PublicLayout from '@/layouts/PublicLayout.vue';
 import { postJson } from '@/lib/post-json';
 import type { QuestionLabels as Labels, QuestionResult } from '@/types/practice';
-import { Head, Link } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
 
 const props = defineProps<{
@@ -99,12 +100,7 @@ function restart(): void {
 }
 </script>
 <template>
-    <Head :title="`${copy.title} · ${exam.name}`">
-        <meta name="description" :content="landingSeo.description" />
-        <meta property="og:title" :content="landingSeo.ogTitle" />
-        <meta property="og:description" :content="landingSeo.ogDescription" />
-        <meta property="og:type" :content="landingSeo.ogType" />
-    </Head>
+    <SeoHead :fallback="`${copy.title} · ${exam.name}`" />
     <PublicLayout :app-name="appName" :seasonal="false">
         <div class="mx-auto w-full max-w-6xl px-5 py-12 md:px-8 md:py-16">
             <p class="text-sm font-semibold uppercase tracking-widest text-teal">{{ exam.name }}</p>

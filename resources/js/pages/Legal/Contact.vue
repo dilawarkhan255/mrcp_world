@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
+import SeoHead from '@/components/SeoHead.vue';
 import PublicLayout from '@/layouts/PublicLayout.vue';
 import type { SharedData } from '@/types';
-import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { useForm, usePage } from '@inertiajs/vue3';
 import { CheckCircle2, CreditCard, Flag, LoaderCircle, Mail, MapPin, MessageCircle, Phone, Send } from 'lucide-vue-next';
 import { computed } from 'vue';
 
@@ -31,9 +32,7 @@ const field =
     'w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-ink placeholder:text-slate-400 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#1e6fd9]/40';
 </script>
 <template>
-    <Head title="Contact">
-        <meta name="description" :content="`How to reach the team behind ${appName}.`" />
-    </Head>
+    <SeoHead fallback="Contact" />
     <PublicLayout :app-name="appName">
         <div class="mx-auto w-full max-w-5xl px-5 py-16 md:px-8 md:py-24">
             <h1 class="mw-page-title text-ink">Contact</h1>

@@ -13,7 +13,6 @@ class SitemapController extends Controller
         $urls = [
             // The home page (pricing is a section of it: a #fragment is not a separate page for search engines).
             ['loc' => rtrim(route('home'), '/').'/', 'changefreq' => 'weekly', 'priority' => '1.0'],
-            ['loc' => route('register'), 'changefreq' => 'monthly', 'priority' => '0.6'],
         ];
 
         // The page of each exam on sale (MRCP Part 1, MRCP Part 2).

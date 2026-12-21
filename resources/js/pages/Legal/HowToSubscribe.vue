@@ -2,9 +2,9 @@
 import SubscribeSteps from '@/components/landing/SubscribeSteps.vue';
 import AcceptedCards from '@/components/payment/AcceptedCards.vue';
 import JourneySkeleton from '@/components/payment/JourneySkeleton.vue';
+import SeoHead from '@/components/SeoHead.vue';
 import PublicLayout from '@/layouts/PublicLayout.vue';
 import type { LandingPlanGroup } from '@/types/landing';
-import { Head } from '@inertiajs/vue3';
 import { ArrowRight, HelpCircle, LogIn, PlayCircle } from 'lucide-vue-next';
 
 /** How to subscribe: the four real steps with drawings, then help for members and doubts. */
@@ -12,7 +12,7 @@ defineProps<{ appName: string; plans: LandingPlanGroup[]; demoSlug: string | nul
 </script>
 
 <template>
-    <Head title="How to subscribe" />
+    <SeoHead fallback="How to subscribe" />
     <PublicLayout :app-name="appName">
         <section class="bg-gradient-to-b from-light-teal via-surface to-surface">
             <div class="mx-auto w-full max-w-[1280px] px-5 pb-12 pt-14 md:px-8 md:pt-20">

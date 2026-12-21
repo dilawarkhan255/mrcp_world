@@ -14,8 +14,11 @@ use Illuminate\Http\Request;
  */
 final class Seo
 {
-    /** Public pages search engines may index. */
-    private const INDEXED = ['home', 'landing.demo', 'legal.terms', 'legal.privacy', 'legal.refunds', 'contact', 'about', 'how-to-subscribe', 'exam-page', 'cookie-settings', 'register'];
+    /**
+     * Public pages search engines may index. Not the sign-up form or the cookie page: Google listed
+     * /register?exam=… and /cookie-settings in results with nothing to read (2026-12-21).
+     */
+    private const INDEXED = ['home', 'landing.demo', 'legal.terms', 'legal.privacy', 'legal.refunds', 'contact', 'about', 'how-to-subscribe', 'exam-page'];
 
     /**
      * @return array{title: string, description: string, canonical: string, robots: string, image: string, json_ld: string}
@@ -24,21 +27,7 @@ final class Seo
     {
         $name = (string) config('app.name');
         $route = (string) $request->route()?->getName();
-        $default = 'Exam-style MCQs for the MRCP Part 1 and MRCP Part 2 written exams, with detailed explanations citing NICE and WHO guidance, past paper MCQs, timed mock exams, an extended textbook and an AI tutor.';
-
-        [$title, $description] = match ($route) {
-            'home' => [$name.' - MRCP Part 1 & Part 2 Question Bank', $default],
-            'landing.demo' => self::demo($request, $name),
-            'legal.terms' => ['Terms of use - '.$name, 'The terms that apply when you use '.$name.', the MRCP Part 1 and Part 2 question bank.'],
-            'legal.privacy' => ['Privacy notice - '.$name, 'How '.$name.' collects, uses and protects your personal data.'],
-            'legal.refunds' => ['Refund policy - '.$name, 'When you can get your money back for a '.$name.' subscription, and how to ask.'],
-            'exam-page' => self::examPage($request, $name),
-            'how-to-subscribe' => ['How to subscribe - '.$name, 'How to buy a '.$name.' Qbank in four steps: choose your Qbank and sign up, pay by card, confirm your email and start revising.'],
-            'about' => ['About us - '.$name, $name.' is an online question bank for the MRCP Part 1 and MRCP Part 2 written exams: exam-style MCQs with detailed explanations, past papers and timed mocks.'],
-            'contact' => ['Contact - '.$name, 'Contact the '.$name.' team about subscriptions, payments or the MRCP question bank.'],
-            'register' => ['Create your account - '.$name, 'Choose your MRCP Qbank and create your '.$name.' account.'],
-            default => [$name, $default],
-        };
+        ['title' => $title, 'description' => $description] = self::meta($request);
 
         $url = rtrim((string) config('app.url'), '/');
         $canonical = $route === 'home' ? $url.'/' : $url.'/'.ltrim($request->path(), '/');
@@ -58,12 +47,46 @@ final class Seo
         ];
     }
 
+    /**
+     * The page's title and description. The first HTML has them (app.blade.php), and the public
+     * pages set the same ones once Vue runs (shared prop `seo`, components/SeoHead.vue): Google
+     * reads the page after its JavaScript, and the Vue titles used to replace these with shorter ones.
+     *
+     * @return array{title: string, description: string}
+     */
+    public static function meta(Request $request): array
+    {
+        $name = (string) config('app.name');
+        $route = (string) $request->route()?->getName();
+        $default = 'Exam-style MCQs for the MRCP Part 1 and MRCP Part 2 written exams, with detailed explanations citing NICE and WHO guidance, past paper MCQs, timed mock exams, an extended textbook and an AI tutor.';
+
+        [$title, $description] = match ($route) {
+            'home' => [$name.' - MRCP Part 1 & Part 2 Question Bank', $default],
+            'landing.demo' => self::demo($request, $name),
+            'legal.terms' => ['Terms of use - '.$name, 'The terms that apply when you use '.$name.', the MRCP Part 1 and Part 2 question bank.'],
+            'legal.privacy' => ['Privacy notice - '.$name, 'How '.$name.' collects, uses and protects your personal data.'],
+            'legal.refunds' => ['Refund policy - '.$name, 'When you can get your money back for a '.$name.' subscription, and how to ask.'],
+            'exam-page' => self::examPage($request, $name),
+            'how-to-subscribe' => ['How to subscribe - '.$name, 'How to buy a '.$name.' Qbank in four steps: choose your Qbank and sign up, pay by card, confirm your email and start revising.'],
+            'about' => ['About us - '.$name, $name.' is an online question bank for the MRCP Part 1 and MRCP Part 2 written exams: exam-style MCQs with detailed explanations, past papers and timed mocks.'],
+            'contact' => ['Contact - '.$name, 'Contact the '.$name.' team about subscriptions, payments or the MRCP question bank.'],
+            'register' => ['Create your account - '.$name, 'Choose your MRCP Qbank and create your '.$name.' account.'],
+            'cookie-settings' => ['Cookie settings - '.$name, 'The cookies '.$name.' uses and how to manage them.'],
+            default => [$name, $default],
+        };
+
+        return ['title' => $title, 'description' => $description];
+    }
+
     /** @return array{0: string, 1: string} */
     private static function demo(Request $request, string $name): array
     {
-        $exam = Exam::where('slug', (string) $request->route('slug'))->value('name') ?? 'MRCP';
+        $exam = once(fn (): ?Exam => Exam::with('qbank:id,slug')->where('slug', (string) $request->route('slug'))->first(['id', 'name', 'qbank_id']));
+        // The words people search for ("MRCP Part 1"), not the Qbank's own name ("MRCP 1 Qbank").
+        $part = collect(ExamPage::PAGES)->firstWhere('qbank', $exam?->qbank?->slug)['part'] ?? null;
+        $label = $part !== null ? 'MRCP '.$part : (trim((string) preg_replace('/\s*qbank\s*/i', ' ', (string) $exam?->name)) ?: 'MRCP');
 
-        return ['Free '.$exam.' practice questions - '.$name, 'Try free '.$exam.' exam-style MCQs with answers and explanations from the '.$name.' question bank.'];
+        return ['Free '.$label.' practice questions with answers - '.$name, 'Try free '.$label.' sample questions: exam-style MCQs with answers and detailed explanations citing NICE and WHO guidance, from the '.$name.' question bank.'];
     }
 
     /**

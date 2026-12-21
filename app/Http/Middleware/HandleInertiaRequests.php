@@ -11,6 +11,7 @@ use App\Support\LegalText;
 use App\Support\PurchaseWelcome;
 use App\Support\ResumePrompt;
 use App\Support\SeasonalThemes;
+use App\Support\Seo;
 use App\Support\StudentNavigation;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -43,6 +44,8 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            // The public pages' title and description (App\Support\Seo, components/SeoHead.vue).
+            'seo' => fn (): array => Seo::meta($request),
             'auth' => [
                 'user' => $request->user(),
                 'canManageContent' => $request->user()?->isStaff() ?? false,

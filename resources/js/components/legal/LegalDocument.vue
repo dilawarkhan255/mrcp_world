@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import SeoHead from '@/components/SeoHead.vue';
 import PublicLayout from '@/layouts/PublicLayout.vue';
-import { Head } from '@inertiajs/vue3';
 
 /** A legal text (Terms of use, Privacy notice) from config, with its sections and the date of the latest version. */
 defineProps<{
@@ -13,9 +13,7 @@ defineProps<{
 }>();
 </script>
 <template>
-    <Head :title="title">
-        <meta name="description" :content="description" />
-    </Head>
+    <SeoHead :fallback="title" />
     <PublicLayout :app-name="appName">
         <article class="mx-auto w-full max-w-3xl px-5 py-16 md:px-8 md:py-24">
             <h1 class="mw-page-title text-ink">{{ title }}</h1>

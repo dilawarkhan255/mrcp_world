@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import SeoHead from '@/components/SeoHead.vue';
 import PublicLayout from '@/layouts/PublicLayout.vue';
 import type { LandingStats } from '@/types/landing';
-import { Head } from '@inertiajs/vue3';
 import { ArrowRight, BookOpen, CheckCircle2, ClipboardList, MessageSquare, Stethoscope, Target, Timer } from 'lucide-vue-next';
 import { computed } from 'vue';
 
@@ -63,12 +63,7 @@ const principles = [
 </script>
 
 <template>
-    <Head title="About us">
-        <meta
-            name="description"
-            :content="`${appName} is an online question bank for the MRCP Part 1 and MRCP Part 2 written exams: exam-style MCQs with detailed explanations, past papers and timed mocks.`"
-        />
-    </Head>
+    <SeoHead fallback="About us" />
     <PublicLayout :app-name="appName">
         <!-- Who we are -->
         <section class="bg-gradient-to-b from-light-teal via-surface to-surface">

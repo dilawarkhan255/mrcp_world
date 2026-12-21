@@ -16,8 +16,8 @@ import { watchRequiredLabels } from './lib/required-labels';
 forgetStaleLocationVisit();
 
 createInertiaApp({
-    // A title that already starts with the brand (the home page) is used as it is.
-    title: (title) => (title.startsWith(APP_NAME) ? title : `${title} - ${APP_NAME}`),
+    // A title that already names the brand (the public pages' search titles, App\Support\Seo) is used as it is.
+    title: (title) => (title.includes(APP_NAME) ? title : `${title} - ${APP_NAME}`),
     resolve: (name) => resolvePageComponent(`./pages/${name}.vue`, import.meta.glob<DefineComponent>('./pages/**/*.vue')),
     setup({ el, App, props, plugin }) {
         // ContentProtection sits next to the page, so copy protection and the watermark cover every page.

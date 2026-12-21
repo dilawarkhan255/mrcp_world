@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import ExplanationSample from '@/components/landing/ExplanationSample.vue';
 import AcceptedCards from '@/components/payment/AcceptedCards.vue';
+import SeoHead from '@/components/SeoHead.vue';
 import PublicLayout from '@/layouts/PublicLayout.vue';
 import type { LandingSample } from '@/types/landing';
-import { Head } from '@inertiajs/vue3';
 import { ArrowRight, BookOpen, CheckCircle2, ChevronDown, ClipboardList, FileText, PlayCircle, Smartphone, Timer } from 'lucide-vue-next';
 import { computed } from 'vue';
 
@@ -54,7 +54,7 @@ const features = computed(() => [
 </script>
 
 <template>
-    <Head :title="`${name} Question Bank`" />
+    <SeoHead :fallback="`${name} Question Bank`" />
     <PublicLayout :app-name="appName" :demo-href="demoHref">
         <!-- Hero -->
         <section class="bg-gradient-to-b from-light-teal via-surface to-surface">
