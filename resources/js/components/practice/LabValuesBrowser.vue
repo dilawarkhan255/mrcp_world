@@ -60,7 +60,7 @@ const slug = (title: string) => 'lab-' + title.toLowerCase().replace(/[^a-z0-9]+
                 type="search"
                 :autofocus="props.autofocus"
                 placeholder="Find a test, e.g. sodium, TSH or pH"
-                class="h-10 w-full rounded-lg border bg-background pl-9 pr-9 text-sm shadow-sm"
+                class="mw-search-input h-10 w-full rounded-lg border bg-background pl-9 pr-9 text-sm shadow-sm"
             />
             <button
                 v-if="query"

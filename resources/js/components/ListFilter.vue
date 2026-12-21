@@ -13,7 +13,7 @@ const model = defineModel<string>({ default: '' });
                 v-model="model"
                 type="search"
                 :placeholder="label"
-                class="h-10 w-full rounded-lg border bg-background pl-9 pr-9 text-sm outline-none transition focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
+                class="mw-search-input h-10 w-full rounded-lg border bg-background pl-9 pr-9 text-sm outline-none transition focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
             />
             <button
                 v-if="model"

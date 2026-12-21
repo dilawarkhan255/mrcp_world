@@ -1020,3 +1020,10 @@ a.mw-subbar-link:hover {
         display: none;
     }
 }
+
+/* Search boxes with their own clear (X) button: hide the browser's built-in one, so only one X shows (after typing). */
+.mw-search-input::-webkit-search-cancel-button,
+.mw-search-input::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+}

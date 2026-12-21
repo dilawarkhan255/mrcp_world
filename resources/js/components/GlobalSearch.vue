@@ -133,7 +133,7 @@ onBeforeUnmount(() => {
                     maxlength="100"
                     autocomplete="off"
                     placeholder="Search MCQs, subjects, textbook…"
-                    class="h-9 w-full rounded-lg border bg-muted/50 pl-9 pr-16 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    class="mw-search-input h-9 w-full rounded-lg border bg-muted/50 pl-9 pr-16 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     :aria-expanded="open"
                     aria-controls="global-search-results"
                     @focus="open = hasResults"
