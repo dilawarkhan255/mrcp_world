@@ -7,10 +7,12 @@ use App\Models\ChallengeEntry;
 use App\Models\Exam;
 use App\Models\PastPaper;
 use App\Models\PracticeSession;
+use App\Models\Question;
 use App\Models\QuestionComment;
 use App\Models\User;
 use App\Services\CommentService;
 use App\Services\PracticeService;
+use App\Services\SimilarQuestions;
 use App\Services\SubscriptionService;
 use App\Support\CurrentExam;
 use Illuminate\Http\RedirectResponse;
@@ -185,6 +187,27 @@ class PracticeController extends Controller
         $practice->markRead($session, $position, (bool) $data['read']);
 
         return back();
+    }
+
+    /**
+     * "Practise similar MCQs": a new practice session of the MCQs most like this answered one
+     * (App\Services\SimilarQuestions). Only after the answer, so it never hints at it.
+     */
+    public function similar(Request $request, PracticeSession $session, int $position, PracticeService $practice, SimilarQuestions $similar): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless($session->user_id === $user->id, 403);
+        abort_if($session->mode === PracticeSession::MODE_MOCK, 404);
+        $item = $session->items()->where('position', $position)->whereNotNull('selected_option')->firstOrFail();
+        $question = Question::published()->find($item->question_id);
+        $ids = $question !== null ? $similar->ids($request, $user, $question) : [];
+        if ($ids === []) {
+            return back()->with('status', 'There are no other MCQs on this topic yet.');
+        }
+        $new = $practice->startFromQuestions($user, CurrentExam::content($request), $ids, PracticeSession::MODE_PRACTICE);
+
+        return redirect()->route('practice.show', $new);
     }
 
     public function flag(Request $request, PracticeSession $session, int $position, PracticeService $practice): RedirectResponse

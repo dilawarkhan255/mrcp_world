@@ -119,7 +119,7 @@ it('shows the privacy notice to the panel staff and hides it from students', fun
 it('publishes the privacy notice on the public site', function () {
     $this->get('/privacy')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('Legal/Privacy')
-        ->has('sections', 12)
+        ->has('sections', 13)
         ->where('sections.0.title', 'Who is responsible')
         ->where('sections.1.title', 'What we store')
     );

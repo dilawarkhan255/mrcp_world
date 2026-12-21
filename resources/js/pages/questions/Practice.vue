@@ -17,7 +17,21 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import type { SharedData } from '@/types';
 import type { CommentThread, NavigatorItem, PracticeQuestion, SessionSummary } from '@/types/practice';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Eraser, Eye, EyeOff, Flag, Keyboard, ListOrdered, Swords, Timer } from 'lucide-vue-next';
+import {
+    Bookmark,
+    BookmarkCheck,
+    ChevronLeft,
+    ChevronRight,
+    Eraser,
+    Eye,
+    EyeOff,
+    Flag,
+    Keyboard,
+    ListOrdered,
+    Shuffle,
+    Swords,
+    Timer,
+} from 'lucide-vue-next';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 const page = usePage<SharedData>();
 const props = defineProps<{
@@ -63,6 +77,18 @@ watch(
     },
 );
 const baseUrl = computed(() => '/questions/sessions/' + props.session.id);
+/** "Similar MCQs": a new session of MCQs on the same topic (App\\Services\\SimilarQuestions). */
+const similarBusy = ref(false);
+function practiseSimilar() {
+    router.post(
+        `/questions/sessions/${props.session.id}/similar/${props.question.position}`,
+        {},
+        {
+            onStart: () => (similarBusy.value = true),
+            onFinish: () => (similarBusy.value = false),
+        },
+    );
+}
 const answered = computed(() => !!props.question.result || props.question.selected_option !== null);
 const percentage = computed(() => Math.round((props.session.answered_count / props.session.total_questions) * 100));
 function submit() {
@@ -287,6 +313,14 @@ function toggleBookmark() {
                             :selected="question.selected_option"
                             :options="question.options"
                         />
+                        <div
+                            v-if="question.result && question.question_id"
+                            class="flex flex-wrap items-center gap-3 rounded-xl border border-dashed px-4 py-3"
+                        >
+                            <Shuffle class="size-4 shrink-0 text-primary" aria-hidden="true" />
+                            <p class="min-w-0 flex-1 text-sm text-muted-foreground">Want more on this topic? Practise MCQs like this one.</p>
+                            <Button type="button" variant="secondary" size="sm" :disabled="similarBusy" @click="practiseSimilar">Similar MCQs</Button>
+                        </div>
                     </form>
 
                     <QuestionComments

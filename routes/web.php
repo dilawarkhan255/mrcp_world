@@ -14,12 +14,14 @@ use App\Http\Controllers\ExamDemoController;
 use App\Http\Controllers\ExamPageController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\FlashcardController;
+use App\Http\Controllers\HelpChatController;
 use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\KnowledgeTutorController;
 use App\Http\Controllers\LabValuesController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LeaderboardController;
 use App\Http\Controllers\LlmsTxtController;
+use App\Http\Controllers\MistakeCoachController;
 use App\Http\Controllers\MockExamController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PerformanceController;
@@ -104,6 +106,8 @@ Route::get('/stripe/webhook', fn () => response(
     .'<p>To test payments, buy a plan with a Stripe test card, or run <code>stripe listen --forward-to '.e(url('/stripe/webhook')).'</code>.</p>'
     .'<p><a href="'.e(url('/')).'">Back to the home page</a></p></body>',
 ))->name('stripe.webhook.info');
+// The visitor help chat on the public pages (App\Services\HelpChat); its own daily limits apply too.
+Route::post('/help-chat', [HelpChatController::class, 'store'])->middleware('throttle:12,1')->name('help-chat.store');
 // Signed by Stripe (checked in the controller); exempt from CSRF in bootstrap/app.php.
 Route::post('/stripe/webhook', StripeWebhookController::class)->middleware('throttle:120,1')->name('stripe.webhook');
 // The student app: logged in, email verified and a package bought (staff always get in).
@@ -127,6 +131,7 @@ Route::middleware(['auth', 'verified', 'subscribed'])->group(function () {
     Route::get('/questions/sessions/{session}', [PracticeController::class, 'show'])->middleware(['throttle:content', 'content.guard'])->name('practice.show');
     Route::post('/questions/sessions/{session}/answer/{position}', [PracticeController::class, 'answer'])->middleware('throttle:120,1')->whereNumber('position')->name('practice.answer');
     Route::post('/questions/sessions/{session}/read/{position}', [PracticeController::class, 'read'])->middleware('throttle:120,1')->whereNumber('position')->name('practice.read');
+    Route::post('/questions/sessions/{session}/similar/{position}', [PracticeController::class, 'similar'])->middleware('throttle:20,1')->whereNumber('position')->name('practice.similar');
     Route::post('/questions/sessions/{session}/flag/{position}', [PracticeController::class, 'flag'])->middleware('throttle:120,1')->whereNumber('position')->name('practice.flag');
     Route::get('/questions/mocks', [MockExamController::class, 'index'])->middleware('qbank')->name('mocks.index');
     Route::post('/questions/mocks', [MockExamController::class, 'store'])->middleware('throttle:10,1')->middleware('qbank')->name('mocks.store');
@@ -137,6 +142,8 @@ Route::middleware(['auth', 'verified', 'subscribed'])->group(function () {
     Route::post('/questions/review/practice', [ReviewController::class, 'store'])->middleware('throttle:10,1')->middleware('qbank')->name('review.store');
     Route::get('/questions/performance', [PerformanceController::class, 'index'])->name('performance.index');
     Route::get('/leaderboard', [LeaderboardController::class, 'index'])->middleware(['qbank', 'throttle:60,1'])->name('leaderboard.index');
+    Route::get('/coach', [MistakeCoachController::class, 'index'])->middleware('qbank')->name('coach.index');
+    Route::post('/coach/ai', [MistakeCoachController::class, 'advice'])->middleware(['qbank', 'throttle:6,1'])->name('coach.ai');
     Route::get('/study-plan', [StudyPlanController::class, 'index'])->middleware('qbank')->name('study-plan.index');
     Route::post('/study-plan/ai', [AiTutorController::class, 'studyPlan'])->middleware(['qbank', 'throttle:6,1'])->name('ai.study-plan');
     Route::post('/questions/sessions/{session}/ask/{position}', [AiTutorController::class, 'ask'])->middleware(['qbank', 'throttle:10,1'])->whereNumber('position')->name('ai.ask');

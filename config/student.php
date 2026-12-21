@@ -36,6 +36,7 @@ return [
         ['title' => 'Leaderboard', 'icon' => 'Trophy', 'href' => '/leaderboard', 'subscription' => true],
         ['title' => 'Challenge a Friend', 'icon' => 'Swords', 'href' => '/challenges', 'subscription' => true],
         ['title' => 'AI Study Plan', 'icon' => 'Sparkles', 'href' => '/study-plan', 'subscription' => true],
+        ['title' => 'Mistake Coach', 'icon' => 'Crosshair', 'href' => '/coach', 'subscription' => true],
         ['title' => 'Subscription', 'icon' => 'CreditCard', 'href' => '/subscription'],
         ['title' => 'Feedback', 'icon' => 'MessageSquare', 'href' => '/feedback'],
     ],
@@ -127,6 +128,15 @@ return [
     'referrals' => [
         'enabled' => (bool) env('REFERRALS', true),
         'days' => (int) env('REFERRAL_DAYS', 30),
+    ],
+
+    // The visitor help chat on the public pages (App\Services\HelpChat, 2026-12-21): Claude answers
+    // about the site from its own facts; needs ANTHROPIC_API_KEY. Limits keep the cost small.
+    'help_chat' => [
+        'enabled' => (bool) env('HELP_CHAT', true),
+        'per_visitor_daily' => (int) env('HELP_CHAT_PER_VISITOR', 15),
+        'daily_total' => (int) env('HELP_CHAT_DAILY_TOTAL', 300),
+        'per_chat' => 30,
     ],
 
     'mocks' => [

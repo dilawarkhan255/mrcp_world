@@ -49,6 +49,10 @@ return [
             'body' => 'To see which countries and links bring visitors and subscribers, we record each visitor once a day: the country (worked out on our own server from your IP address, which we do not store or send to anyone), the website or link that brought you (for example Google or WhatsApp), the first page you opened and whether you use a phone, tablet or computer. The visitor is a code that changes every day, so these records cannot follow you from day to day or identify you. When you create an account, the country and source of that visit are kept with your account. Our staff see these only as totals. We keep visit records for 13 months, and no cookie is used for them.',
         ],
         [
+            'title' => 'Help chat',
+            'body' => 'The help chat on our public pages answers questions about the site. What you type is sent to our AI provider, Anthropic, to write the reply, together with a summary of the site. We keep the conversation (your messages, the replies, the page you were on and the time) so that our staff can read it and improve the answers; we do not store your name, email or IP address with it. We delete conversations after 12 months. Do not type personal, payment or patient details into the chat.',
+        ],
+        [
             'title' => 'Cookies and browser storage',
             'body' => 'We use only the cookies the service needs: a session cookie that keeps you logged in, a security cookie (XSRF-TOKEN) that protects forms, a "remember me" cookie if you tick that box, and a cookie that remembers whether the sidebar is open. Your light or dark mode choice is kept in your browser\'s local storage. We use no analytics, advertising or tracking cookies.',
         ],

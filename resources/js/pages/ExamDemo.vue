@@ -101,7 +101,7 @@ function restart(): void {
 </script>
 <template>
     <SeoHead :fallback="`${copy.title} · ${exam.name}`" />
-    <PublicLayout :app-name="appName" :seasonal="false">
+    <PublicLayout :app-name="appName" :seasonal="false" :help-chat="false">
         <div class="mx-auto w-full max-w-6xl px-5 py-12 md:px-8 md:py-16">
             <p class="text-sm font-semibold uppercase tracking-widest text-teal">{{ exam.name }}</p>
             <h1 class="mw-page-title mt-3 text-ink">{{ copy.title }}</h1>

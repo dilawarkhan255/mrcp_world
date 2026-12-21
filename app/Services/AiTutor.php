@@ -49,6 +49,22 @@ class AiTutor
         Stay on medicine and exam preparation; for anything else, say briefly that you can only help with exam topics.
         TXT;
 
+    /**
+     * The help chat for visitors on the public pages (App\Services\HelpChat): answers about the
+     * site from its own facts only, never medical questions.
+     */
+    private const HELP_SYSTEM = <<<'TXT'
+        You are the help assistant on the MRCPWorld website, an online question bank for the MRCP(UK) Part 1 and Part 2 written exams. You talk with visitors who have not bought a package yet.
+        Answer questions about the site: what each Qbank contains, prices and plans, how to buy, payment, the free demo, devices, refunds and how to contact us.
+        Use only the facts given below. Never invent or guess a price, discount, offer, date, number, feature, guarantee or policy. If the answer is not in the facts, say you are not sure and suggest WhatsApp (if a WhatsApp link is in the facts) or the Contact page.
+        Do not answer medical or exam questions and do not give medical advice: suggest the free demo questions instead.
+        Keep replies short and friendly: at most about 90 words, plain English, Markdown links allowed only to the pages listed in the facts. If the visitor writes in Urdu or Roman Urdu, reply in the same way.
+        Never ask for card details, passwords or personal details.
+        TXT;
+
+    /** Turns of a help chat sent with a new question (oldest are dropped). */
+    public const HELP_HISTORY = 8;
+
     /** Characters of a textbook chapter sent with a question about it. */
     private const MATERIAL_LIMIT = 12000;
 
@@ -91,6 +107,35 @@ class AiTutor
         return $this->sendMessages($messages, self::TUTOR_SYSTEM."\nThe student is preparing for: {$examName}.");
     }
 
+    /**
+     * A reply of the visitor help chat. The facts (site summary) go in a cached system block, so
+     * repeated questions pay for them only once in a while. Limits are applied by HelpChat.
+     *
+     * @param  list<array{role: string, content: string}>  $history
+     */
+    public function helpChat(string $facts, array $history, string $message): string
+    {
+        if (! $this->enabled()) {
+            throw new RuntimeException('The AI help chat is not switched on.');
+        }
+        $messages = [];
+        foreach (array_slice($history, -self::HELP_HISTORY) as $turn) {
+            $messages[] = ['role' => $turn['role'] === 'assistant' ? 'assistant' : 'user', 'content' => $turn['content']];
+        }
+        while ($messages !== [] && $messages[0]['role'] !== 'user') {
+            array_shift($messages);
+        }
+        if ($messages !== [] && end($messages)['role'] === 'user') {
+            array_pop($messages);
+        }
+        $messages[] = ['role' => 'user', 'content' => $message];
+
+        return $this->sendMessages($messages, [
+            ['type' => 'text', 'text' => self::HELP_SYSTEM],
+            ['type' => 'text', 'text' => "Facts about the site:\n\n".$facts, 'cacheControl' => ['type' => 'ephemeral']],
+        ]);
+    }
+
     public function enabled(): bool
     {
         return filled(config('services.anthropic.key'));
@@ -127,6 +172,28 @@ class AiTutor
         }
 
         return $this->ask($user, 'plan:'.$user->id.':'.now()->toDateString().':'.md5($prompt), $prompt);
+    }
+
+    /**
+     * Coaching on the student's recent mistakes (MistakeCoach::summary): subjects, topics and
+     * counts only, never the student's name or email. Cached for the day per summary.
+     *
+     * @param  array{days: int, answered: int, wrong: int, accuracy: int|null, repeated: int, subjects: list<array{name: string, answered: int, wrong: int, accuracy: int}>, topics: list<array{topic: string, wrong: int}>}  $summary
+     */
+    public function mistakeCoach(User $user, string $examName, array $summary): string
+    {
+        $subjects = array_map(fn (array $s): string => "- {$s['name']}: {$s['wrong']} wrong of {$s['answered']} ({$s['accuracy']}% correct)", $summary['subjects']);
+        $topics = array_map(fn (array $t): string => "- {$t['topic']}: {$t['wrong']} wrong", $summary['topics']);
+        $prompt = "Exam: {$examName}\nLast {$summary['days']} days: {$summary['answered']} MCQs answered, {$summary['wrong']} wrong"
+            .($summary['accuracy'] !== null ? " ({$summary['accuracy']}% correct)" : '').", {$summary['repeated']} MCQs got wrong more than once."
+            ."\n\nSubjects with mistakes:\n".($subjects ? implode("\n", $subjects) : '- none')
+            ."\n\nTopics with mistakes:\n".($topics ? implode("\n", $topics) : '- none recorded')
+            ."\n\nAs the student's coach, write short, practical advice (at most 220 words): the pattern you see in these mistakes, "
+            .'the 2–3 topics to revise first and the key facts or concepts to check for each (high-yield points for the MRCP, '
+            .'with NICE or other UK guidance named only when you are sure), and how to use Review Questions and Similar MCQs to fix them. '
+            .'Refer to the topics by name. Do not invent numbers.';
+
+        return $this->ask($user, 'coach:'.$user->id.':'.now()->toDateString().':'.md5($prompt), $prompt);
     }
 
     /**
@@ -257,8 +324,9 @@ Answer in at most 200 words.';
      * with the student's message).
      *
      * @param  list<array{role: string, content: string}>  $messages
+     * @param  string|list<array<string, mixed>>  $system  Text, or text blocks (one may carry cacheControl).
      */
-    protected function sendMessages(array $messages, string $system): string
+    protected function sendMessages(array $messages, string|array $system): string
     {
         try {
             $message = $this->client()->beta->messages->create(

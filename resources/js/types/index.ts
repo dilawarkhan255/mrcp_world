@@ -39,6 +39,8 @@ export interface CompanyDetails {
     address: string | null;
     email: string | null;
     phone: string | null;
+    /** Social pages that are set (https only): facebook, instagram, linkedin, youtube. */
+    social?: Partial<Record<'facebook' | 'instagram' | 'linkedin' | 'youtube', string>>;
 }
 /** A node of the student sidebar, as defined in config/student.php. */
 export interface NavNode {
@@ -87,6 +89,8 @@ export interface SharedData {
     resumePrompt?: ResumePromptData | null;
     /** The AI tutor (Claude) is on when an API key is configured. */
     ai?: { enabled: boolean };
+    /** The visitor help chat on the public pages (App\\Services\\HelpChat) is on. */
+    helpChat?: boolean;
     /** Unread notifications for the bell of the student app. */
     notifications?: { unread: number } | null;
     /** Copy protection of the student app; watermark is the signed-in student's email and the date. */

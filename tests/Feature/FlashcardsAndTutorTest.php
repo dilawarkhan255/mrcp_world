@@ -28,7 +28,7 @@ class FakeKnowledgeTutor extends AiTutor
 
     public ?string $failWith = null;
 
-    protected function sendMessages(array $messages, string $system): string
+    protected function sendMessages(array $messages, string|array $system): string
     {
         $this->conversations[] = $messages;
         if ($this->failWith !== null) {

@@ -158,6 +158,7 @@ final class Seo
                     // On white: Google shows this logo on a light background.
                     'logo' => asset('brand/mrcp-world-mark.light.png'),
                     ...(! str_starts_with($owner, '[') && $owner !== '' ? ['legalName' => explode(',', $owner)[0]] : []),
+                    ...(SocialLinks::all() !== [] ? ['sameAs' => array_values(SocialLinks::all())] : []),
                 ],
                 ...self::faqPage($url),
                 ...self::products($name, $url),

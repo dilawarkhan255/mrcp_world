@@ -26,6 +26,18 @@ return [
     'updated' => env('LEGAL_UPDATED_AT', '18 December 2026'),
 
     /*
+    | Social pages shown as icons in the footer and as sameAs in the home page's
+    | Organization data (App\Support\SocialLinks). An unset link is hidden; only
+    | full https:// addresses are used. Never put a made-up page here.
+    */
+    'social' => [
+        'facebook' => env('SOCIAL_FACEBOOK_URL'),
+        'instagram' => env('SOCIAL_INSTAGRAM_URL'),
+        'linkedin' => env('SOCIAL_LINKEDIN_URL'),
+        'youtube' => env('SOCIAL_YOUTUBE_URL'),
+    ],
+
+    /*
     | How students pay (App\Support\CardPayments): the Terms (:payment_terms), the
     | Privacy notice (:payment_privacy) and the Refund policy (:refund_method) show
     | the Stripe text when card payments are on, otherwise the manual text.

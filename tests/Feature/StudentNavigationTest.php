@@ -26,7 +26,7 @@ function topLevelTitles(array $navigation): array
 it('lists the sidebar items in the agreed order', function () {
     expect(topLevelTitles(StudentNavigation::for(null)))->toBe([
         'Dashboard', 'My Notes', 'Search MCQs', 'Question Bank', 'Past Papers', 'Extended Textbook', 'Image Atlas', 'Lab Values', 'Knowledge Tutor', 'Review Questions',
-        'More', 'Mock Tests', 'Performance', 'Leaderboard', 'Challenge a Friend', 'AI Study Plan', 'Subscription', 'Feedback',
+        'More', 'Mock Tests', 'Performance', 'Leaderboard', 'Challenge a Friend', 'AI Study Plan', 'Mistake Coach', 'Subscription', 'Feedback',
     ]);
     expect(collect(StudentNavigation::for(null))->firstWhere('title', 'More'))->toMatchArray(['section' => 'More']);
 });
@@ -90,7 +90,7 @@ it('shares the navigation with signed-in students', function () {
     $this->actingAs(User::factory()->create());
     $exam = Exam::factory()->create(['is_active' => true]);
     $this->withSession(['exam_id' => $exam->id])->get('/dashboard')
-        ->assertInertia(fn (Assert $page) => $page->has('navigation', 18)->where('navigation.0.title', 'Dashboard'));
+        ->assertInertia(fn (Assert $page) => $page->has('navigation', 19)->where('navigation.0.title', 'Dashboard'));
 });
 
 it('shares no navigation with guests', function () {

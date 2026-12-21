@@ -4,7 +4,7 @@ import { landingCopy } from '@/content/landing';
 import { accountLinks, companyLinks, legalLinks } from '@/content/public-nav';
 import type { SharedData } from '@/types';
 import { usePage } from '@inertiajs/vue3';
-import { ArrowRight, Mail, MapPin, MessageCircle, Phone, ShieldCheck, Smartphone } from 'lucide-vue-next';
+import { ArrowRight, Facebook, Instagram, Linkedin, Mail, MapPin, MessageCircle, Phone, ShieldCheck, Smartphone, Youtube } from 'lucide-vue-next';
 import { computed } from 'vue';
 const props = defineProps<{ appName: string }>();
 const page = usePage<SharedData>();
@@ -14,6 +14,14 @@ const links = computed(() => page.props.links ?? { whatsapp: null, play_store: n
 const company = computed(() => page.props.company ?? { address: null, email: null, phone: null });
 const tel = computed(() => (company.value.phone ? 'tel:' + company.value.phone.replace(/[^\d+]/g, '') : ''));
 const year = new Date().getFullYear();
+/** Social pages from config/legal.php (SOCIAL_*_URL); only the ones set are shown, never a placeholder. */
+const socialIcons = { facebook: Facebook, instagram: Instagram, linkedin: Linkedin, youtube: Youtube } as const;
+const socialNames = { facebook: 'Facebook', instagram: 'Instagram', linkedin: 'LinkedIn', youtube: 'YouTube' } as const;
+const social = computed(() =>
+    (Object.keys(socialIcons) as (keyof typeof socialIcons)[])
+        .filter((key) => !!company.value.social?.[key])
+        .map((key) => ({ key, url: company.value.social![key]!, icon: socialIcons[key], name: socialNames[key] })),
+);
 const cardPayments = computed(() => !!page.props.payments?.card);
 /** Page sections (Home, Features, Subjects, Pricing, FAQ) live in the top bar only. */
 const columns = [
@@ -77,6 +85,20 @@ const columns = [
                         <a :href="tel" class="font-semibold hover:text-foreground">{{ company.phone }}</a>
                     </p>
                 </address>
+                <ul v-if="social.length" class="flex flex-wrap gap-2" aria-label="Follow us">
+                    <li v-for="item in social" :key="item.key">
+                        <a
+                            :href="item.url"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="flex size-10 items-center justify-center rounded-full border text-muted-foreground transition hover:border-primary hover:bg-primary hover:text-white"
+                            :aria-label="appName + ' on ' + item.name"
+                            :title="item.name"
+                        >
+                            <component :is="item.icon" class="size-[18px]" aria-hidden="true" />
+                        </a>
+                    </li>
+                </ul>
                 <div v-if="links.whatsapp || links.play_store" class="flex flex-wrap gap-3">
                     <a
                         v-if="links.whatsapp"

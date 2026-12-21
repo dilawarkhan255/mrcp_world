@@ -1,18 +1,24 @@
 <script setup lang="ts">
+import HelpChat from '@/components/landing/HelpChat.vue';
 import SeasonalTheme from '@/components/landing/SeasonalTheme.vue';
 import SiteFooter from '@/components/landing/SiteFooter.vue';
 import TopBar from '@/components/landing/TopBar.vue';
+import type { SharedData } from '@/types';
+import { usePage } from '@inertiajs/vue3';
 /**
  * The public pages. The landing page follows the visitor's light or dark mode
  * (allowDark: its light design gets dark colours from .mw-landing in app.css); the legal pages, contact and
  * the demo stay light (force-light), whatever the visitor's setting (see app.css).
  * seasonal: today's seasonal look (SeasonalTheme.vue); the demo's practice screen turns it off.
+ * helpChat: the visitor help chat (HelpChat.vue, when switched on); the demo's practice screen turns it off.
  */
-withDefaults(defineProps<{ appName: string; allowDark?: boolean; demoHref?: string; seasonal?: boolean }>(), {
+withDefaults(defineProps<{ appName: string; allowDark?: boolean; demoHref?: string; seasonal?: boolean; helpChat?: boolean }>(), {
     allowDark: false,
     demoHref: '/#subjects',
     seasonal: true,
+    helpChat: true,
 });
+const page = usePage<SharedData>();
 </script>
 <template>
     <div
@@ -30,5 +36,6 @@ withDefaults(defineProps<{ appName: string; allowDark?: boolean; demoHref?: stri
             <slot />
         </main>
         <SiteFooter :app-name="appName" />
+        <HelpChat v-if="helpChat && page.props.helpChat" />
     </div>
 </template>

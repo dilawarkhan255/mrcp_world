@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Http\Controllers\NotificationController;
 use App\Services\AiTutor;
+use App\Services\HelpChat;
 use App\Support\CardPayments;
 use App\Support\CurrentExam;
 use App\Support\Impersonation;
@@ -12,6 +13,7 @@ use App\Support\PurchaseWelcome;
 use App\Support\ResumePrompt;
 use App\Support\SeasonalThemes;
 use App\Support\Seo;
+use App\Support\SocialLinks;
 use App\Support\StudentNavigation;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -66,6 +68,8 @@ class HandleInertiaRequests extends Middleware
             'resumePrompt' => fn () => ResumePrompt::props($request),
             'protection' => fn () => $this->protection($request),
             'ai' => fn () => ['enabled' => $request->user() !== null && app(AiTutor::class)->enabled()],
+            // The visitor help chat on the public pages (components/landing/HelpChat.vue).
+            'helpChat' => fn () => app(HelpChat::class)->enabled(),
             // Card payments are on when the Stripe key is set (App\Support\CardPayments).
             'payments' => fn () => ['card' => CardPayments::provider() !== null, 'provider' => CardPayments::provider()],
             'notifications' => fn () => $request->user() ? ['unread' => NotificationController::unread($request->user())] : null,
@@ -82,6 +86,8 @@ class HandleInertiaRequests extends Middleware
                 'address' => self::officeAddress(),
                 'email' => self::legal('email'),
                 'phone' => self::legal('phone'),
+                // Footer icons; an unset link is left out (App\Support\SocialLinks).
+                'social' => SocialLinks::all(),
             ],
         ];
     }

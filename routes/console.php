@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\HelpChat;
 use App\Models\SiteVisit;
 use App\Services\CandidateStatsService;
 use App\Services\KnowledgeTutorService;
@@ -21,6 +22,8 @@ Artisan::command('stats:refresh {--full : Recompute every question instead of th
     $this->info("Knowledge Tutor difficulty updated for {$facts} facts.");
     $old = SiteVisit::prune();
     $this->info("Deleted {$old} visitor records older than ".SiteVisit::KEEP_MONTHS.' months.');
+    $chats = HelpChat::prune();
+    $this->info("Deleted {$chats} help chats older than ".HelpChat::KEEP_MONTHS.' months.');
 })->purpose('Refresh the candidate correct %, average time, subject averages and fact difficulty');
 
 Schedule::command('stats:refresh')->everyTenMinutes()->withoutOverlapping(30);

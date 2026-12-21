@@ -21,9 +21,13 @@ class LlmsTxtController extends Controller
 {
     public function __invoke(): Response
     {
-        $text = Cache::remember('llms-txt', now()->addHour(), fn (): string => $this->build());
+        return response(self::text(), 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+    }
 
-        return response($text, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+    /** The summary, cached for an hour (also the facts of the visitor help chat, App\Services\HelpChat). */
+    public static function text(): string
+    {
+        return Cache::remember('llms-txt', now()->addHour(), fn (): string => (new self)->build());
     }
 
     private function build(): string
