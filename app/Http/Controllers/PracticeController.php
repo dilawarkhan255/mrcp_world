@@ -205,7 +205,8 @@ class PracticeController extends Controller
         if ($ids === []) {
             return back()->with('status', 'There are no other MCQs on this topic yet.');
         }
-        $new = $practice->startFromQuestions($user, CurrentExam::content($request), $ids, PracticeSession::MODE_PRACTICE);
+        // In the order found (best match first); no subject, so it never replaces the subject's own unfinished session.
+        $new = $practice->startInOrder($user, CurrentExam::content($request), $ids, null, null);
 
         return redirect()->route('practice.show', $new);
     }

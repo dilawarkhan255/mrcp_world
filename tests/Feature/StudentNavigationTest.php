@@ -52,6 +52,7 @@ it('adds only subjects with published questions, ordered by name', function () {
 
     navQuestion($exam, $zeta);
     navQuestion($exam, $alpha);
+    navQuestion($exam, $alpha);
     navQuestion($exam, $hidden, null, ['is_published' => false]);
     navQuestion($exam, $draftOnly, $draftPaper);
     navQuestion($other, $elsewhere);
@@ -60,7 +61,9 @@ it('adds only subjects with published questions, ordered by name', function () {
     $subjects = array_slice($bank['children'], 1);
 
     expect(array_column($subjects, 'title'))->toBe(['Alpha', 'Zeta'])
-        ->and($subjects[0])->toBe(['title' => 'Alpha', 'icon' => 'Folder', 'href' => '/questions/subjects/alpha', 'match' => ['/questions/subjects/alpha'], 'locked' => false]);
+        ->and($subjects[0])->toBe(['title' => 'Alpha', 'icon' => 'Folder', 'href' => '/questions/subjects/alpha', 'match' => ['/questions/subjects/alpha'], 'locked' => false, 'subject' => true, 'count' => 2])
+        // The main bank count leaves out past paper MCQs; "Main MCQ Bank" shows the bank's total.
+        ->and($subjects[1]['count'])->toBe(1)->and($bank['children'][0]['count'])->toBe(3);
 });
 
 it('shows "Main MCQ Bank" once, then each subject as a single link', function () {

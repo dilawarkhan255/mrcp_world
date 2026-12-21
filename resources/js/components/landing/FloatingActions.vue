@@ -37,12 +37,12 @@ function toTop() {
             <button
                 v-show="scrolled"
                 type="button"
-                class="pointer-events-auto inline-flex size-11 items-center justify-center rounded-full border bg-card text-foreground shadow-lg transition-colors hover:bg-accent"
+                class="mw-fab pointer-events-auto inline-flex size-11 items-center justify-center rounded-full transition"
                 aria-label="Back to top"
                 title="Back to top"
                 @click="toTop"
             >
-                <ArrowUp class="size-5" aria-hidden="true" />
+                <ArrowUp class="size-5" stroke-width="2.5" aria-hidden="true" />
             </button>
         </Transition>
         <a

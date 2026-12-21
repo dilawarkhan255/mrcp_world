@@ -23,6 +23,8 @@ final class StudentNavigation
 
         $subjects = Category::where('exam_id', $exam->id)
             ->whereHas('questions', fn ($query) => $query->published())
+            // The main bank MCQs of each subject: the number on its row in the sidebar.
+            ->withCount(['questions as main_count' => fn ($query) => $query->published()->whereNull('past_paper_id')])
             ->orderBy('sort_order')->orderBy('name')
             ->get(['id', 'name', 'slug']);
 
@@ -32,6 +34,11 @@ final class StudentNavigation
             }
             // "Main MCQ Bank" appears once, first; each subject below it is one link. The subject's
             // page has its own Main MCQ Bank / Past Paper MCQs tabs, and both keep it highlighted.
+            foreach ($items[$index]['children'] ?? [] as $child => $node) {
+                if (($node['href'] ?? null) === '/questions/bank') {
+                    $items[$index]['children'][$child]['count'] = (int) $subjects->sum('main_count');
+                }
+            }
             foreach ($subjects as $subject) {
                 $items[$index]['children'][] = [
                     'title' => $subject->name,
@@ -39,6 +46,8 @@ final class StudentNavigation
                     'href' => "/questions/subjects/{$subject->slug}",
                     'match' => ["/questions/subjects/{$subject->slug}"],
                     'locked' => false,
+                    'subject' => true,
+                    'count' => (int) $subject->getAttribute('main_count'),
                 ];
             }
         }

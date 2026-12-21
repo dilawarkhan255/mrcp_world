@@ -351,6 +351,71 @@
     }
 }
 
+/* Question Bank subjects (NavSubjects.vue): a box that scrolls on its own, one line per subject,
+   the open one as a light blue row with a thin logo-colour bar on the left (like the admin sidebar). */
+.mw-subjects-box {
+    max-height: min(17rem, 40vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 2px;
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+    mask-image: linear-gradient(to bottom, transparent 0, #000 6px, #000 calc(100% - 10px), transparent 100%);
+}
+.mw-subjects-box:hover {
+    scrollbar-color: hsl(var(--muted-foreground) / 0.3) transparent;
+}
+.mw-subjects-box::-webkit-scrollbar {
+    width: 4px;
+}
+.mw-subjects-box::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: transparent;
+}
+.mw-subjects-box:hover::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.3);
+}
+.mw-subject-link {
+    position: relative;
+    font-size: 0.8125rem;
+    color: hsl(var(--sidebar-foreground) / 0.85);
+}
+.mw-subject-link[data-active='true'] {
+    background: hsl(var(--primary) / 0.1) !important;
+    color: hsl(var(--primary)) !important;
+    font-weight: 600;
+}
+.mw-subject-link[data-active='true']::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 5px;
+    bottom: 5px;
+    width: 3px;
+    border-radius: 9999px;
+    background: var(--logo-gradient-strong);
+}
+.dark .mw-subject-link[data-active='true'] {
+    background: hsl(var(--primary) / 0.18) !important;
+    color: hsl(var(--primary)) !important;
+}
+.mw-subject-count {
+    margin-left: auto;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    background: hsl(var(--muted));
+    padding: 0 0.4rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1.125rem;
+    color: hsl(var(--muted-foreground));
+    font-variant-numeric: tabular-nums;
+}
+.mw-subject-link[data-active='true'] .mw-subject-count {
+    background: hsl(var(--primary) / 0.15);
+    color: inherit;
+}
+
 /* The sidebar menu scrolls on its own, under the logo row, with a thin scrollbar. */
 .mw-sidebar-scroll {
     overscroll-behavior: contain;
@@ -550,6 +615,28 @@
 .mw-nav-item[data-active='true'] .mw-nav-icon,
 .mw-nav-item[data-active='true'] .lucide {
     stroke: currentColor;
+}
+/* Floating corner buttons of the public pages ("Ask us", Back to top): a plain face with a
+   logo-gradient border, clear in light and dark (never on a force-light page's dark mode). */
+.mw-fab {
+    --mw-fab-bg: #ffffff;
+    border: 2px solid transparent;
+    background:
+        linear-gradient(var(--mw-fab-bg), var(--mw-fab-bg)) padding-box,
+        var(--logo-gradient-strong) border-box;
+    color: #0f1b3d;
+    box-shadow: 0 8px 24px -8px rgb(15 23 42 / 0.35);
+}
+.mw-fab:hover {
+    --mw-fab-bg: #f1f5fb;
+}
+.dark .mw-fab:not(.force-light .mw-fab) {
+    --mw-fab-bg: #111a2e;
+    color: #e6eaf2;
+    box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.7);
+}
+.dark .mw-fab:not(.force-light .mw-fab):hover {
+    --mw-fab-bg: #1a2540;
 }
 /* Outline buttons with a logo-gradient border. */
 .mw-gradient-border {

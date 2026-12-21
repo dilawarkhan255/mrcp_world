@@ -214,12 +214,12 @@ function restart() {
 
         <button
             type="button"
-            class="mw-btn-primary inline-flex h-12 items-center gap-2 rounded-full pl-4 pr-5 text-sm font-semibold text-white shadow-lg ring-4 ring-primary/15 transition hover:scale-[1.03]"
+            class="mw-fab inline-flex h-12 items-center gap-2 rounded-full pl-4 pr-5 text-sm font-semibold transition hover:scale-[1.03]"
             :aria-expanded="open"
             @click="open = !open"
         >
             <X v-if="open" class="size-5" aria-hidden="true" />
-            <MessageCircleQuestion v-else class="size-5" aria-hidden="true" />
+            <MessageCircleQuestion v-else class="size-5 text-primary" aria-hidden="true" />
             {{ open ? 'Close' : 'Ask us' }}
         </button>
     </div>

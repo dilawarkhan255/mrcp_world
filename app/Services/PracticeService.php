@@ -95,11 +95,12 @@ class PracticeService
 
     /**
      * A practice session of a subject in the order the student sees its list, starting at the
-     * MCQ they clicked: Next then goes on through the subject instead of ending after one MCQ.
+     * MCQ they clicked: Next then goes on through the subject instead of ending after one MCQ. Also the
+     * "Similar MCQs" session (no subject or source, so it never counts as the subject's unfinished session).
      *
      * @param  list<int>  $questionIds  In the order of the session.
      */
-    public function startInOrder(User $user, Exam $exam, array $questionIds, int $categoryId, string $source): PracticeSession
+    public function startInOrder(User $user, Exam $exam, array $questionIds, ?int $categoryId, ?string $source): PracticeSession
     {
         $questionIds = array_slice(array_values(array_unique(array_map('intval', $questionIds))), 0, self::MAX_QUESTIONS);
         $questions = Question::published()->where('exam_id', $exam->id)->whereIn('id', $questionIds)->with('category:id,name')->get()->keyBy('id');

@@ -54,6 +54,12 @@ export interface NavNode {
     locked?: boolean;
     /** A heading in the sidebar (for example "More"), not a link. */
     section?: string;
+    /** The group lists the exam's subjects (Question Bank). */
+    subjects?: boolean;
+    /** A subject link of the Question Bank group. */
+    subject?: boolean;
+    /** Main bank MCQs of a subject (or of the whole bank), shown on its row. */
+    count?: number;
 }
 /** Subscription state of the selected exam's Qbank. */
 export interface AccessState {

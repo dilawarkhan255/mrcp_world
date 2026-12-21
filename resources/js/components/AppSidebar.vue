@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ExamSwitcher from '@/components/ExamSwitcher.vue';
 import NavFlyout from '@/components/NavFlyout.vue';
+import NavSubjects from '@/components/NavSubjects.vue';
 import NavSubTree from '@/components/NavSubTree.vue';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -143,7 +144,8 @@ watch(
                                 </SidebarMenuButton>
                             </CollapsibleTrigger>
                             <CollapsibleContent>
-                                <NavSubTree :nodes="item.children ?? []" />
+                                <NavSubjects v-if="item.subjects" :nodes="item.children ?? []" />
+                                <NavSubTree v-else :nodes="item.children ?? []" />
                             </CollapsibleContent>
                         </Collapsible>
                     </SidebarMenuItem>
