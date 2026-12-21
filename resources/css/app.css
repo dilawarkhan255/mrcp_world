@@ -381,9 +381,13 @@
     color: hsl(var(--sidebar-foreground) / 0.85);
 }
 .mw-subject-link[data-active='true'] {
-    background: hsl(var(--primary) / 0.1) !important;
-    color: hsl(var(--primary)) !important;
+    /* A soft, easy-on-the-eyes light blue (owner's request 2026-12-21). */
+    background: #f0f6ff !important;
+    color: #1d4ed8 !important;
     font-weight: 600;
+}
+.mw-subject-link:hover {
+    background: #f6f9fe;
 }
 .mw-subject-link[data-active='true']::before {
     content: '';
@@ -396,8 +400,11 @@
     background: var(--logo-gradient-strong);
 }
 .dark .mw-subject-link[data-active='true'] {
-    background: hsl(var(--primary) / 0.18) !important;
-    color: hsl(var(--primary)) !important;
+    background: rgb(59 130 246 / 0.12) !important;
+    color: #93c5fd !important;
+}
+.dark .mw-subject-link:hover {
+    background: rgb(255 255 255 / 0.04);
 }
 .mw-subject-count {
     margin-left: auto;
@@ -412,8 +419,12 @@
     font-variant-numeric: tabular-nums;
 }
 .mw-subject-link[data-active='true'] .mw-subject-count {
-    background: hsl(var(--primary) / 0.15);
-    color: inherit;
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+.dark .mw-subject-link[data-active='true'] .mw-subject-count {
+    background: rgb(59 130 246 / 0.2);
+    color: #bfdbfe;
 }
 
 /* The sidebar menu scrolls on its own, under the logo row, with a thin scrollbar. */
