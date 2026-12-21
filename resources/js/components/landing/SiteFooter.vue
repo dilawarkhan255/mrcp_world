@@ -14,13 +14,19 @@ const links = computed(() => page.props.links ?? { whatsapp: null, play_store: n
 const company = computed(() => page.props.company ?? { address: null, email: null, phone: null });
 const tel = computed(() => (company.value.phone ? 'tel:' + company.value.phone.replace(/[^\d+]/g, '') : ''));
 const year = new Date().getFullYear();
-/** Social pages from config/legal.php (SOCIAL_*_URL); only the ones set are shown, never a placeholder. */
+/**
+ * Social pages from config/legal.php (SOCIAL_*_URL). All four icons show (owner's choice 2026-12-21);
+ * one without a link is a plain icon marked "coming soon", never a dummy link.
+ */
 const socialIcons = { facebook: Facebook, instagram: Instagram, linkedin: Linkedin, youtube: Youtube } as const;
 const socialNames = { facebook: 'Facebook', instagram: 'Instagram', linkedin: 'LinkedIn', youtube: 'YouTube' } as const;
 const social = computed(() =>
-    (Object.keys(socialIcons) as (keyof typeof socialIcons)[])
-        .filter((key) => !!company.value.social?.[key])
-        .map((key) => ({ key, url: company.value.social![key]!, icon: socialIcons[key], name: socialNames[key] })),
+    (Object.keys(socialIcons) as (keyof typeof socialIcons)[]).map((key) => ({
+        key,
+        url: company.value.social?.[key] ?? null,
+        icon: socialIcons[key],
+        name: socialNames[key],
+    })),
 );
 const cardPayments = computed(() => !!page.props.payments?.card);
 /** Page sections (Home, Features, Subjects, Pricing, FAQ) live in the top bar only. */
@@ -85,9 +91,18 @@ const columns = [
                         <a :href="tel" class="font-semibold hover:text-foreground">{{ company.phone }}</a>
                     </p>
                 </address>
-                <ul v-if="social.length" class="flex flex-wrap gap-2" aria-label="Follow us">
+                <ul class="flex flex-wrap gap-2" aria-label="Follow us">
                     <li v-for="item in social" :key="item.key">
+                        <span
+                            v-if="!item.url"
+                            class="flex size-10 cursor-default items-center justify-center rounded-full border text-muted-foreground/70"
+                            :title="item.name + ': coming soon'"
+                        >
+                            <component :is="item.icon" class="size-[18px]" aria-hidden="true" />
+                            <span class="sr-only">{{ item.name }}: coming soon</span>
+                        </span>
                         <a
+                            v-else
                             :href="item.url"
                             target="_blank"
                             rel="noopener noreferrer"
