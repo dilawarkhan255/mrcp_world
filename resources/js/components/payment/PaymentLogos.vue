@@ -13,7 +13,7 @@ withDefaults(defineProps<{ size?: 'sm' | 'md' }>(), { size: 'md' });
         <svg
             viewBox="0 0 48 30"
             :class="size === 'sm' ? 'h-6' : 'h-7'"
-            class="w-auto rounded-[5px] border border-slate-200 bg-white"
+            class="mw-keep-white w-auto rounded-[5px] border border-slate-200 bg-white"
             role="listitem"
             aria-label="Visa"
         >
@@ -35,7 +35,7 @@ withDefaults(defineProps<{ size?: 'sm' | 'md' }>(), { size: 'md' });
         <svg
             viewBox="0 0 48 30"
             :class="size === 'sm' ? 'h-6' : 'h-7'"
-            class="w-auto rounded-[5px] border border-slate-200 bg-white"
+            class="mw-keep-white w-auto rounded-[5px] border border-slate-200 bg-white"
             role="listitem"
             aria-label="Mastercard"
         >
@@ -72,7 +72,7 @@ withDefaults(defineProps<{ size?: 'sm' | 'md' }>(), { size: 'md' });
         <svg
             viewBox="0 0 48 30"
             :class="size === 'sm' ? 'h-6' : 'h-7'"
-            class="w-auto rounded-[5px] border border-slate-200 bg-white"
+            class="mw-keep-white w-auto rounded-[5px] border border-slate-200 bg-white"
             role="listitem"
             aria-label="Google Pay"
         >

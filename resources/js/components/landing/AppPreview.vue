@@ -27,7 +27,9 @@ const points = ['Exam-style MCQs by subject', 'The answer and a detailed explana
                         <span class="size-3 rounded-full bg-[#ff5f57]"></span>
                         <span class="size-3 rounded-full bg-[#febc2e]"></span>
                         <span class="size-3 rounded-full bg-[#28c840]"></span>
-                        <span class="ml-3 hidden rounded-md border bg-white px-3 py-0.5 text-xs text-slate-500 sm:block">mrcpworld.com</span>
+                        <span class="mw-keep-white ml-3 hidden rounded-md border bg-white px-3 py-0.5 text-xs text-slate-500 sm:block"
+                            >mrcpworld.com</span
+                        >
                     </div>
                     <!-- The bottom fades out, so the screen reads as a window onto the app. -->
                     <div class="max-h-[680px] overflow-hidden [mask-image:linear-gradient(to_bottom,black_80%,transparent)] md:max-h-[560px]">
@@ -41,17 +43,17 @@ const points = ['Exam-style MCQs by subject', 'The answer and a detailed explana
                                 loading="lazy"
                                 decoding="async"
                                 alt="The MRCP World practice screen: an MRCP Part 1 question on acute pancreatitis answered correctly, with its explanation and the Extended Textbook and Image Atlas beside it"
-                                class="block h-auto w-full"
+                                class="block h-auto w-full dark:brightness-[0.92]"
                             />
                         </picture>
                     </div>
                 </div>
                 <!-- The same question on a phone (md and up; on a phone the page itself is the phone view). -->
                 <div
-                    class="mw-keep-white absolute -bottom-2 right-0 hidden w-[150px] rotate-2 rounded-[26px] border-[6px] border-slate-900 bg-slate-900 shadow-2xl md:block lg:w-[190px]"
+                    class="mw-keep-white absolute -bottom-2 right-0 hidden w-[150px] rotate-2 rounded-[26px] border-[6px] border-slate-900 bg-slate-900 shadow-2xl md:block lg:w-[190px] dark:border-slate-500 dark:bg-slate-500 dark:shadow-black/70 dark:ring-1 dark:ring-white/20"
                     aria-hidden="true"
                 >
-                    <span class="absolute left-1/2 top-1.5 z-10 h-1.5 w-12 -translate-x-1/2 rounded-full bg-slate-700"></span>
+                    <span class="absolute left-1/2 top-1.5 z-10 h-1.5 w-12 -translate-x-1/2 rounded-full bg-slate-700 dark:bg-slate-700"></span>
                     <img
                         src="/brand/app-practice-phone.webp"
                         width="600"
@@ -59,7 +61,7 @@ const points = ['Exam-style MCQs by subject', 'The answer and a detailed explana
                         loading="lazy"
                         decoding="async"
                         alt=""
-                        class="block h-auto w-full rounded-[20px]"
+                        class="block h-auto w-full rounded-[20px] dark:brightness-[0.92]"
                     />
                 </div>
                 <figcaption class="mt-4 text-center text-sm text-muted-soft">
