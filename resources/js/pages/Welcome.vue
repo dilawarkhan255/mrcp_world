@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppPreview from '@/components/landing/AppPreview.vue';
 import ExamGrid from '@/components/landing/ExamGrid.vue';
 import ExplanationSample from '@/components/landing/ExplanationSample.vue';
 import Faq from '@/components/landing/Faq.vue';
@@ -38,6 +39,7 @@ const demoHref = computed(() => (demoSlug.value ? '/exams/' + demoSlug.value + '
     <SeoHead :fallback="landingSeo.title" />
     <PublicLayout :app-name="appName" allow-dark :demo-href="demoHref">
         <Hero :demo-slug="demoSlug" :stats="stats" />
+        <AppPreview :demo-href="demoHref" />
         <ExamGrid :exams="exams" :plans="plans" />
         <ExplanationSample v-if="sample" :sample="sample" />
         <FeatureSplit id="features" tone="white" :title="landingCopy.features.textbook.title" :body="landingCopy.features.textbook.body">

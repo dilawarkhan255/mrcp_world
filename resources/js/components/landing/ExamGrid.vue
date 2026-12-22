@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ExamArt from '@/components/landing/ExamArt.vue';
 import { landingCopy } from '@/content/landing';
 import type { LandingExam, LandingPlan, LandingPlanGroup } from '@/types/landing';
 import { ArrowRight, BookOpen, FileText, Layers, PlayCircle } from 'lucide-vue-next';
@@ -20,6 +21,10 @@ function tileStyle(index: number): Record<string, string> {
 /** The exam's name without "Qbank" ("MRCP 1 Qbank" → "MRCP 1"), shown in the coloured tile. */
 function badge(exam: LandingExam): string {
     return exam.name.replace(/\s*qbank\s*/gi, ' ').trim() || exam.name;
+}
+/** MRCP Part 2 gets the blood film, every other exam the ECG strip. */
+function art(exam: LandingExam): 'ecg' | 'film' {
+    return exam.page === '/mrcp-part-2' ? 'film' : 'ecg';
 }
 /** Real totals only; a zero is left out rather than shown. */
 function figures(exam: LandingExam): { icon: typeof Layers; value: number; label: string }[] {
@@ -60,9 +65,12 @@ function cheapest(exam: LandingExam): LandingPlan | null {
                     :key="exam.id"
                     class="group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
                 >
-                    <!-- The logo gradient as a thin top edge. -->
-                    <span class="mw-stats-band absolute inset-x-0 top-0 h-1.5" aria-hidden="true"></span>
-                    <div class="flex flex-1 flex-col p-6 pt-7 sm:p-7 sm:pt-8">
+                    <!-- The logo gradient as a thin top edge, then a drawn picture of the exam's world. -->
+                    <span class="mw-stats-band absolute inset-x-0 top-0 z-10 h-1.5" aria-hidden="true"></span>
+                    <div class="h-28 overflow-hidden border-b sm:h-32">
+                        <ExamArt :kind="art(exam)" />
+                    </div>
+                    <div class="flex flex-1 flex-col p-6 sm:p-7">
                         <div class="flex items-start justify-between gap-4">
                             <div class="flex items-center gap-4">
                                 <span
