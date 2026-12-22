@@ -34,7 +34,19 @@
                     <p>Subjects: {{ implode(', ', $exam['subjects']) }}.</p>
                 @endif
                 <p><a href="{{ route('landing.demo', $exam['slug']) }}">Try free {{ $exam['name'] }} demo questions</a></p>
+                @if (! empty($exam['samples']))
+                    <p><a href="{{ url($exam['samples']) }}">Free {{ $exam['name'] }} sample questions with answers</a></p>
+                @endif
             </article>
+        @endforeach
+    </section>
+
+    <section>
+        <h2>{{ data_get($copy, 'why.heading') }}</h2>
+        <p>{{ data_get($copy, 'why.intro') }}</p>
+        @foreach ((array) data_get($copy, 'why.items', []) as $item)
+            <h3>{{ $item['title'] }}</h3>
+            <p>{{ $item['body'] }}</p>
         @endforeach
     </section>
 
@@ -51,6 +63,15 @@
         @foreach (['textbook', 'build', 'compare'] as $key)
             <h2>{{ data_get($copy, 'features.'.$key.'.title') }}</h2>
             <p>{{ data_get($copy, 'features.'.$key.'.body') }}</p>
+        @endforeach
+    </section>
+
+    <section>
+        <h2>{{ data_get($copy, 'tools.heading') }}</h2>
+        <p>{{ data_get($copy, 'tools.intro') }}</p>
+        @foreach ((array) data_get($copy, 'tools.items', []) as $item)
+            <h3>{{ $item['title'] }}</h3>
+            <p>{{ $item['body'] }}</p>
         @endforeach
     </section>
 

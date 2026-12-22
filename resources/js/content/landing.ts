@@ -37,6 +37,9 @@ export const landingCopy = {
         cta: 'Try this question in the free demo',
     },
     features: shared.features,
+    /** Why MRCP World (four true differences) and the study tools grid. */
+    why: shared.why,
+    tools: shared.tools,
     progress: {
         heading: 'Topic',
         attempted: 'Attempted',

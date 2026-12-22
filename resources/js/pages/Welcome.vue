@@ -10,10 +10,12 @@ import Hero from '@/components/landing/Hero.vue';
 import HowItWorks from '@/components/landing/HowItWorks.vue';
 import PricingPlans from '@/components/landing/PricingPlans.vue';
 import ScoreHistogram from '@/components/landing/ScoreHistogram.vue';
+import StudyTools from '@/components/landing/StudyTools.vue';
 import SubscribeSteps from '@/components/landing/SubscribeSteps.vue';
 import Testimonials from '@/components/landing/Testimonials.vue';
 import TextbookCard from '@/components/landing/TextbookCard.vue';
 import TopicProgressCard from '@/components/landing/TopicProgressCard.vue';
+import WhyUs from '@/components/landing/WhyUs.vue';
 import AcceptedCards from '@/components/payment/AcceptedCards.vue';
 import SeoHead from '@/components/SeoHead.vue';
 import { landingCopy, landingSeo } from '@/content/landing';
@@ -31,6 +33,8 @@ const props = defineProps<{
 }>();
 /** Every "free demo" button opens the first exam's demo; without an exam the top bar goes to the exams. */
 const demoSlug = computed(() => props.exams[0]?.slug ?? null);
+/** The first exam's free sample questions page, for the hero's "read sample questions" link. */
+const samplesHref = computed(() => props.exams.find((exam) => exam.samples)?.samples ?? null);
 const demoHref = computed(() => (demoSlug.value ? '/exams/' + demoSlug.value + '/demo' : '/#subjects'));
 </script>
 <template>
@@ -38,9 +42,10 @@ const demoHref = computed(() => (demoSlug.value ? '/exams/' + demoSlug.value + '
     <!-- The original landing design (centred hero, exams, three feature splits, plans), with the new top bar, footer and additions. -->
     <SeoHead :fallback="landingSeo.title" />
     <PublicLayout :app-name="appName" allow-dark :demo-href="demoHref">
-        <Hero :demo-slug="demoSlug" :stats="stats" />
+        <Hero :demo-slug="demoSlug" :stats="stats" :samples-href="samplesHref" />
         <AppPreview :demo-href="demoHref" />
         <ExamGrid :exams="exams" :plans="plans" />
+        <WhyUs />
         <ExplanationSample v-if="sample" :sample="sample" />
         <FeatureSplit id="features" tone="white" :title="landingCopy.features.textbook.title" :body="landingCopy.features.textbook.body">
             <TextbookCard />
@@ -51,6 +56,7 @@ const demoHref = computed(() => (demoSlug.value ? '/exams/' + demoSlug.value + '
         <FeatureSplit tone="white" :title="landingCopy.features.compare.title" :body="landingCopy.features.compare.body">
             <ScoreHistogram :histogram="histogram" />
         </FeatureSplit>
+        <StudyTools />
         <HowItWorks />
         <Testimonials />
         <!-- How to subscribe, right before the plans, so a newcomer sees the steps. -->

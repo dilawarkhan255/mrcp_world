@@ -8,7 +8,7 @@ import { computed } from 'vue';
  * The centred hero of the original landing design: badge, title, one paragraph and
  * two buttons, four true promises, then a line of real totals (MCQs, past papers, chapters, pictures).
  */
-const props = defineProps<{ demoSlug: string | null; stats?: LandingStats | null }>();
+const props = defineProps<{ demoSlug: string | null; stats?: LandingStats | null; samplesHref?: string | null }>();
 const copy = landingCopy.hero;
 /** One icon per promise, in the order of landing-copy.json (Stripe, instant access, any device, NICE/WHO). */
 const trustIcons = [Lock, Zap, Smartphone, CheckCircle2];
@@ -51,6 +51,12 @@ function rounded(value: number): string {
                     {{ copy.secondary }}
                 </a>
             </div>
+            <p v-if="samplesHref" class="mt-4 text-sm text-muted-strong">
+                Or
+                <a :href="samplesHref" class="font-semibold text-dark-teal underline-offset-4 hover:underline"
+                    >read free sample questions with answers</a
+                >, no account needed.
+            </p>
             <ul class="mx-auto mt-8 flex max-w-3xl flex-wrap items-center justify-center gap-x-6 gap-y-3 text-sm font-medium text-muted-strong">
                 <li v-for="(promise, index) in copy.trust" :key="promise" class="inline-flex items-center gap-2">
                     <component :is="trustIcons[index] ?? CheckCircle2" class="size-4 shrink-0 text-teal" aria-hidden="true" />

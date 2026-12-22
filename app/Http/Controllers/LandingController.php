@@ -14,6 +14,7 @@ use App\Support\ExamPage;
 use App\Support\PublicCache;
 use App\Support\QuestionContent;
 use App\Support\ResumePrompt;
+use App\Support\SampleQuestions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -90,7 +91,14 @@ class LandingController extends Controller
             'paper_count' => (int) ($papers[$exam->contentId()] ?? 0),
             'subjects' => $subjectNames->get($exam->contentId(), collect())->pluck('name')->values()->all(),
             'page' => ExamPage::urlFor($exam->qbank?->slug),
+            'samples' => self::samplesUrl(ExamPage::urlFor($exam->qbank?->slug)),
         ])->all();
+    }
+
+    /** The exam page's free sample questions (/mrcp-part-1/sample-questions), when it has some. */
+    private static function samplesUrl(?string $page): ?string
+    {
+        return $page !== null && SampleQuestions::data(ltrim($page, '/')) !== null ? $page.'/sample-questions' : null;
     }
 
     /** Longest explanation excerpt shown on the home page, in characters of Markdown. */

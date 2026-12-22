@@ -297,7 +297,7 @@ it('gives the landing page a theme switch, a WhatsApp button and a back-to-top b
         // Exam cards show the exam's name ("MRCP 1"), not a short code.
         ->and(file_get_contents(resource_path('js/components/landing/ExamGrid.vue')))->toContain('{{ badge(exam) }}')->toContain('qbank')
         // The hero shows the real totals (MCQs, past papers, chapters, Image Atlas pictures).
-        ->and(file_get_contents(resource_path('js/pages/Welcome.vue')))->toContain('<Hero :demo-slug="demoSlug" :stats="stats" />')
+        ->and(file_get_contents(resource_path('js/pages/Welcome.vue')))->toContain('<Hero :demo-slug="demoSlug" :stats="stats" :samples-href="samplesHref" />')
         // Four true promises under the hero buttons, and the exam cards get the real plans for "From £8".
         ->and(file_get_contents(resource_path('js/components/landing/Hero.vue')))->toContain('copy.trust')
         ->and(file_get_contents(resource_path('js/pages/Welcome.vue')))->toContain('<ExamGrid :exams="exams" :plans="plans" />')

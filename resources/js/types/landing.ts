@@ -12,6 +12,8 @@ export interface LandingExam {
     subjects?: string[];
     /** The exam's own public page (/mrcp-part-1, /mrcp-part-2), when it has one. */
     page?: string | null;
+    /** Its free sample questions page, when it has free demo MCQs. */
+    samples?: string | null;
 }
 
 /** Real totals shown on the landing page. */

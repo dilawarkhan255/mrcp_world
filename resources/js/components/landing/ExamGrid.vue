@@ -135,9 +135,12 @@ function cheapest(exam: LandingExam): LandingPlan | null {
                                 <ArrowRight class="size-4 transition group-hover:translate-x-0.5" aria-hidden="true" />
                             </a>
                         </div>
-                        <a v-if="exam.page" :href="exam.page" class="mt-4 self-center text-sm font-semibold text-teal hover:underline">
-                            More about the {{ badge(exam) }} question bank →
-                        </a>
+                        <p v-if="exam.page || exam.samples" class="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm font-semibold">
+                            <a v-if="exam.samples" :href="exam.samples" class="text-teal hover:underline">Free sample questions</a>
+                            <a v-if="exam.page" :href="exam.page" class="text-teal hover:underline"
+                                >More about the {{ badge(exam) }} question bank →</a
+                            >
+                        </p>
                     </div>
                 </article>
             </div>

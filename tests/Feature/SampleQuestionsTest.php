@@ -79,3 +79,17 @@ it('answers 404 when the exam has no free demo MCQs or the Qbank is inactive', f
     Qbank::where('slug', 'qbank-1')->firstOrFail()->update(['is_active' => false]);
     $this->get('/mrcp-part-1/sample-questions')->assertNotFound();
 });
+
+it('links the home page to the sample questions and shows the why and study tools sections in its first HTML', function () {
+    $this->get('/')->assertInertia(fn (Assert $page) => $page->where('exams.0.samples', null));
+
+    $exam = sampleExam('qbank-1');
+    sampleQuestion($exam, Category::create(['exam_id' => $exam->contentId(), 'name' => 'Cardiology', 'slug' => 'cardiology']), 'DEMO1');
+
+    $this->get('/')->assertInertia(fn (Assert $page) => $page->where('exams.0.samples', '/mrcp-part-1/sample-questions'));
+    expect($this->get('/')->getContent())
+        ->toContain('Free '.$exam->name.' sample questions with answers')
+        ->toContain('Why students choose MRCP World')
+        ->toContain('Everything you need to pass, in one place')
+        ->toContain('Mistake Coach');
+});

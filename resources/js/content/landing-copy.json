@@ -28,6 +28,32 @@
         "heading": "Choose your exam",
         "intro": "Pick the exam you are sitting. MRCP 1 is in the MRCPWorld 1 Qbank and MRCP 2 in the MRCPWorld 2 Qbank."
     },
+    "why": {
+        "heading": "Why students choose MRCP World",
+        "intro": "Built for the UK MRCP written exams, with everything you need beside each question.",
+        "items": [
+            {
+                "icon": "explain",
+                "title": "Explanations that teach",
+                "body": "Every answer says why it is right and why the other options are wrong, and cites NICE and WHO guidance where it applies."
+            },
+            {
+                "icon": "book",
+                "title": "Textbook and images beside every MCQ",
+                "body": "After you answer, the matching Extended Textbook chapters and Image Atlas pictures open next to the question."
+            },
+            {
+                "icon": "ai",
+                "title": "An AI tutor when you are stuck",
+                "body": "Ask about any question once you have answered it, and get a clear answer in seconds."
+            },
+            {
+                "icon": "card",
+                "title": "Pay once, no automatic renewal",
+                "body": "Choose 3 or 5 months. You pay by card through Stripe and nothing renews on its own."
+            }
+        ]
+    },
     "features": {
         "textbook": {
             "title": "A textbook that follows the syllabus",
@@ -41,6 +67,52 @@
             "title": "Am I on track? See how you compare",
             "body": "After each answer, see how other candidates answered the same question. Your performance page tracks accuracy by subject and by day, and the weekly leaderboard shows where you stand."
         }
+    },
+    "tools": {
+        "heading": "Everything you need to pass, in one place",
+        "intro": "Beyond the question bank, these tools help you revise the right things at the right time.",
+        "items": [
+            {
+                "icon": "timer",
+                "title": "Timed mock exams",
+                "body": "Sit a full mock against the clock; answers are revealed when it ends."
+            },
+            {
+                "icon": "papers",
+                "title": "Past paper MCQs",
+                "body": "Practise the past paper sets as well as the main bank, with your progress saved."
+            },
+            {
+                "icon": "cards",
+                "title": "Knowledge Tutor flashcards",
+                "body": "High-yield facts with spaced repetition, so you review each one just before you forget it."
+            },
+            {
+                "icon": "coach",
+                "title": "Mistake Coach",
+                "body": "Your recent wrong answers by subject and topic, with the questions to try again."
+            },
+            {
+                "icon": "gauge",
+                "title": "Exam readiness",
+                "body": "A score from your accuracy and coverage in each subject, weighted like the bank."
+            },
+            {
+                "icon": "users",
+                "title": "Challenge a friend",
+                "body": "Send a link to 5, 10 or 20 MCQs and see who scores higher."
+            },
+            {
+                "icon": "flask",
+                "title": "Lab values",
+                "body": "Normal ranges one tap or the L key away while you practise."
+            },
+            {
+                "icon": "calendar",
+                "title": "Exam countdown",
+                "body": "Set your exam date and see the days left and the MCQs to do each day."
+            }
+        ]
     },
     "how": {
         "heading": "How it works",
