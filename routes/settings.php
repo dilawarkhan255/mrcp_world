@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Settings\DevicesController;
 use App\Http\Controllers\Settings\LeaderboardSettingsController;
 use App\Http\Controllers\Settings\PasswordController;
 use App\Http\Controllers\Settings\ProfileController;
@@ -20,6 +21,10 @@ Route::middleware('auth')->group(function () {
 
     Route::get('settings/password', [PasswordController::class, 'edit'])->name('password.edit');
     Route::put('settings/password', [PasswordController::class, 'update'])->middleware('throttle:6,1')->name('password.update');
+
+    // The devices this account is used on (one account, one person: App\Services\DeviceGuard).
+    Route::get('settings/devices', [DevicesController::class, 'edit'])->middleware('device')->name('devices.edit');
+    Route::delete('settings/devices/{device}', [DevicesController::class, 'destroy'])->whereNumber('device')->middleware(['device', 'throttle:10,1'])->name('devices.destroy');
 
     Route::get('settings/appearance', function () {
         return Inertia::render('settings/Appearance');

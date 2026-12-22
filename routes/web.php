@@ -9,6 +9,7 @@ use App\Http\Controllers\ChallengeController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DeviceLimitController;
 use App\Http\Controllers\ExamDateController;
 use App\Http\Controllers\ExamDemoController;
 use App\Http\Controllers\ExamPageController;
@@ -116,7 +117,11 @@ Route::post('/stripe/webhook', StripeWebhookController::class)->middleware('thro
 // Suspicious actions reported by the content protection script (logged per student, read in the admin panel).
 Route::post('/protection/events', [ProtectionEventController::class, 'store'])->middleware(['auth', 'throttle:20,1'])->name('protection.event');
 
-Route::middleware(['auth', 'verified', 'subscribed'])->group(function () {
+// The account is already used on all its devices: remove one with the password (App\Services\DeviceGuard).
+Route::get('/devices/limit', [DeviceLimitController::class, 'show'])->name('devices.limit');
+Route::post('/devices/limit', [DeviceLimitController::class, 'update'])->middleware('throttle:5,1')->name('devices.limit.update');
+
+Route::middleware(['auth', 'verified', 'subscribed', 'device'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::put('/exam-date', [ExamDateController::class, 'update'])->middleware('throttle:20,1')->name('exam-date.update');
     Route::post('/exam', SelectExamController::class)->name('exam.select');

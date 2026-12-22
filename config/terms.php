@@ -29,7 +29,7 @@ return [
         ],
         [
             'title' => 'Your account',
-            'body' => 'You need an account to subscribe. Give us accurate details and keep your password private. An account is for one person only: sharing it, or letting others use it, is not allowed. You are responsible for what is done with your account. You can delete your account at any time in Settings.',
+            'body' => 'You need an account to subscribe. Give us accurate details and keep your password private. An account is for one person only: sharing it, or letting others use it, is not allowed. It works on a small number of your own devices, one at a time; you can see and change them in Settings → Devices. You are responsible for what is done with your account. You can delete your account at any time in Settings.',
         ],
         [
             'title' => 'Subscriptions and payment',

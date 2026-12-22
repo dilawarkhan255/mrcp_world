@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\DeviceLimitController;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\Exam;
+use App\Models\User;
+use App\Services\DeviceGuard;
 use App\Services\SubscriptionService;
 use App\Support\CurrentExam;
 use Illuminate\Http\RedirectResponse;
@@ -42,6 +45,15 @@ class AuthenticatedSessionController extends Controller
     public function store(LoginRequest $request): RedirectResponse|\Symfony\Component\HttpFoundation\Response
     {
         $request->authenticate();
+
+        // One account, one person: a further device is stopped here, before the other device's
+        // session is ended, and shown the device limit page (App\Services\DeviceGuard).
+        $user = $request->user();
+        if ($user instanceof User && ! app(DeviceGuard::class)->check($request, $user, login: true)) {
+            DeviceLimitController::signOut($request, $user);
+
+            return $request->header('X-Inertia') ? Inertia::location(route('devices.limit')) : redirect()->route('devices.limit');
+        }
 
         $request->session()->regenerate();
         $this->endOtherDevices($request);

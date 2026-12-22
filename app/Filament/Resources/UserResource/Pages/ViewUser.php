@@ -39,6 +39,8 @@ class ViewUser extends ViewRecord
 
                     return redirect(Impersonation::startUrl($admin, $record));
                 }),
+            UserResource::resetDevicesAction(Actions\Action::class),
+            UserResource::clearFlagAction(Actions\Action::class),
             Actions\EditAction::make()
                 ->using(fn (User $record, array $data): User => UserResource::saveAccount($record, $data)),
         ];

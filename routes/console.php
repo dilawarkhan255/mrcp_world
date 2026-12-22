@@ -3,6 +3,7 @@
 use App\Models\HelpChat;
 use App\Models\SiteVisit;
 use App\Services\CandidateStatsService;
+use App\Services\DeviceGuard;
 use App\Services\KnowledgeTutorService;
 use App\Services\SubscriptionService;
 use App\Support\QuestionDiagram;
@@ -24,6 +25,8 @@ Artisan::command('stats:refresh {--full : Recompute every question instead of th
     $this->info("Deleted {$old} visitor records older than ".SiteVisit::KEEP_MONTHS.' months.');
     $chats = HelpChat::prune();
     $this->info("Deleted {$chats} help chats older than ".HelpChat::KEEP_MONTHS.' months.');
+    $signIns = DeviceGuard::prune();
+    $this->info("Deleted {$signIns} old sign-in and removed device records.");
 })->purpose('Refresh the candidate correct %, average time, subject averages and fact difficulty');
 
 Schedule::command('stats:refresh')->everyTenMinutes()->withoutOverlapping(30);

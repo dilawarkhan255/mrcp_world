@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureKnownDevice;
 use App\Http\Middleware\EnsureQbankAccess;
 use App\Http\Middleware\EnsureSubscribed;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -24,7 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         // Every response, including the admin panel, JSON and the webhook.
         $middleware->append(SecurityHeaders::class);
-        $middleware->alias(['qbank' => EnsureQbankAccess::class, 'subscribed' => EnsureSubscribed::class, 'content.guard' => WatchContentReads::class]);
+        $middleware->alias(['qbank' => EnsureQbankAccess::class, 'subscribed' => EnsureSubscribed::class, 'content.guard' => WatchContentReads::class, 'device' => EnsureKnownDevice::class]);
         // Stripe signs its webhook instead (StripeWebhookController).
         $middleware->validateCsrfTokens(except: ['stripe/webhook']);
         $middleware->web(append: [

@@ -110,6 +110,16 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
         return $this->avatar;
     }
 
+    /**
+     * The browsers this student signed in on (App\Services\DeviceGuard).
+     *
+     * @return HasMany<UserDevice, $this>
+     */
+    public function devices(): HasMany
+    {
+        return $this->hasMany(UserDevice::class);
+    }
+
     /** @return HasMany<Subscription, $this> */
     public function subscriptions(): HasMany
     {
@@ -128,6 +138,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
             'password' => 'hashed',
             'leaderboard_opt_in' => 'boolean',
             'exam_date' => 'date',
+            'suspicious_at' => 'datetime',
         ];
     }
 

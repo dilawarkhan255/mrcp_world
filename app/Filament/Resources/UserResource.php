@@ -5,14 +5,19 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\UserResource\Pages\ManageUsers;
 use App\Filament\Resources\UserResource\Pages\ViewUser;
 use App\Filament\Support\CrudActions;
+use App\Models\DeviceLogin;
 use App\Models\Plan;
 use App\Models\Qbank;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Models\UserDevice;
+use App\Services\DeviceGuard;
 use App\Services\SubscriptionService;
 use App\Support\Impersonation;
 use App\Support\RoleGuard;
+use App\Support\VisitorCountry;
 use Closure;
+use Filament\Actions\Action;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Infolists;
@@ -190,6 +195,30 @@ class UserResource extends Resource
                             ->formatStateUsing(fn ($state, Subscription $record): string => strtoupper((string) ($record->currency ?: 'GBP')).' '.number_format((float) $state, 2)),
                     ])->placeholder('No subscriptions.'),
             ]),
+            // One account, one person (App\Services\DeviceGuard).
+            Infolists\Components\Section::make('Devices and sign-ins')->icon('heroicon-o-device-phone-mobile')->schema([
+                Infolists\Components\TextEntry::make('suspicious_reason')->label('Possibly shared')->color('warning')
+                    ->visible(fn (User $record): bool => $record->suspicious_at !== null)
+                    ->formatStateUsing(fn (User $record): string => $record->suspicious_reason.' (flagged '.$record->suspicious_at?->format('j M Y, H:i').')'),
+                Infolists\Components\RepeatableEntry::make('devices')->hiddenLabel()->columns(4)
+                    ->state(fn (User $record) => $record->devices()->orderByRaw('removed_at IS NULL DESC')->latest('last_seen_at')->limit(10)->get())
+                    ->schema([
+                        Infolists\Components\TextEntry::make('name')->label('Device')->weight('bold'),
+                        Infolists\Components\TextEntry::make('country')->label('Country')
+                            ->formatStateUsing(fn (?string $state): string => VisitorCountry::name($state))->placeholder('Unknown'),
+                        Infolists\Components\TextEntry::make('last_seen_at')->label('Last used')->since()->placeholder('—'),
+                        Infolists\Components\TextEntry::make('state')->label('Status')->badge()
+                            ->state(fn (UserDevice $record): string => $record->removed_at === null ? 'In use' : 'Removed by '.$record->removed_by)
+                            ->color(fn (UserDevice $record): string => $record->removed_at === null ? 'success' : 'gray'),
+                    ])->placeholder('No devices yet.'),
+                Infolists\Components\TextEntry::make('sign_ins')->label('Sign-ins in the last 30 days')
+                    ->state(function (User $record): string {
+                        $rows = DeviceLogin::where('user_id', $record->id)->where('created_at', '>=', now()->subDays(30))->get(['country', 'blocked']);
+                        $countries = $rows->pluck('country')->filter()->unique()->map(fn (string $code): string => VisitorCountry::name($code))->join(', ');
+
+                        return $rows->where('blocked', false)->count().' signed in, '.$rows->where('blocked', true)->count().' blocked'.($countries !== '' ? ' · '.$countries : '');
+                    }),
+            ]),
             Infolists\Components\Section::make('Practice')->icon('heroicon-o-chart-bar')->columns(4)->schema([
                 Infolists\Components\TextEntry::make('sessions_total')->label('Sessions')
                     ->state(fn (User $record): int => (int) self::activity($record)?->sessions),
@@ -229,8 +258,15 @@ class UserResource extends Resource
                 ->state(fn (User $record): bool => $record->email_verified_at !== null),
             Tables\Columns\TextColumn::make('subscriptions_count')->label('Active Qbanks')
                 ->state(fn (User $record): int => (int) ($record->getAttribute('active_subscriptions') ?? 0))->alignCenter(),
+            // One account, one person (App\Services\DeviceGuard): an account that looks shared.
+            Tables\Columns\IconColumn::make('suspicious_at')->label('Shared?')->alignCenter()
+                ->state(fn (User $record): bool => $record->suspicious_at !== null)
+                ->icon(fn (bool $state): ?string => $state ? 'heroicon-o-exclamation-triangle' : null)->color('warning')
+                ->tooltip(fn (User $record): ?string => $record->suspicious_reason),
             Tables\Columns\TextColumn::make('created_at')->label('Registered')->since()->sortable(),
         ])->filters([
+            Tables\Filters\Filter::make('suspicious')->label('Possibly shared')
+                ->query(fn (Builder $query) => $query->whereNotNull('suspicious_at')),
             Tables\Filters\SelectFilter::make('roles')->relationship('roles', 'name')->multiple()->preload(),
             Tables\Filters\TernaryFilter::make('email_verified_at')->label('Email verified')->nullable(),
             Tables\Filters\Filter::make('subscribed')->label('Has an active subscription')
@@ -254,6 +290,8 @@ class UserResource extends Resource
                 }),
             self::grantAccessAction(),
             self::passwordResetAction(),
+            self::resetDevicesAction(Tables\Actions\Action::class),
+            self::clearFlagAction(Tables\Actions\Action::class),
             Tables\Actions\Action::make('removeFromLeaderboard')->iconButton()->label('Remove from leaderboard')->icon('heroicon-o-trophy')->color('gray')
                 ->visible(fn (User $record): bool => $record->leaderboard_opt_in)
                 ->authorize(fn (User $record): bool => auth()->user()?->can('update', $record) ?? false)
@@ -305,6 +343,49 @@ class UserResource extends Resource
                 $active = app(SubscriptionService::class)->activate($subscription, $admin, (int) $data['days']);
                 Notification::make()->success()->title('Access open until '.$active->ends_at?->toFormattedDateString())->send();
             });
+    }
+
+    /**
+     * Sign the account out of every device, so the student can start again on the ones they use
+     * (for example after getting a new phone). It does not count as one of the student's changes.
+     *
+     * @param  class-string<Tables\Actions\Action>|class-string<Action>  $class
+     */
+    public static function resetDevicesAction(string $class): Tables\Actions\Action|Action
+    {
+        $action = $class::make('resetDevices')->label('Reset devices')->icon('heroicon-o-device-phone-mobile')->color('gray')
+            ->visible(fn (User $record): bool => self::isStudentAccount($record))
+            ->authorize(fn (User $record): bool => auth()->user()?->can('update', $record) ?? false)
+            ->requiresConfirmation()
+            ->modalHeading('Reset this account\'s devices?')
+            ->modalDescription('Every device is removed and signed out on its next page. The next devices the student logs in on are added again, up to the limit.')
+            ->modalSubmitActionLabel('Reset devices')
+            ->action(function (User $record): void {
+                $count = app(DeviceGuard::class)->resetByAdmin($record);
+                Notification::make()->success()->title($count.' device'.($count === 1 ? '' : 's').' removed')->send();
+            });
+
+        return $action instanceof Tables\Actions\Action ? $action->iconButton() : $action;
+    }
+
+    /**
+     * Clear the "possibly shared" flag after looking into it.
+     *
+     * @param  class-string<Tables\Actions\Action>|class-string<Action>  $class
+     */
+    public static function clearFlagAction(string $class): Tables\Actions\Action|Action
+    {
+        $action = $class::make('clearSharedFlag')->label('Clear "possibly shared"')->icon('heroicon-o-check-badge')->color('warning')
+            ->visible(fn (User $record): bool => $record->suspicious_at !== null)
+            ->authorize(fn (User $record): bool => auth()->user()?->can('update', $record) ?? false)
+            ->requiresConfirmation()
+            ->modalDescription(fn (User $record): string => 'Reason: '.$record->suspicious_reason.' Clear the flag once you have looked into it; it comes back if it happens again.')
+            ->action(function (User $record): void {
+                $record->forceFill(['suspicious_at' => null, 'suspicious_reason' => null])->save();
+                Notification::make()->success()->title('Flag cleared')->send();
+            });
+
+        return $action instanceof Tables\Actions\Action ? $action->iconButton() : $action;
     }
 
     /** A student (or roleless) account, read from the roles the list already loads: no query per row. */

@@ -130,6 +130,18 @@ return [
         'days' => (int) env('REFERRAL_DAYS', 30),
     ],
 
+    // One account, one person (App\Services\DeviceGuard, owner's choice 2026-12-22): a student account
+    // works on `limit` devices (one at a time); a further device is blocked until the student removes one
+    // (at most `removals_per_month` in 30 days). An account is flagged as possibly shared after sign-ins
+    // from `flag_countries` countries in 30 days or `flag_blocked` blocked devices in 7 days.
+    'devices' => [
+        'enabled' => (bool) env('DEVICE_LIMIT', true),
+        'limit' => (int) env('DEVICE_LIMIT_COUNT', 2),
+        'removals_per_month' => (int) env('DEVICE_REMOVALS_PER_MONTH', 2),
+        'flag_countries' => 3,
+        'flag_blocked' => 3,
+    ],
+
     // The visitor help chat on the public pages (App\Services\HelpChat, 2026-12-21): Claude answers
     // about the site from its own facts; needs ANTHROPIC_API_KEY. Limits keep the cost small.
     'help_chat' => [

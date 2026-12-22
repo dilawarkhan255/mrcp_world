@@ -28,6 +28,10 @@ return [
             'body' => 'Set only if you tick "Remember me" when you log in, so you stay logged in on that device. Logging out removes it.',
         ],
         [
+            'title' => 'Device cookie (mw_device)',
+            'body' => 'Recognises the browser you log in on, so your account can be used only on your own devices (an account is for one person). It holds a random code, lasts five years and is never used for tracking or adverts. You can see and remove your devices in Settings → Devices.',
+        ],
+        [
             'title' => 'Sidebar cookie',
             'body' => 'Remembers whether the sidebar of the student app is open or closed.',
         ],

@@ -15,6 +15,10 @@ const sidebarNavItems: NavItem[] = [
         href: '/settings/password',
     },
     {
+        title: 'Devices',
+        href: '/settings/devices',
+    },
+    {
         title: 'Appearance',
         href: '/settings/appearance',
     },
