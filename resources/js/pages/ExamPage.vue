@@ -17,6 +17,7 @@ const props = defineProps<{
     name: string;
     exam: { name: string; slug: string };
     qbank: string;
+    page: string;
     stats: { questions: number; papers: number; subjects: number; chapters: number; images: number };
     demo: number;
     subjects: { name: string; questions: number }[];
@@ -80,7 +81,10 @@ const features = computed(() => [
                         >See plans</a
                     >
                 </div>
-                <p v-if="demo" class="mt-3 text-sm text-muted-soft">{{ demo }} free questions with answers and explanations, no account needed.</p>
+                <p v-if="demo" class="mt-3 text-sm text-muted-soft">
+                    {{ demo }} free questions with answers and explanations, no account needed.
+                    <a :href="'/' + page + '/sample-questions'" class="font-semibold text-dark-teal hover:underline">Read the sample questions</a>
+                </p>
             </div>
 
             <div v-if="figures.length" class="mx-auto w-full max-w-5xl px-5 pb-12 md:px-8">

@@ -18,7 +18,7 @@ final class Seo
      * Public pages search engines may index. Not the sign-up form or the cookie page: Google listed
      * /register?exam=… and /cookie-settings in results with nothing to read (2026-12-21).
      */
-    private const INDEXED = ['home', 'landing.demo', 'legal.terms', 'legal.privacy', 'legal.refunds', 'contact', 'about', 'how-to-subscribe', 'exam-page'];
+    private const INDEXED = ['home', 'landing.demo', 'legal.terms', 'legal.privacy', 'legal.refunds', 'contact', 'about', 'how-to-subscribe', 'exam-page', 'sample-questions'];
 
     /**
      * @return array{title: string, description: string, canonical: string, robots: string, image: string, json_ld: string}
@@ -42,6 +42,7 @@ final class Seo
             'json_ld' => match ($route) {
                 'home' => self::structuredData($name, $url),
                 'exam-page' => self::examPageData((string) $request->route('page'), $url),
+                'sample-questions' => self::sampleQuestionsData((string) $request->route('page'), $url),
                 default => '',
             },
         ];
@@ -67,6 +68,7 @@ final class Seo
             'legal.privacy' => ['Privacy notice - '.$name, 'How '.$name.' collects, uses and protects your personal data.'],
             'legal.refunds' => ['Refund policy - '.$name, 'When you can get your money back for a '.$name.' subscription, and how to ask.'],
             'exam-page' => self::examPage($request, $name),
+            'sample-questions' => self::sampleQuestions($request, $name),
             'how-to-subscribe' => ['How to subscribe - '.$name, 'How to buy a '.$name.' Qbank in four steps: choose your Qbank and sign up, pay by card, confirm your email and start revising.'],
             'about' => ['About us - '.$name, $name.' is an online question bank for the MRCP Part 1 and MRCP Part 2 written exams: exam-style MCQs with detailed explanations, past papers and timed mocks.'],
             'contact' => ['Contact - '.$name, 'Contact the '.$name.' team about subscriptions, payments or the MRCP question bank.'],
@@ -190,6 +192,83 @@ final class Seo
             $page['name'].' Question Bank - '.$count.'Practice Questions | '.$name,
             $page['name'].' question bank: '.$count.'exam-style MCQs with detailed explanations citing NICE and WHO guidance, past papers and timed mocks. Try free '.$page['name'].' sample questions.',
         ];
+    }
+
+    /** @return array{0: string, 1: string} */
+    private static function sampleQuestions(Request $request, string $name): array
+    {
+        $page = SampleQuestions::data((string) $request->route('page'));
+        if ($page === null) {
+            return [$name, ''];
+        }
+        $count = count($page['questions']);
+
+        return [
+            $page['name'].' Sample Questions with Answers (Free) | '.$name,
+            $count.' free '.$page['name'].' sample questions with answers and detailed explanations citing NICE and WHO guidance. Exam-style MCQs from the '.$name.' question bank.',
+        ];
+    }
+
+    /**
+     * The sample questions as a quiz (each MCQ with its options and correct answer) and the breadcrumbs,
+     * from the same MCQs the page shows.
+     */
+    private static function sampleQuestionsData(string $slug, string $url): string
+    {
+        $page = SampleQuestions::data($slug);
+        if ($page === null) {
+            return '';
+        }
+        $questions = [];
+        foreach ($page['questions'] as $question) {
+            $wrong = [];
+            foreach ((array) $question['options'] as $key => $text) {
+                if ($key !== $question['correct_option']) {
+                    $wrong[] = ['@type' => 'Answer', 'text' => $key.'. '.$text];
+                }
+            }
+            $questions[] = [
+                '@type' => 'Question',
+                'eduQuestionType' => 'Multiple choice',
+                'text' => self::plain((string) $question['body_html']),
+                'suggestedAnswer' => $wrong,
+                'acceptedAnswer' => [
+                    '@type' => 'Answer',
+                    'text' => $question['correct_option'].'. '.$question['options'][$question['correct_option']],
+                    'answerExplanation' => ['@type' => 'Comment', 'text' => mb_substr(self::plain((string) $question['explanation_html']), 0, 1000)],
+                ],
+            ];
+        }
+        $data = [
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                [
+                    '@type' => 'Quiz',
+                    'name' => $page['name'].' sample questions',
+                    'about' => ['@type' => 'Thing', 'name' => 'MRCP (UK) '.$page['part'].' written exam'],
+                    'educationalAlignment' => ['@type' => 'AlignmentObject', 'alignmentType' => 'educationalSubject', 'targetName' => 'Internal medicine'],
+                    'hasPart' => $questions,
+                ],
+                [
+                    '@type' => 'BreadcrumbList',
+                    'itemListElement' => [
+                        ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => $url.'/'],
+                        ['@type' => 'ListItem', 'position' => 2, 'name' => $page['name'].' Question Bank', 'item' => $url.'/'.$slug],
+                        ['@type' => 'ListItem', 'position' => 3, 'name' => 'Sample questions', 'item' => $url.'/'.$slug.'/sample-questions'],
+                    ],
+                ],
+            ],
+        ];
+
+        return (string) json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG);
+    }
+
+    /** Rendered HTML as one line of plain text. */
+    private static function plain(string $html): string
+    {
+        $text = html_entity_decode(strip_tags(str_replace(['</p>', '<br>', '<br />', '</li>'], ' ', $html)), ENT_QUOTES | ENT_HTML5);
+
+        return trim((string) preg_replace('/\s+/u', ' ', $text));
     }
 
     /** FAQ and breadcrumb data of an exam's page, from the same answers the page shows. */

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Exam;
 use App\Support\ExamPage;
+use App\Support\SampleQuestions;
 use Illuminate\Http\Response;
 
 class SitemapController extends Controller
@@ -19,6 +20,9 @@ class SitemapController extends Controller
         foreach (array_keys(ExamPage::PAGES) as $page) {
             if (ExamPage::data($page) !== null) {
                 $urls[] = ['loc' => route('exam-page', $page), 'changefreq' => 'weekly', 'priority' => '0.9'];
+            }
+            if (SampleQuestions::data($page) !== null) {
+                $urls[] = ['loc' => route('sample-questions', $page), 'changefreq' => 'weekly', 'priority' => '0.8'];
             }
         }
 

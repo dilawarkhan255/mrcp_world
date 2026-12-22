@@ -25,6 +25,8 @@ export const accountLinks: PublicLink[] = [
 export const companyLinks: PublicLink[] = [
     { label: 'MRCP Part 1 questions', href: '/mrcp-part-1' },
     { label: 'MRCP Part 2 questions', href: '/mrcp-part-2' },
+    { label: 'Part 1 sample questions', href: '/mrcp-part-1/sample-questions' },
+    { label: 'Part 2 sample questions', href: '/mrcp-part-2/sample-questions' },
     { label: 'About us', href: '/about' },
     { label: 'How to subscribe', href: '/how-to-subscribe' },
     { label: 'Contact', href: '/contact' },

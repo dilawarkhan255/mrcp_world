@@ -32,6 +32,7 @@ use App\Http\Controllers\QuestionPreviewController;
 use App\Http\Controllers\QuestionTemplateController;
 use App\Http\Controllers\QuickSearchController;
 use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\SampleQuestionsController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SelectExamController;
 use App\Http\Controllers\SitemapController;
@@ -68,6 +69,8 @@ Route::get('/contact', fn () => Inertia::render('Legal/Contact', [
 ]))->name('contact');
 // One page per exam, for its own searches ("mrcp part 1 questions"): App\Support\ExamPage.
 Route::get('/{page}', ExamPageController::class)->where('page', 'mrcp-part-1|mrcp-part-2')->name('exam-page');
+// Free sample questions with answers of each exam, for the "MRCP Part 1 sample questions" searches.
+Route::get('/{page}/sample-questions', SampleQuestionsController::class)->where('page', 'mrcp-part-1|mrcp-part-2')->name('sample-questions');
 // About us: what the site is, who it is for, real totals and how to reach the team.
 Route::get('/about', AboutController::class)->name('about');
 // How to subscribe: the four real steps (sign up and choose, pay by card, confirm the email, start), with drawings.

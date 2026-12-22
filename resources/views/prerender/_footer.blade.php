@@ -6,6 +6,9 @@
             @endforeach
             @foreach (array_keys(\App\Support\ExamPage::PAGES) as $footerPage)
                 <li><a href="{{ route('exam-page', $footerPage) }}">{{ str_replace('mrcp-part-', 'MRCP Part ', $footerPage) }} questions</a></li>
+                @if (\App\Support\SampleQuestions::data($footerPage) !== null)
+                <li><a href="{{ route('sample-questions', $footerPage) }}">{{ str_replace('mrcp-part-', 'MRCP Part ', $footerPage) }} sample questions</a></li>
+                @endif
             @endforeach
             <li><a href="{{ route('how-to-subscribe') }}">How to subscribe</a></li>
             <li><a href="{{ route('about') }}">About us</a></li>

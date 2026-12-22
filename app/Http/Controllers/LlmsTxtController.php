@@ -9,7 +9,9 @@ use App\Models\PastPaper;
 use App\Models\Plan;
 use App\Models\Question;
 use App\Models\TextbookChapter;
+use App\Support\ExamPage;
 use App\Support\LandingCopy;
+use App\Support\SampleQuestions;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 
@@ -85,6 +87,11 @@ class LlmsTxtController extends Controller
         $lines[] = '## Pages';
         $lines[] = '';
         $lines[] = '- [Home]('.$url.'/): features, exams, plans and FAQ';
+        foreach (array_keys(ExamPage::PAGES) as $page) {
+            if (($sample = SampleQuestions::data($page)) !== null) {
+                $lines[] = '- ['.$sample['name'].' sample questions]('.route('sample-questions', $page).'): '.count($sample['questions']).' free MCQs with answers and explanations';
+            }
+        }
         $lines[] = '- [Create an account]('.route('register').')';
         $lines[] = '- [Contact]('.route('contact').')';
         $lines[] = '- [Terms of use]('.route('legal.terms').')';
