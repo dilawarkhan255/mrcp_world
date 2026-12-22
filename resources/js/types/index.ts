@@ -39,8 +39,8 @@ export interface CompanyDetails {
     address: string | null;
     email: string | null;
     phone: string | null;
-    /** Social pages that are set (https only): facebook, instagram, linkedin, youtube. */
-    social?: Partial<Record<'facebook' | 'instagram' | 'linkedin' | 'youtube', string>>;
+    /** Social pages that are set (https only): facebook, instagram, linkedin. */
+    social?: Partial<Record<'facebook' | 'instagram' | 'linkedin', string>>;
 }
 /** A node of the student sidebar, as defined in config/student.php. */
 export interface NavNode {

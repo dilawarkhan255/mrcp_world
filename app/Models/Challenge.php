@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** Challenge a friend: the same MCQs for everyone who opens the link (App\Services\Challenges). */
 class Challenge extends Model
 {
-    protected $fillable = ['token', 'user_id', 'exam_id', 'question_ids'];
+    protected $fillable = ['token', 'user_id', 'exam_id', 'category_id', 'question_ids'];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -27,6 +27,12 @@ class Challenge extends Model
     public function exam(): BelongsTo
     {
         return $this->belongsTo(Exam::class);
+    }
+
+    /** @return BelongsTo<Category, $this> */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
     }
 
     /** @return HasMany<ChallengeEntry, $this> */

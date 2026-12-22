@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Challenge;
 use App\Models\PracticeSession;
 use App\Models\User;
+use App\Services\Challenges;
 use App\Services\PerformanceService;
 use App\Services\PracticeService;
 use App\Services\ReadinessService;
@@ -32,7 +34,25 @@ class DashboardController extends Controller
             'resume' => $user === null ? null : $this->resume($practice, $user, $examId),
             // The countdown card; a date already passed is offered again as empty.
             'examDate' => $user?->upcomingExamDate(),
-            'readiness' => $user === null ? null : app(ReadinessService::class)->forStudent($userId, $examId)]);
+            'readiness' => $user === null ? null : app(ReadinessService::class)->forStudent($userId, $examId),
+            'pendingChallenge' => $user === null ? null : $this->pendingChallenge($request, $user)]);
+    }
+
+    /**
+     * A friend's challenge opened before signing up or paying (ChallengeController::PENDING), until it is taken.
+     *
+     * @return array{token: string, by: string, size: int, subject: string|null}|null
+     */
+    private function pendingChallenge(Request $request, User $user): ?array
+    {
+        $token = $request->session()->get(ChallengeController::PENDING);
+        $challenge = is_string($token) ? Challenge::where('token', $token)->with(['user:id,name', 'category:id,name'])->first() : null;
+        if ($challenge === null || $challenge->user_id === $user->id || $challenge->entries()->where('user_id', $user->id)->exists()
+            || ! app(Challenges::class)->canTake($challenge, $user)) {
+            return null;
+        }
+
+        return ['token' => $challenge->token, 'by' => Challenges::firstName((string) $challenge->user?->name), 'size' => count($challenge->question_ids), 'subject' => $challenge->category?->name];
     }
 
     /**

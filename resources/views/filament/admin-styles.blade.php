@@ -430,4 +430,13 @@
     .mw-student-app-icon { width: 1.375rem; height: 1.375rem; }
     .mw-student-app-label { font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; }
     @media (max-width: 639px) { .mw-student-app-label { display: none; } .fi-topbar > nav > .ms-auto > a.mw-student-app-link { padding: 0 0.85rem; } }
+    /* A hand cursor on everything that can be clicked; disabled controls show "not allowed". */
+    a[href], button:not(:disabled), [role='button']:not([aria-disabled='true']), [role='menuitem'], [role='option'],
+    [role='tab'], [role='switch'], [role='checkbox'], summary, select, label[for],
+    input[type='checkbox'], input[type='radio'], input[type='file'], .fi-ta-sort-btn, table.dataTable th.dt-orderable-asc, table.dataTable th.dt-orderable-desc {
+        cursor: pointer;
+    }
+    button:disabled, input:disabled, select:disabled, [aria-disabled='true'] {
+        cursor: not-allowed;
+    }
 </style>

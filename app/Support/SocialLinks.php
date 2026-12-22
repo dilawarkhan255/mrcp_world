@@ -8,7 +8,7 @@ namespace App\Support;
  */
 class SocialLinks
 {
-    public const NETWORKS = ['facebook', 'instagram', 'linkedin', 'youtube'];
+    public const NETWORKS = ['facebook', 'instagram', 'linkedin'];
 
     /** @return array<string, string> network => https URL */
     public static function all(): array

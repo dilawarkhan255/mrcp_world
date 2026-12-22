@@ -21,6 +21,7 @@ import {
     PlayCircle,
     RotateCcw,
     Sparkles,
+    Swords,
     Target,
 } from 'lucide-vue-next';
 import { computed } from 'vue';
@@ -35,6 +36,8 @@ const props = defineProps<{
     examDate?: string | null;
     /** Exam readiness (App\Services\ReadinessService). */
     readiness?: Readiness | null;
+    /** A friend's challenge opened before signing up or paying, waiting to be taken. */
+    pendingChallenge?: { token: string; by: string; size: number; subject: string | null } | null;
 }>();
 const banks = computed(() =>
     [
@@ -82,6 +85,23 @@ const tools = [
                     <ExamCountdown :exam-date="examDate ?? null" />
                 </div>
             </section>
+            <Link
+                v-if="pendingChallenge"
+                :href="'/challenges/' + pendingChallenge.token"
+                class="flex flex-wrap items-center gap-4 rounded-xl border border-primary/30 bg-primary/5 p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+            >
+                <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <Swords class="size-5" aria-hidden="true" />
+                </span>
+                <span class="min-w-0 flex-1">
+                    <span class="block font-semibold">{{ pendingChallenge.by }} challenged you</span>
+                    <span class="block text-sm text-muted-foreground"
+                        >{{ pendingChallenge.size }} MCQs{{ pendingChallenge.subject ? ' in ' + pendingChallenge.subject : '' }}. Can you beat
+                        them?</span
+                    >
+                </span>
+                <span class="mw-btn mw-btn-primary h-9 px-4 text-sm">Take the challenge</span>
+            </Link>
             <div v-if="resume || banks.length || readiness" class="grid gap-4 lg:grid-cols-3">
                 <ReadinessCard v-if="readiness" :readiness="readiness" class="lg:row-span-2" />
                 <Link

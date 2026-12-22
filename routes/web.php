@@ -106,6 +106,8 @@ Route::get('/stripe/webhook', fn () => response(
     .'<p>To test payments, buy a plan with a Stripe test card, or run <code>stripe listen --forward-to '.e(url('/stripe/webhook')).'</code>.</p>'
     .'<p><a href="'.e(url('/')).'">Back to the home page</a></p></body>',
 ))->name('stripe.webhook.info');
+// A challenge link is public: visitors and students without a package get an invitation page.
+Route::get('/challenges/{token}', [ChallengeController::class, 'show'])->where('token', '[a-z0-9]{20}')->middleware('throttle:60,1')->name('challenges.show');
 // The visitor help chat on the public pages (App\Services\HelpChat); its own daily limits apply too.
 Route::post('/help-chat', [HelpChatController::class, 'store'])->middleware('throttle:12,1')->name('help-chat.store');
 // Signed by Stripe (checked in the controller); exempt from CSRF in bootstrap/app.php.
@@ -162,7 +164,6 @@ Route::middleware(['auth', 'verified', 'subscribed'])->group(function () {
     // Challenge a friend (App\Services\Challenges): the same MCQs for everyone with the link, and a scoreboard.
     Route::get('/challenges', [ChallengeController::class, 'index'])->name('challenges.index');
     Route::post('/challenges', [ChallengeController::class, 'store'])->middleware(['qbank', 'throttle:10,60'])->name('challenges.store');
-    Route::get('/challenges/{token}', [ChallengeController::class, 'show'])->where('token', '[a-z0-9]{20}')->name('challenges.show');
     Route::post('/challenges/{token}/take', [ChallengeController::class, 'take'])->where('token', '[a-z0-9]{20}')->middleware('throttle:20,1')->name('challenges.take');
     // Normal lab values for revision, edited in Content → Lab values (the MCQ screens open the same list in a pop-up).
     Route::get('/lab-values', [LabValuesController::class, 'show'])->name('lab-values');

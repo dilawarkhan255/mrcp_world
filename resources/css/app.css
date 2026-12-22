@@ -1125,3 +1125,42 @@ a.mw-subbar-link:hover {
     -webkit-appearance: none;
     appearance: none;
 }
+
+/* Footer social icons: their own brand colour on hover (Facebook, Instagram, LinkedIn). */
+.mw-social:hover { color: #fff; border-color: transparent; }
+.mw-social-facebook:hover { background: #1877f2; }
+.mw-social-instagram:hover { background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fd5949 45%, #d6249f 60%, #285aeb 90%); }
+.mw-social-linkedin:hover { background: #0a66c2; }
+
+/*
+ * A hand cursor on everything that can be clicked (outside the layers, so it also beats the
+ * cursor-default of the menu items); disabled controls show "not allowed".
+ */
+a[href],
+button:not(:disabled),
+[role='button']:not([aria-disabled='true']),
+[role='menuitem']:not([data-disabled]),
+[role='menuitemradio']:not([data-disabled]),
+[role='menuitemcheckbox']:not([data-disabled]),
+[role='option']:not([data-disabled]),
+[role='tab'],
+[role='switch'],
+[role='checkbox'],
+[role='radio'],
+summary,
+select,
+label[for],
+input[type='checkbox'],
+input[type='radio'],
+input[type='file'],
+input[type='range'],
+input[type='submit'],
+input[type='button'] {
+    cursor: pointer;
+}
+button:disabled,
+input:disabled,
+select:disabled,
+[aria-disabled='true'] {
+    cursor: not-allowed;
+}

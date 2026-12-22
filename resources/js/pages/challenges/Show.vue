@@ -6,7 +6,18 @@ import { computed, ref } from 'vue';
 
 /** One challenge: its scoreboard, the link to share and the student's own go. */
 const props = defineProps<{
-    challenge: { token: string; link: string; exam: string | null; by: string; size: number; created_at: string | null };
+    challenge: {
+        token: string;
+        link: string;
+        exam: string | null;
+        subject: string | null;
+        by: string;
+        mine: boolean;
+        size: number;
+        created_at: string | null;
+    };
+    /** The creator's score, shown to friends once the creator finished. */
+    target: { correct: number; total: number } | null;
     scoreboard: { name: string; me: boolean; answered: number; correct: number; total: number; finished: boolean }[];
     session: number | null;
     canTake: boolean;
@@ -17,7 +28,8 @@ const copied = ref(false);
 const me = computed(() => props.scoreboard.find((row) => row.me));
 const message = computed(() => {
     const score = me.value?.finished ? `I scored ${me.value.correct}/${me.value.total}. ` : '';
-    return `${score}Can you beat me? ${props.challenge.size} ${props.challenge.exam ?? 'MRCP'} MCQs: ${props.challenge.link}`;
+    const topic = props.challenge.subject ? ` on ${props.challenge.subject}` : '';
+    return `${score}Can you beat me? ${props.challenge.size} ${props.challenge.exam ?? 'MRCP'} MCQs${topic}: ${props.challenge.link}`;
 });
 const whatsapp = computed(() => 'https://wa.me/?text=' + encodeURIComponent(message.value));
 
@@ -45,8 +57,15 @@ async function copy() {
                 <p class="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-primary">
                     <Swords class="size-4" aria-hidden="true" />Challenge
                 </p>
-                <h1 class="mw-page-title">{{ challenge.size }} {{ challenge.exam }} MCQs</h1>
-                <p class="mt-2 text-sm text-muted-foreground">Set by {{ challenge.by }}. Everyone answers the same MCQs.</p>
+                <h1 class="mw-page-title">{{ challenge.mine ? 'Your challenge' : challenge.by + ' challenged you' }}</h1>
+                <p class="mt-2 text-sm text-muted-foreground">
+                    {{ challenge.size }} {{ challenge.exam }} MCQs{{ challenge.subject ? ' in ' + challenge.subject : ' from all subjects' }}.
+                    Everyone answers the same MCQs.
+                    <template v-if="target"
+                        >Score to beat: <strong class="text-foreground">{{ target.correct }}/{{ target.total }}</strong
+                        >.</template
+                    >
+                </p>
 
                 <div class="mt-5 flex flex-wrap gap-2">
                     <Link v-if="session" :href="'/questions/sessions/' + session" class="mw-btn mw-btn-primary gap-2">
