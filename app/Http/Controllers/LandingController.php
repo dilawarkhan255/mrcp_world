@@ -11,6 +11,7 @@ use App\Models\Question;
 use App\Models\ScoreDistribution;
 use App\Models\TextbookChapter;
 use App\Support\ExamPage;
+use App\Support\PublicCache;
 use App\Support\QuestionContent;
 use App\Support\ResumePrompt;
 use Illuminate\Http\RedirectResponse;
@@ -36,7 +37,8 @@ class LandingController extends Controller
         }
 
         return Inertia::render('Welcome', [
-            'exams' => $this->exams(),
+            // Read by every visitor: kept a few minutes (PublicCache, flushed on content changes).
+            'exams' => PublicCache::remember('landing-exams', fn (): array => $this->exams()),
             'plans' => self::plans(),
             'histogram' => $this->histogram(),
             'stats' => $this->stats(),
@@ -103,6 +105,12 @@ class LandingController extends Controller
      * @return array{id: int, exam: string, slug: string, subject: string|null, body_html: string|null, options: array<string, string>, correct_option: string, explanation_html: string|null, more: bool, references: list<array{source: string, title: string, url: string|null, year: string|null}>}|null
      */
     public function sample(?int $qbankId = null): ?array
+    {
+        return PublicCache::remember('sample:'.($qbankId ?? 'all'), fn (): ?array => $this->pickSample($qbankId));
+    }
+
+    /** @return array{id: int, exam: string, slug: string, subject: string|null, body_html: string|null, options: array<string, string>, correct_option: string, explanation_html: string|null, more: bool, references: list<array{source: string, title: string, url: string|null, year: string|null}>}|null */
+    private function pickSample(?int $qbankId): ?array
     {
         $exams = Exam::where('is_active', true)->when($qbankId !== null, fn ($query) => $query->where('qbank_id', $qbankId))
             ->orderBy('sort_order')->orderBy('id')->get(['id', 'content_exam_id', 'name', 'slug']);
@@ -193,6 +201,12 @@ class LandingController extends Controller
      */
     public static function totals(): array
     {
+        return PublicCache::remember('totals', fn (): array => self::countTotals());
+    }
+
+    /** @return array{questions: int, papers: int, chapters: int, images: int} */
+    private static function countTotals(): array
+    {
         $exams = Exam::where('is_active', true)->get(['id', 'content_exam_id'])->map(fn (Exam $exam): int => $exam->contentId())->unique()->values();
 
         return [
@@ -210,6 +224,12 @@ class LandingController extends Controller
      * @return list<array{qbank: string|null, exams: list<string>, plans: list<array<string, mixed>>}>
      */
     public static function plans(): array
+    {
+        return PublicCache::remember('plans', fn (): array => self::activePlans());
+    }
+
+    /** @return list<array{qbank: string|null, exams: list<string>, plans: list<array<string, mixed>>}> */
+    private static function activePlans(): array
     {
         return Plan::where('is_active', true)
             ->with(['qbank:id,name,is_active', 'qbank.exams' => fn ($query) => $query->where('is_active', true)->orderBy('sort_order')->select(['id', 'qbank_id', 'name'])])

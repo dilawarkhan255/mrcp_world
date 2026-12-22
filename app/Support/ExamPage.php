@@ -47,7 +47,8 @@ final class ExamPage
         $key = 'exam-page.'.$page;
         $attributes = request()->attributes;
         if (! $attributes->has($key)) {
-            $attributes->set($key, self::build($page));
+            // Kept a few minutes between visitors too (PublicCache, flushed on content changes).
+            $attributes->set($key, PublicCache::remember('exam-page:'.$page, fn (): ?array => self::build($page)));
         }
 
         return $attributes->get($key);

@@ -96,7 +96,7 @@ const columns = [
                     <li v-for="item in social" :key="item.key">
                         <span
                             v-if="!item.url"
-                            class="mw-social flex size-10 cursor-pointer items-center justify-center rounded-full border text-muted-foreground/70 transition"
+                            class="mw-social flex size-10 cursor-pointer items-center justify-center rounded-full border text-muted-foreground/70"
                             :class="'mw-social-' + item.key"
                             :title="item.name + ': coming soon'"
                         >
@@ -108,7 +108,7 @@ const columns = [
                             :href="item.url"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="mw-social flex size-10 items-center justify-center rounded-full border text-muted-foreground transition"
+                            class="mw-social flex size-10 items-center justify-center rounded-full border text-muted-foreground"
                             :class="'mw-social-' + item.key"
                             :aria-label="appName + ' on ' + item.name"
                             :title="item.name"

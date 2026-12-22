@@ -21,12 +21,15 @@ final class StudentNavigation
             return $items;
         }
 
-        $subjects = Category::where('exam_id', $exam->id)
+        // Read on every page of the student app: kept a few minutes (PublicCache, flushed on content changes).
+        $subjects = collect(PublicCache::remember('nav-subjects:'.$exam->id, fn (): array => Category::where('exam_id', $exam->id)
             ->whereHas('questions', fn ($query) => $query->published())
             // The main bank MCQs of each subject: the number on its row in the sidebar.
             ->withCount(['questions as main_count' => fn ($query) => $query->published()->whereNull('past_paper_id')])
             ->orderBy('sort_order')->orderBy('name')
-            ->get(['id', 'name', 'slug']);
+            ->get(['id', 'name', 'slug'])
+            ->map(fn (Category $subject): array => ['name' => (string) $subject->name, 'slug' => (string) $subject->slug, 'main_count' => (int) $subject->getAttribute('main_count')])
+            ->all()));
 
         foreach ($items as $index => $item) {
             if (! ($item['subjects'] ?? false)) {
@@ -41,13 +44,13 @@ final class StudentNavigation
             }
             foreach ($subjects as $subject) {
                 $items[$index]['children'][] = [
-                    'title' => $subject->name,
+                    'title' => $subject['name'],
                     'icon' => 'Folder',
-                    'href' => "/questions/subjects/{$subject->slug}",
-                    'match' => ["/questions/subjects/{$subject->slug}"],
+                    'href' => "/questions/subjects/{$subject['slug']}",
+                    'match' => ["/questions/subjects/{$subject['slug']}"],
                     'locked' => false,
                     'subject' => true,
-                    'count' => (int) $subject->getAttribute('main_count'),
+                    'count' => $subject['main_count'],
                 ];
             }
         }

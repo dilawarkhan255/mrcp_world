@@ -12,6 +12,7 @@ use App\Models\Qbank;
 use App\Models\Question;
 use App\Services\FlashcardService;
 use App\Services\QuestionResources;
+use App\Support\PublicCache;
 use App\Support\QuestionContent;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -359,6 +360,7 @@ class QuestionResource extends Resource
                 ->requiresConfirmation()->modalDescription('Visitors try these MCQs on the free demo page (the first ten per exam, main bank first), and students see them in a Qbank they did not buy. Only published MCQs are shown.')
                 ->action(function (Collection $records): void {
                     $count = Question::whereKey($records->modelKeys())->update(['is_demo' => true]);
+                    PublicCache::flush();
                     Notification::make()->success()->title($count.' MCQs added to the free demo')->send();
                 })->deselectRecordsAfterCompletion(),
             Tables\Actions\BulkAction::make('guidelineUpdated')->label('Mark as updated for current guidance')->icon('heroicon-o-arrow-path')->color('info')
@@ -374,6 +376,7 @@ class QuestionResource extends Resource
                 ->requiresConfirmation()
                 ->action(function (Collection $records): void {
                     $count = Question::whereKey($records->modelKeys())->update(['is_demo' => false]);
+                    PublicCache::flush();
                     Notification::make()->success()->title($count.' MCQs removed from the free demo')->send();
                 })->deselectRecordsAfterCompletion(),
             CrudActions::bulkDelete(label: 'Archive selected', done: 'archived'),
