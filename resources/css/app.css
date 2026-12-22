@@ -1222,3 +1222,11 @@ select:disabled,
     margin-left: 0.75rem;
     margin-right: 0.75rem;
 }
+
+/* The closed sidebar's logo mark: centred in its row like the icons below (no left padding). */
+.group[data-collapsible='icon'] .mw-sidebar-logo {
+    width: 100%;
+    padding-left: 0;
+    padding-right: 0;
+    justify-content: center;
+}
