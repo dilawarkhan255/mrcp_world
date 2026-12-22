@@ -29,6 +29,14 @@ const social = computed(() =>
         name: socialNames[key],
     })),
 );
+/** One footer dropdown open at a time (the `name` attribute does it in new browsers; this covers older ones). */
+function closeOthers(event: Event) {
+    const opened = event.target as HTMLDetailsElement;
+    if (!opened.open) return;
+    document.querySelectorAll<HTMLDetailsElement>('details[name="footer-exams"][open]').forEach((other) => {
+        if (other !== opened) other.open = false;
+    });
+}
 const cardPayments = computed(() => !!page.props.payments?.card);
 /** Page sections (Home, Features, Subjects, Pricing, FAQ) live in the top bar only. */
 const columns = [
@@ -140,8 +148,8 @@ const columns = [
                 <h2 class="text-sm font-semibold text-foreground">{{ column.title }}</h2>
                 <ul class="mt-4 space-y-1">
                     <li v-for="link in column.links" :key="link.label">
-                        <!-- An exam's pages fold into one line; the links stay in the page for search engines. -->
-                        <details v-if="link.children" class="group">
+                        <!-- An exam's pages fold into one line, one open at a time; the links stay in the page for search engines. -->
+                        <details v-if="link.children" name="footer-exams" class="group" @toggle="closeOthers">
                             <summary
                                 class="inline-flex min-h-[36px] cursor-pointer list-none items-center gap-1 text-sm font-medium text-muted-foreground transition hover:text-foreground [&::-webkit-details-marker]:hidden"
                             >
