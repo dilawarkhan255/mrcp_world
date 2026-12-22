@@ -1127,10 +1127,19 @@ a.mw-subbar-link:hover {
 }
 
 /* Footer social icons: their own brand colour on hover (Facebook, Instagram, LinkedIn). */
-.mw-social:hover { color: #fff; border-color: transparent; }
-.mw-social-facebook:hover { background: #1877f2; }
-.mw-social-instagram:hover { background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fd5949 45%, #d6249f 60%, #285aeb 90%); }
-.mw-social-linkedin:hover { background: #0a66c2; }
+.mw-social:hover {
+    color: #fff;
+    border-color: transparent;
+}
+.mw-social-facebook:hover {
+    background: #1877f2;
+}
+.mw-social-instagram:hover {
+    background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fd5949 45%, #d6249f 60%, #285aeb 90%);
+}
+.mw-social-linkedin:hover {
+    background: #0a66c2;
+}
 
 /*
  * A hand cursor on everything that can be clicked (outside the layers, so it also beats the
@@ -1163,4 +1172,31 @@ input:disabled,
 select:disabled,
 [aria-disabled='true'] {
     cursor: not-allowed;
+}
+
+/*
+ * The closed (icon-only) sidebar: every icon centred under the logo mark, the same room on both sides
+ * (no scrollbar room, no side padding pushing them right).
+ */
+.group[data-collapsible='icon'] .mw-sidebar-scroll {
+    scrollbar-gutter: auto;
+    scrollbar-width: none;
+    padding-left: 0;
+    padding-right: 0;
+}
+.group[data-collapsible='icon'] .mw-sidebar-scroll::-webkit-scrollbar {
+    display: none;
+}
+.group[data-collapsible='icon'] .mw-sidebar-scroll [data-sidebar='menu'] {
+    align-items: center;
+}
+.group[data-collapsible='icon'] .mw-sidebar-scroll [data-sidebar='menu-item'] {
+    display: flex;
+    justify-content: center;
+}
+.group[data-collapsible='icon'] .mw-sidebar-scroll > div:first-child {
+    display: flex;
+    justify-content: center;
+    margin-left: 0.75rem;
+    margin-right: 0.75rem;
 }

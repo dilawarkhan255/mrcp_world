@@ -439,4 +439,23 @@
     button:disabled, input:disabled, select:disabled, [aria-disabled='true'] {
         cursor: not-allowed;
     }
+    /* The closed (icon-only) sidebar on desktop: logo mark and every icon centred, the same room on both sides. */
+    @media (min-width: 1024px) {
+        /* 64px wide like the student app's closed sidebar; the logo mark replaces Filament's expand arrow
+           (the top bar's menu button opens the sidebar). */
+        .fi-sidebar:not(.fi-sidebar-open) { width: 4rem !important; }
+        .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-header { justify-content: center !important; padding-left: 0 !important; padding-right: 0 !important;
+            background: #fff url('/brand/mrcp-world-mark.trim.png') no-repeat center / 2.25rem auto !important; }
+        .dark .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-header { background-color: #0e1730 !important; }
+        .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-header .fi-icon-btn { display: none !important; }
+        .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-nav { padding-left: 0 !important; padding-right: 0 !important; scrollbar-gutter: auto !important; scrollbar-width: none; }
+        .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-nav::-webkit-scrollbar { display: none; }
+        .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-nav-groups,
+        .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-group,
+        .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-group-items { margin-left: 0 !important; margin-right: 0 !important; align-items: center; }
+        .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-item { display: flex; justify-content: center; }
+        .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-item > a,
+        .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-item > button,
+        .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-group-button { justify-content: center; padding-left: 0.6rem !important; padding-right: 0.6rem !important; }
+    }
 </style>
