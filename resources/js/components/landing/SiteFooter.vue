@@ -4,7 +4,7 @@ import { landingCopy } from '@/content/landing';
 import { accountLinks, companyLinks, legalLinks } from '@/content/public-nav';
 import type { SharedData } from '@/types';
 import { usePage } from '@inertiajs/vue3';
-import { ArrowRight, Facebook, Instagram, Linkedin, Mail, MapPin, MessageCircle, Phone, ShieldCheck, Smartphone } from 'lucide-vue-next';
+import { ArrowRight, ChevronDown, Facebook, Instagram, Linkedin, Mail, MapPin, MessageCircle, Phone, ShieldCheck, Smartphone } from 'lucide-vue-next';
 import { computed } from 'vue';
 const props = defineProps<{ appName: string }>();
 const page = usePage<SharedData>();
@@ -140,7 +140,26 @@ const columns = [
                 <h2 class="text-sm font-semibold text-foreground">{{ column.title }}</h2>
                 <ul class="mt-4 space-y-1">
                     <li v-for="link in column.links" :key="link.label">
+                        <!-- An exam's pages fold into one line; the links stay in the page for search engines. -->
+                        <details v-if="link.children" class="group">
+                            <summary
+                                class="inline-flex min-h-[36px] cursor-pointer list-none items-center gap-1 text-sm font-medium text-muted-foreground transition hover:text-foreground [&::-webkit-details-marker]:hidden"
+                            >
+                                {{ link.label }}
+                                <ChevronDown class="size-3.5 transition-transform group-open:rotate-180" aria-hidden="true" />
+                            </summary>
+                            <ul class="mb-1 ml-1 space-y-0.5 border-l pl-3">
+                                <li v-for="child in link.children" :key="child.href">
+                                    <a
+                                        :href="child.href"
+                                        class="inline-flex min-h-[32px] items-center text-sm text-muted-foreground transition hover:text-foreground"
+                                        >{{ child.label }}</a
+                                    >
+                                </li>
+                            </ul>
+                        </details>
                         <a
+                            v-else
                             :href="link.href"
                             class="inline-flex min-h-[36px] items-center text-sm font-medium text-muted-foreground transition hover:text-foreground"
                             >{{ link.label }}</a

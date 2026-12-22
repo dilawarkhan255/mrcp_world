@@ -6,6 +6,8 @@
 export interface PublicLink {
     label: string;
     href: string;
+    /** Shown in a small dropdown under the label (the footer's exam links). */
+    children?: PublicLink[];
 }
 
 export const sectionLinks: PublicLink[] = [
@@ -23,10 +25,22 @@ export const accountLinks: PublicLink[] = [
 ];
 
 export const companyLinks: PublicLink[] = [
-    { label: 'MRCP Part 1 questions', href: '/mrcp-part-1' },
-    { label: 'MRCP Part 2 questions', href: '/mrcp-part-2' },
-    { label: 'Part 1 sample questions', href: '/mrcp-part-1/sample-questions' },
-    { label: 'Part 2 sample questions', href: '/mrcp-part-2/sample-questions' },
+    {
+        label: 'MRCP Part 1',
+        href: '/mrcp-part-1',
+        children: [
+            { label: 'Question bank', href: '/mrcp-part-1' },
+            { label: 'Sample questions', href: '/mrcp-part-1/sample-questions' },
+        ],
+    },
+    {
+        label: 'MRCP Part 2',
+        href: '/mrcp-part-2',
+        children: [
+            { label: 'Question bank', href: '/mrcp-part-2' },
+            { label: 'Sample questions', href: '/mrcp-part-2/sample-questions' },
+        ],
+    },
     { label: 'About us', href: '/about' },
     { label: 'How to subscribe', href: '/how-to-subscribe' },
     { label: 'Contact', href: '/contact' },
