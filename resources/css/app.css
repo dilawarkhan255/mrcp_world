@@ -1230,3 +1230,7 @@ select:disabled,
     padding-right: 0;
     justify-content: center;
 }
+/* The exam switcher's cap (a large menu button with no padding when closed): centred like the other icons. */
+.group[data-collapsible='icon'] [data-sidebar='menu-button'][data-size='lg'] {
+    justify-content: center;
+}
