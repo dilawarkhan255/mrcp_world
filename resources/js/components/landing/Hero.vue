@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HeroArt from '@/components/landing/HeroArt.vue';
 import { landingCopy } from '@/content/landing';
 import type { LandingStats } from '@/types/landing';
 import { CheckCircle2, Lock, Smartphone, Zap } from 'lucide-vue-next';
@@ -30,8 +31,9 @@ function rounded(value: number): string {
 }
 </script>
 <template>
-    <section class="bg-gradient-to-b from-light-teal via-surface to-surface">
-        <div class="mx-auto w-full max-w-[1280px] px-5 pb-8 pt-12 text-center md:px-8 md:pb-10 md:pt-16">
+    <section class="relative isolate overflow-hidden bg-gradient-to-b from-light-teal via-surface to-surface">
+        <HeroArt />
+        <div class="relative mx-auto w-full max-w-[1280px] px-5 pb-8 pt-12 text-center md:px-8 md:pb-10 md:pt-16">
             <p
                 class="inline-flex items-center rounded-full border border-amber bg-white px-4 py-2 text-xs font-semibold tracking-wide text-dark-teal shadow-sm sm:text-sm"
             >
