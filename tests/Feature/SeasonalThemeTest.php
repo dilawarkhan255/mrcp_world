@@ -113,3 +113,20 @@ it('gives every theme its own strip and colours in the browser', function () {
     // Christmas has its tree and Santa, Ramadan and Eid their lanterns, summer the sun.
     expect($vue)->toContain('mw-tree')->toContain('mw-sleigh')->toContain('mw-lantern')->toContain('mw-sun')->toContain('mw-firework');
 });
+
+it('has an admin On/Off switch that hides every theme and brings the same calendar back', function () {
+    $this->seed(RoleSeeder::class);
+    $admin = User::factory()->create();
+    $admin->assignRole('admin');
+    $this->actingAs($admin);
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+    $lines = SeasonalTheme::count();
+    expect(seasonOn('2026-12-25'))->toBe('christmas');
+
+    Livewire::test(ManageSeasonalThemes::class)->assertActionHasLabel('toggleSeasonalThemes', 'Seasonal themes: ON')->callAction('toggleSeasonalThemes');
+    expect(SeasonalThemes::enabled())->toBeFalse()->and(seasonOn('2026-12-25'))->toBeNull()->and(SeasonalTheme::count())->toBe($lines);
+    Livewire::test(ManageSeasonalThemes::class)->assertActionHasLabel('toggleSeasonalThemes', 'Seasonal themes: OFF')->assertSee('Seasonal themes are OFF');
+
+    Livewire::test(ManageSeasonalThemes::class)->callAction('toggleSeasonalThemes');
+    expect(SeasonalThemes::enabled())->toBeTrue()->and(seasonOn('2026-12-25'))->toBe('christmas');
+});

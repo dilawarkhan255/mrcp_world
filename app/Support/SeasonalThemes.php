@@ -11,7 +11,8 @@ use Throwable;
 /**
  * The seasonal look of the public pages today (shared prop `season`, components/landing/SeasonalTheme.vue):
  * the calendar in System → Seasonal themes decides, by UK date; a festival beats the season
- * (SeasonalTheme::THEMES order). SEASONAL_THEMES=false switches every theme off.
+ * (SeasonalTheme::THEMES order). The On/Off switch on that page (SiteSettings::SEASONAL_THEMES) and
+ * SEASONAL_THEMES=false switch every theme off without changing the calendar.
  */
 final class SeasonalThemes
 {
@@ -20,7 +21,7 @@ final class SeasonalThemes
     /** @return array{theme: string, name: string, year: int, message: string|null}|null */
     public static function current(?Carbon $now = null): ?array
     {
-        if (! config('student.seasonal_themes', true)) {
+        if (! self::enabled()) {
             return null;
         }
         $day = ($now ?? now())->copy()->setTimezone('Europe/London')->startOfDay();
@@ -28,6 +29,12 @@ final class SeasonalThemes
         $version = (int) Cache::get(self::CACHE_KEY.'version', 0);
 
         return Cache::remember(self::CACHE_KEY.$version.':'.$day->toDateString(), now()->addMinutes(30), fn (): array|false => self::pick($day)) ?: null;
+    }
+
+    /** The admin's On/Off switch (on until first turned off) and the SEASONAL_THEMES setting. */
+    public static function enabled(): bool
+    {
+        return (bool) config('student.seasonal_themes', true) && SiteSettings::bool(SiteSettings::SEASONAL_THEMES, true);
     }
 
     /** After an edit of the calendar: every cached day is read again. */

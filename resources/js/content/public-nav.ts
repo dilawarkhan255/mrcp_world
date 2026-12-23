@@ -17,12 +17,12 @@ export const sectionLinks: PublicLink[] = [
     { label: 'Pricing', href: '/#pricing' },
     { label: 'How to buy', href: '/how-to-subscribe' },
     { label: 'About', href: '/about' },
-    { label: 'Paying safely', href: '/secure-payment' },
 ];
 
 export const accountLinks: PublicLink[] = [
     { label: 'Log in', href: '/login' },
     { label: 'Subscribe', href: '/#pricing' },
+    { label: 'Paying safely', href: '/secure-payment' },
 ];
 
 export const companyLinks: PublicLink[] = [

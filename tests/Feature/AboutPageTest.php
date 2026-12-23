@@ -68,7 +68,7 @@ it('names the owner in the Terms, the Privacy notice, the Refund policy and the 
     $this->get('/terms')->assertInertia(fn (Assert $page) => $page->where('sections.0.body', fn (string $body) => ! str_contains($body, 'The owner is')));
 });
 
-it('explains paying safely on its own page and links it from the checkout, plans, how-to, top bar, FAQ and help chat', function () {
+it('explains paying safely on its own page and links it from the checkout, plans, how-to, footer, FAQ and help chat', function () {
     $this->seed(PlanSeeder::class);
     $this->get('/secure-payment')->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('Legal/SecurePayment')->has('plans', 2)->has('card'));
