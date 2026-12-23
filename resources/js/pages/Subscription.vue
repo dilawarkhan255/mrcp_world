@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import ImmediateAccessConsent from '@/components/ImmediateAccessConsent.vue';
 import InputError from '@/components/InputError.vue';
+import PaymentTrust from '@/components/payment/PaymentTrust.vue';
 import ReferFriend from '@/components/payment/ReferFriend.vue';
 import PaymentMethods from '@/components/PaymentMethods.vue';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import CheckoutLayout from '@/layouts/CheckoutLayout.vue';
+import { whatsappHelpLink } from '@/lib/whatsapp';
 import type { SharedData } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { Check, CheckCircle2, Clock, CreditCard, Info, LoaderCircle, Lock, RotateCcw, ShieldCheck } from 'lucide-vue-next';
@@ -73,6 +75,8 @@ function chosenPlan(qbank: QbankCard): QbankPlan | undefined {
     return qbank.plans.find((plan) => plan.id === chosen.value[qbank.id]);
 }
 
+/** WhatsApp chat with a ready "I need help with my payment" message (hidden when no number is set). */
+const paymentHelp = computed(() => whatsappHelpLink(page.props.links?.whatsapp_chat ?? null));
 /** A card payment started and left unfinished: the student was not charged. */
 const unfinished = computed(() => props.history.filter((row) => row.status === 'checkout'));
 
@@ -195,7 +199,10 @@ const steps = ['Account created', 'Choose your Qbank', 'Start revising'];
                 <RotateCcw class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 <span
                     >Your card payment for <strong>{{ unfinished[0].qbank }}</strong> was not finished, so you have not been charged. Choose a plan
-                    below to try again.</span
+                    below to try again.
+                    <a v-if="paymentHelp" :href="paymentHelp" target="_blank" rel="noopener" class="font-semibold underline underline-offset-2"
+                        >Need help? WhatsApp us</a
+                    ></span
                 >
             </div>
             <p
@@ -204,8 +211,12 @@ const steps = ['Account created', 'Choose your Qbank', 'Start revising'];
                 class="mx-auto flex max-w-3xl items-start gap-3 rounded-xl border px-4 py-3 text-sm"
                 style="background: var(--tint-amber-bg); color: var(--tint-amber-fg)"
             >
-                <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />The card payment was cancelled. You have not been charged; you can try again
-                below.
+                <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" /><span
+                    >The card payment was cancelled. You have not been charged; you can try again below.
+                    <a v-if="paymentHelp" :href="paymentHelp" target="_blank" rel="noopener" class="font-semibold underline underline-offset-2"
+                        >Need help? WhatsApp us</a
+                    ></span
+                >
             </p>
 
             <div v-if="!qbanks.length" class="rounded-xl border border-dashed p-10 text-center text-muted-foreground">
@@ -298,6 +309,19 @@ const steps = ['Account created', 'Choose your Qbank', 'Start revising'];
                         <Button v-else-if="requesting !== qbank.id" class="w-full" size="lg" :disabled="qbank.pending" @click="open(qbank)"
                             ><CreditCard class="size-4" aria-hidden="true" />{{ qbank.has_access ? 'Renew' : 'Request access' }}</Button
                         >
+                        <p v-if="card" class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                            <span class="inline-flex items-center gap-1"><Lock class="size-3" aria-hidden="true" />Secure checkout by Stripe</span>
+                            <template v-if="paymentHelp">
+                                <span aria-hidden="true">·</span>
+                                <a
+                                    :href="paymentHelp"
+                                    target="_blank"
+                                    rel="noopener"
+                                    class="font-medium text-primary underline-offset-2 hover:underline"
+                                    >Payment help on WhatsApp</a
+                                >
+                            </template>
+                        </p>
                         <InputError v-if="cardErrors[qbank.id]" :message="cardErrors[qbank.id]" />
                         <button
                             v-if="card && requesting !== qbank.id"
@@ -351,6 +375,9 @@ const steps = ['Account created', 'Choose your Qbank', 'Start revising'];
                 </li>
                 <li><a href="/refund-policy" class="underline underline-offset-2 hover:text-foreground">Refund policy</a></li>
             </ul>
+
+            <!-- Why the card payment is safe, what happens next, and WhatsApp help when a card does not work. -->
+            <PaymentTrust v-if="card && qbanks.length" />
 
             <ReferFriend v-if="referral && !onboarding" :referral="referral" />
 
