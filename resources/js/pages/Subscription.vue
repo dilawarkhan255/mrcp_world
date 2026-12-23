@@ -87,14 +87,20 @@ const plan = computed(() => {
     return qbank ? (qbank.plans.find((item) => item.id === chosen.value[qbank.id]) ?? null) : null;
 });
 
-/** Short "what you get" chips; the MCQ total is the real count. */
+/** A plan chosen in a Qbank's card: that Qbank and plan go into the order summary. */
+function choose(qbank: QbankCard, item: QbankPlan) {
+    selectedId.value = qbank.id;
+    chosen.value[qbank.id] = item.id;
+}
+
+/** What every Qbank holds; the MCQ total is the real count. */
 function includes(qbank: QbankCard): string[] {
     return [
-        qbank.questions >= 100 ? `${Math.floor(qbank.questions / 50) * 50}+ MCQs` : 'MCQs with explanations',
-        'Past papers',
-        'Textbook & Image Atlas',
-        'Timed mocks',
-        ...(aiTutor.value ? ['AI tutor'] : []),
+        qbank.questions >= 100 ? `${Math.floor(qbank.questions / 50) * 50}+ MCQs with detailed explanations` : 'MCQs with detailed explanations',
+        'Past paper MCQs',
+        'Extended textbook and Image Atlas',
+        'Timed mock exams and performance tracking',
+        ...(aiTutor.value ? ['AI tutor on every MCQ'] : []),
     ];
 }
 
@@ -197,59 +203,59 @@ const steps = ['Account created', 'Choose your Qbank', 'Start revising'];
             </div>
 
             <div v-else class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
-                <!-- Left: what to buy -->
-                <div class="min-w-0 space-y-8">
-                    <section aria-labelledby="pick-qbank">
-                        <h2 id="pick-qbank" class="mb-3 text-sm font-semibold"><span class="text-muted-foreground">1.</span> Qbank</h2>
-                        <div class="grid gap-3 sm:grid-cols-2">
-                            <label
-                                v-for="qbank in qbanks"
-                                :key="qbank.id"
-                                class="relative flex cursor-pointer items-start gap-3 rounded-xl border bg-card p-4 transition-colors"
-                                :class="selectedId === qbank.id ? 'border-primary ring-1 ring-primary' : 'hover:bg-muted/40'"
+                <!-- Left: one card per Qbank with its own plans; choosing a plan puts that Qbank in the summary. -->
+                <div id="pick-qbank" class="grid min-w-0 items-start gap-5 md:grid-cols-2">
+                    <section
+                        v-for="qbank in qbanks"
+                        :key="qbank.id"
+                        class="flex min-w-0 cursor-pointer flex-col rounded-2xl border bg-card p-5 shadow-sm transition-shadow"
+                        :class="selectedId === qbank.id ? 'mw-gradient-border' : 'hover:shadow-md'"
+                        @click="selectedId = qbank.id"
+                    >
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <h2 class="mw-card-title">{{ qbank.name }}</h2>
+                                <p class="mt-1 text-sm text-muted-foreground">For {{ qbank.exams.join(', ') }}</p>
+                            </div>
+                            <span
+                                v-if="qbank.has_access"
+                                class="inline-flex items-center gap-1 rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-800 dark:bg-green-950 dark:text-green-300"
+                                ><CheckCircle2 class="size-3.5" aria-hidden="true" />Active</span
                             >
-                                <input
-                                    v-model="selectedId"
-                                    type="radio"
-                                    name="qbank"
-                                    :value="qbank.id"
-                                    class="mt-1 size-4 shrink-0 accent-[hsl(var(--primary))]"
-                                />
-                                <span class="min-w-0 flex-1">
-                                    <span class="block font-semibold">{{ qbank.name }}</span>
-                                    <span class="block text-sm text-muted-foreground">{{ includes(qbank)[0] }} · {{ qbank.exams.join(', ') }}</span>
-                                </span>
-                                <span
-                                    v-if="qbank.has_access"
-                                    class="inline-flex shrink-0 items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-semibold text-green-800 dark:bg-green-950 dark:text-green-300"
-                                    ><CheckCircle2 class="size-3" aria-hidden="true" />Active</span
-                                >
-                                <span
-                                    v-else-if="qbank.pending"
-                                    class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                                    style="background: var(--tint-amber-bg); color: var(--tint-amber-fg)"
-                                    ><Clock class="size-3" aria-hidden="true" />Waiting</span
-                                >
-                            </label>
+                            <span
+                                v-else-if="qbank.pending"
+                                class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold"
+                                style="background: var(--tint-amber-bg); color: var(--tint-amber-fg)"
+                                ><Clock class="size-3.5" aria-hidden="true" />Waiting for activation</span
+                            >
                         </div>
-                    </section>
 
-                    <section v-if="selected" aria-labelledby="pick-plan">
-                        <h2 id="pick-plan" class="mb-3 text-sm font-semibold"><span class="text-muted-foreground">2.</span> Access</h2>
-                        <div v-if="selected.plans.length" class="grid gap-3 sm:grid-cols-2">
+                        <ul class="mt-4 space-y-1.5 text-sm">
+                            <li v-for="item in includes(qbank)" :key="item" class="flex items-start gap-2">
+                                <Check class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />{{ item }}
+                            </li>
+                        </ul>
+
+                        <fieldset v-if="qbank.plans.length" class="mt-5 space-y-2.5">
+                            <legend class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Choose your access</legend>
                             <label
-                                v-for="item in selected.plans"
+                                v-for="item in qbank.plans"
                                 :key="item.id"
-                                class="relative flex cursor-pointer items-center justify-between gap-3 rounded-xl border bg-card p-4 transition-colors"
-                                :class="chosen[selected.id] === item.id ? 'border-primary ring-1 ring-primary' : 'hover:bg-muted/40'"
+                                class="relative flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-4 transition-colors"
+                                :class="
+                                    selectedId === qbank.id && chosen[qbank.id] === item.id
+                                        ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                                        : 'hover:bg-muted/40'
+                                "
                             >
                                 <span class="flex items-center gap-3">
                                     <input
-                                        v-model="chosen[selected.id]"
                                         type="radio"
-                                        :name="'plan-' + selected.id"
+                                        :name="'plan-' + qbank.id"
                                         :value="item.id"
+                                        :checked="selectedId === qbank.id && chosen[qbank.id] === item.id"
                                         class="size-4 accent-[hsl(var(--primary))]"
+                                        @change="choose(qbank, item)"
                                     />
                                     <span>
                                         <span class="block font-semibold">{{ item.duration }}</span>
@@ -259,24 +265,14 @@ const steps = ['Account created', 'Choose your Qbank', 'Start revising'];
                                 <span class="text-right">
                                     <span
                                         v-if="item.best_value"
-                                        class="mb-1 block rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary-foreground"
+                                        class="mb-1 block rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary-foreground"
                                         >Best value</span
                                     >
                                     <span class="text-2xl font-bold tabular-nums">{{ item.price }}</span>
                                 </span>
                             </label>
-                        </div>
-                        <p v-else class="text-sm text-muted-foreground">No plan is on sale for this Qbank yet.</p>
-
-                        <ul class="mt-5 flex flex-wrap gap-2" aria-label="Included">
-                            <li
-                                v-for="item in includes(selected)"
-                                :key="item"
-                                class="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs text-muted-foreground"
-                            >
-                                <Check class="size-3.5 text-primary" aria-hidden="true" />{{ item }}
-                            </li>
-                        </ul>
+                        </fieldset>
+                        <p v-else class="mt-5 text-sm text-muted-foreground">No plan is on sale for this Qbank yet.</p>
                     </section>
                 </div>
 
