@@ -49,7 +49,7 @@ const isCurrent = (href: string) => current.value === href;
                     :key="link.href"
                     :href="link.href"
                     :aria-current="isCurrent(link.href) ? 'page' : undefined"
-                    class="rounded-full px-4 py-1.5 text-sm font-medium transition-colors"
+                    class="whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm font-medium transition-colors xl:px-4"
                     :class="
                         isCurrent(link.href)
                             ? 'bg-primary text-primary-foreground shadow-sm dark:bg-white/10 dark:text-foreground'

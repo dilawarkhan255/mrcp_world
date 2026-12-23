@@ -8,6 +8,7 @@
             <li><a href="{{ url('/') }}#subjects">Subjects</a></li>
             <li><a href="{{ url('/') }}#pricing">Pricing</a></li>
             <li><a href="{{ url('/') }}#faq">FAQ</a></li>
+            <li><a href="{{ route('secure-payment') }}">Paying safely</a></li>
             <li><a href="{{ route('login') }}">Log in</a></li>
             <li><a href="{{ route('register') }}">Sign up</a></li>
         </ul>

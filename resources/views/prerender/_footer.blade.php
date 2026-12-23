@@ -11,7 +11,6 @@
                 @endif
             @endforeach
             <li><a href="{{ route('how-to-subscribe') }}">How to subscribe</a></li>
-            <li><a href="{{ route('secure-payment') }}">Paying safely</a></li>
             <li><a href="{{ route('about') }}">About us</a></li>
             <li><a href="{{ route('contact') }}">Contact</a></li>
             <li><a href="{{ route('legal.terms') }}">Terms of use</a></li>
