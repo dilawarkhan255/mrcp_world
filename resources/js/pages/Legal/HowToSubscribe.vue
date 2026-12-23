@@ -36,6 +36,9 @@ defineProps<{ appName: string; plans: LandingPlanGroup[]; demoSlug: string | nul
                     <SubscribeSteps :plans="plans" />
                 </div>
                 <AcceptedCards class="mt-6" />
+                <p v-if="card" class="mt-3 text-center text-sm">
+                    <a href="/secure-payment" class="font-semibold text-teal hover:underline">Is it safe? See how payment works →</a>
+                </p>
 
                 <div class="mt-10 flex flex-wrap items-center justify-center gap-3">
                     <a href="/register" class="mw-btn mw-btn-primary mw-btn-lg gap-2"

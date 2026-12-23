@@ -21,6 +21,7 @@ final class Prerender
         'Legal/Contact' => 'prerender.contact',
         'Legal/About' => 'prerender.about',
         'Legal/HowToSubscribe' => 'prerender.how-to-subscribe',
+        'Legal/SecurePayment' => 'prerender.secure-payment',
         'ExamPage' => 'prerender.exam-page',
         'SampleQuestions' => 'prerender.sample-questions',
     ];

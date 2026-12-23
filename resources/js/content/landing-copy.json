@@ -164,6 +164,14 @@
                 "a": "Yes. It works in any up-to-date browser on a phone, tablet or computer. There is nothing to install."
             },
             {
+                "q": "Is it safe to pay by card?",
+                "a": "Yes. Payments are handled by Stripe, a global payment company; your card details go to Stripe only and we never see them. If a card does not work, a few minutes in your bank app usually fixes it.",
+                "link": {
+                    "label": "See how payment works",
+                    "href": "/secure-payment"
+                }
+            },
+            {
                 "q": "Can I get a refund?",
                 "a": "Our refund policy explains when you can get your money back and how to ask.",
                 "link": {

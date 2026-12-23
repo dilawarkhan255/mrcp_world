@@ -35,6 +35,7 @@ class HelpChat
         $lines[] = '2. Pay securely by card (Visa, Mastercard, Apple Pay or Google Pay) on Stripe\'s payment page.';
         $lines[] = '3. Once the payment is confirmed, we email a link to confirm your email address.';
         $lines[] = '4. Your Qbank opens straight away. Step by step with pictures: '.$url.'/how-to-subscribe';
+        $lines[] = '5. Is payment safe, or does a card not work? Card details go to Stripe only, never to us; a failed payment is not charged; many banks (for example in Pakistan) keep online and international payments off until turned on in the bank app. Explained with pictures: '.$url.'/secure-payment';
         $lines[] = '';
         $lines[] = '## Contact';
         $lines[] = '';

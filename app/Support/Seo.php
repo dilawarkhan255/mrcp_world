@@ -18,7 +18,7 @@ final class Seo
      * Public pages search engines may index. Not the sign-up form or the cookie page: Google listed
      * /register?exam=… and /cookie-settings in results with nothing to read (2026-12-21).
      */
-    private const INDEXED = ['home', 'landing.demo', 'legal.terms', 'legal.privacy', 'legal.refunds', 'contact', 'about', 'how-to-subscribe', 'exam-page', 'sample-questions'];
+    private const INDEXED = ['home', 'landing.demo', 'legal.terms', 'legal.privacy', 'legal.refunds', 'contact', 'about', 'how-to-subscribe', 'secure-payment', 'exam-page', 'sample-questions'];
 
     /**
      * @return array{title: string, description: string, canonical: string, robots: string, image: string, json_ld: string}
@@ -70,6 +70,7 @@ final class Seo
             'exam-page' => self::examPage($request, $name),
             'sample-questions' => self::sampleQuestions($request, $name),
             'how-to-subscribe' => ['How to subscribe - '.$name, 'How to buy a '.$name.' Qbank in four steps: choose your Qbank and sign up, pay by card, confirm your email and start revising.'],
+            'secure-payment' => ['Paying safely with Stripe - '.$name, 'How card payment works on '.$name.': your card details go to Stripe only, how to recognise the real Stripe page, and what to do when a card does not work.'],
             'about' => ['About us - '.$name, $name.' is an online question bank for the MRCP Part 1 and MRCP Part 2 written exams: exam-style MCQs with detailed explanations, past papers and timed mocks.'],
             'contact' => ['Contact - '.$name, 'Contact the '.$name.' team about subscriptions, payments or the MRCP question bank.'],
             'register' => ['Create your account - '.$name, 'Choose your MRCP Qbank and create your '.$name.' account.'],

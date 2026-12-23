@@ -48,6 +48,7 @@ const faq = [
                 <h2 id="payment-trust-title" class="mw-card-title">Your payment is safe</h2>
                 <p class="text-sm text-muted-foreground">Payments are handled by Stripe. We never see your card details.</p>
             </div>
+            <a href="/secure-payment" target="_blank" class="ml-auto text-sm font-semibold text-primary hover:underline">See how payment works →</a>
         </div>
 
         <div class="mt-5 grid gap-4 lg:grid-cols-3">

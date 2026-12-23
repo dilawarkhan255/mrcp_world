@@ -80,6 +80,12 @@ Route::get('/how-to-subscribe', fn () => Inertia::render('Legal/HowToSubscribe',
     'demoSlug' => Exam::where('is_active', true)->orderBy('sort_order')->orderBy('id')->value('slug'),
     'card' => CardPayments::provider() !== null,
 ]))->name('how-to-subscribe');
+// Paying safely: where the card details go, how to spot Stripe's real page, what to do when a card does not work.
+Route::get('/secure-payment', fn () => Inertia::render('Legal/SecurePayment', [
+    'appName' => (string) config('app.name'),
+    'plans' => LandingController::plans(),
+    'card' => CardPayments::provider() !== null,
+]))->name('secure-payment');
 // The Contact page form (public; a few messages a minute per visitor).
 Route::post('/contact', [ContactMessageController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
 Route::get('/cookie-settings', fn () => Inertia::render('Legal/Cookies', ['appName' => (string) config('app.name'), ...LegalText::document('cookies')]))->name('cookie-settings');

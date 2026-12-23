@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import { landingCopy } from '@/content/landing';
+import type { SharedData } from '@/types';
 import type { LandingPlanGroup } from '@/types/landing';
-import { Check } from 'lucide-vue-next';
+import { usePage } from '@inertiajs/vue3';
+import { Check, Lock } from 'lucide-vue-next';
+import { computed } from 'vue';
 
 /**
  * "Simple plans" as in the original design: one card per Qbank (the first one
  * dark and highlighted), with one row per plan (for example 3 and 5 months).
  */
 defineProps<{ plans: LandingPlanGroup[] }>();
+const card = computed(() => !!usePage<SharedData>().props.payments?.card);
 </script>
 <template>
     <section id="pricing" class="scroll-mt-24 bg-surface py-12 md:py-16">
@@ -61,6 +65,10 @@ defineProps<{ plans: LandingPlanGroup[] }>();
                     >
                 </article>
             </div>
+            <p v-if="card" class="mt-6 text-center text-sm text-muted-strong">
+                <Lock class="mr-1 inline size-4 align-[-3px] text-teal" aria-hidden="true" />Secure payment by Stripe:
+                <a href="/secure-payment" class="font-semibold text-dark-teal hover:underline">how it works →</a>
+            </p>
         </div>
     </section>
 </template>
