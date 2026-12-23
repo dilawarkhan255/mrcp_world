@@ -74,7 +74,7 @@
     .dark .fi-sidebar-item-active .fi-sidebar-item-label, .dark .fi-sidebar-item-active .fi-sidebar-item-icon,
     .fi-btn.fi-btn-color-primary:not(.fi-btn-outlined), .fi-btn.fi-btn-color-primary:not(.fi-btn-outlined) * { color: #fff !important; }
     /* Toggles that are on, primary links and the current page of a table: the logo mix too. */
-    button[role="switch"][aria-checked="true"] { background-image: var(--logo-gradient-strong) !important; }
+    button[role="switch"][aria-checked="true"]:not(.mw-season-switch__button) { background-image: var(--logo-gradient-strong) !important; }
     .fi-link.fi-color-primary > span { background-image: var(--logo-gradient-strong); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
     .dark .fi-link.fi-color-primary > span { background-image: linear-gradient(115deg, #f5a24a, #f5c518, #4ade80, #22d3ee, #60a5fa, #a78bfa); }
     .fi-link.fi-color-primary svg[stroke="currentColor"] { stroke: url(#mw-logo-stroke); }
@@ -222,14 +222,6 @@
     }
     .mw-hero__btn--primary:hover { background-position: 100% 0; border-color: transparent; }
     .mw-hero__btn-icon { width: 1rem; height: 1rem; }
-    /* Seasonal themes switch: green sparkles when on, grey with a line through when off. */
-    .mw-hero__season { position: relative; justify-content: center; width: 2.5rem; padding-left: 0; padding-right: 0; }
-    .mw-hero__season-icon { width: 1.25rem; height: 1.25rem; }
-    .mw-hero__season.is-on { color: #15803d; background: #f0fdf4; border-color: #86efac; }
-    .dark .mw-hero__season.is-on { color: #4ade80; background: rgba(22, 163, 74, 0.12); border-color: rgba(74, 222, 128, 0.4); }
-    .mw-hero__season.is-off { color: rgb(148 163 184); }
-    .mw-hero__season.is-off::after { content: ''; position: absolute; left: 50%; top: 50%; width: 1.5rem; height: 2px; border-radius: 2px; background: currentColor; transform: translate(-50%, -50%) rotate(-45deg); }
-    .mw-hero__season[disabled] { opacity: 0.6; }
     .mw-hero__figures { display: grid; gap: 0.75rem; margin-top: 1.5rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     @media (min-width: 1024px) { .mw-hero__figures { grid-template-columns: repeat(var(--mw-cols, 4), minmax(0, 1fr)); } }
     .mw-hero__figure { display: flex; flex-direction: column; padding: 0.9rem 1rem; border-radius: 0.75rem; background: rgba(255, 255, 255, 0.85); border: 1px solid #dde4ef; transition: border-color 150ms ease, box-shadow 150ms ease; }
@@ -358,6 +350,21 @@
     .dark .mw-admin-subbar__back { border-right-color: #26304a; }
     .mw-admin-subbar__back:hover { background: #f3f6fb; color: rgb(15 23 42); }
     .dark .mw-admin-subbar__back:hover { background: #111a2e; color: #e6eaf2; }
+    /* Seasonal themes on/off switch on the right of the breadcrumb bar. */
+    .mw-season-switch { display: flex; align-items: center; margin-left: auto; padding: 0 1rem; border-left: 1px solid #dde4ef; }
+    .dark .mw-season-switch { border-left-color: #26304a; }
+    .mw-season-switch__button { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; font-weight: 500; color: rgb(100 116 139); }
+    .mw-season-switch__button:hover { color: rgb(15 23 42); }
+    .dark .mw-season-switch__button:hover { color: #e6eaf2; }
+    .mw-season-switch__button[disabled] { opacity: 0.6; }
+    .mw-season-switch__icon { width: 1rem; height: 1rem; }
+    .mw-season-switch__button.is-on .mw-season-switch__icon { color: #16a34a; }
+    .mw-season-switch__track { position: relative; width: 2.25rem; height: 1.25rem; border-radius: 9999px; background: #cbd5e1; transition: background 150ms ease; }
+    .dark .mw-season-switch__track { background: #334155; }
+    .mw-season-switch__button.is-on .mw-season-switch__track { background: #16a34a; }
+    .mw-season-switch__knob { position: absolute; top: 0.125rem; left: 0.125rem; width: 1rem; height: 1rem; border-radius: 9999px; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.3); transition: transform 150ms ease; }
+    .mw-season-switch__button.is-on .mw-season-switch__knob { transform: translateX(1rem); }
+    @media (max-width: 639px) { .mw-season-switch__label { display: none; } }
     .mw-admin-subbar__trail { display: flex; align-items: stretch; min-width: 0; flex: 1 1 auto; }
     .mw-admin-subbar__trail > li { display: flex; align-items: stretch; flex-shrink: 0; white-space: nowrap; }
     .mw-admin-subbar__trail > li:last-child { flex-shrink: 1; min-width: 0; }

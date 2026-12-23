@@ -10,6 +10,7 @@ use App\Filament\Widgets\LatestFeedbackWidget;
 use App\Filament\Widgets\LatestImportsWidget;
 use App\Filament\Widgets\QuestionsByExamChart;
 use App\Filament\Widgets\StudentActivityWidget;
+use App\Livewire\SeasonalSwitch;
 use App\Models\Category;
 use App\Models\Exam;
 use App\Models\Feedback;
@@ -219,17 +220,18 @@ it('never gives the admin main column a transform or a filled animation, so moda
         ->and($animation[1] ?? '')->not->toMatch('/\b(both|forwards)\b/');
 });
 
-it('switches the seasonal themes from the dashboard with one icon and one short alert for the new state', function () {
+it('switches the seasonal themes from the breadcrumb bar on every admin page, with one short alert for the new state', function () {
     $this->actingAs($this->admin);
     expect(SeasonalThemes::switchedOn())->toBeTrue();
+    $this->get('/admin')->assertOk()->assertSeeLivewire(SeasonalSwitch::class);
 
-    Livewire::test(DashboardHero::class)->assertSee('Seasonal themes are ON: click to turn them off')
-        ->call('toggleSeasonalThemes')
+    Livewire::test(SeasonalSwitch::class)->assertSee('Seasonal themes are ON: click to turn them off')->assertSee('aria-checked="true"', false)
+        ->call('toggle')
         ->assertNotified('Seasonal themes are OFF')
-        ->assertSee('Seasonal themes are OFF: click to turn them on');
+        ->assertSee('Seasonal themes are OFF: click to turn them on')->assertSee('aria-checked="false"', false);
     expect(SeasonalThemes::switchedOn())->toBeFalse();
 
-    Livewire::test(DashboardHero::class)->call('toggleSeasonalThemes')->assertNotified('Seasonal themes are ON');
+    Livewire::test(SeasonalSwitch::class)->call('toggle')->assertNotified('Seasonal themes are ON');
     expect(SeasonalThemes::switchedOn())->toBeTrue();
 
     // One alert per click, saying the new state, gone after 3 seconds.
@@ -241,6 +243,7 @@ it('switches the seasonal themes from the dashboard with one icon and one short 
 
     // Editors (no system.settings.manage) neither see nor use it.
     $this->actingAs($this->editor);
-    Livewire::test(DashboardHero::class)->assertDontSee('Seasonal themes are')->call('toggleSeasonalThemes')->assertForbidden();
+    $this->get('/admin')->assertOk()->assertDontSeeLivewire(SeasonalSwitch::class);
+    Livewire::test(SeasonalSwitch::class)->call('toggle')->assertForbidden();
     expect(SeasonalThemes::switchedOn())->toBeTrue();
 });

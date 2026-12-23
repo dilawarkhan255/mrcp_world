@@ -13,6 +13,9 @@
             </a>
         </li>
     </ol>
+    @if (auth()->user()?->can('system.settings.manage'))
+        @livewire(\App\Livewire\SeasonalSwitch::class)
+    @endif
 </nav>
 <script>
     document.addEventListener('DOMContentLoaded', () => {

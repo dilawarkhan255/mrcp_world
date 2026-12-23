@@ -15,17 +15,6 @@
                         {{ $action['label'] }}
                     </a>
                 @endforeach
-                @if ($this->canSwitchSeasons())
-                    @php($seasonsOn = $this->seasonsOn())
-                    {{-- Seasonal themes on/off: one icon, one alert. --}}
-                    <button type="button" wire:click="toggleSeasonalThemes" wire:loading.attr="disabled" wire:target="toggleSeasonalThemes"
-                            class="mw-hero__btn mw-hero__season {{ $seasonsOn ? 'is-on' : 'is-off' }}"
-                            x-tooltip.raw="{{ $seasonsOn ? 'Seasonal themes are ON: click to turn them off' : 'Seasonal themes are OFF: click to turn them on' }}"
-                            aria-label="{{ $seasonsOn ? 'Seasonal themes are on. Turn them off' : 'Seasonal themes are off. Turn them on' }}"
-                            aria-pressed="{{ $seasonsOn ? 'true' : 'false' }}">
-                        <x-filament::icon icon="heroicon-o-sparkles" class="mw-hero__season-icon" />
-                    </button>
-                @endif
             </div>
         </div>
 
