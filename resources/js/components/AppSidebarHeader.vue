@@ -70,8 +70,8 @@ function back() {
                 <li
                     v-for="(item, index) in trail"
                     :key="index"
-                    class="flex items-stretch"
-                    :class="index === trail.length - 1 ? 'min-w-0' : 'shrink-0 whitespace-nowrap'"
+                    class="items-stretch"
+                    :class="index === trail.length - 1 ? 'flex min-w-0' : 'hidden shrink-0 whitespace-nowrap sm:flex'"
                 >
                     <svg class="mw-subbar-chevron" viewBox="0 0 12 40" preserveAspectRatio="none" aria-hidden="true">
                         <path d="M1 0 L11 20 L1 40" />

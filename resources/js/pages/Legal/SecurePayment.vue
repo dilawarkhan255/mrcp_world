@@ -134,10 +134,10 @@ const faq = [
                     <h2 class="text-3xl font-bold tracking-tight text-ink">Where your card details go</h2>
                     <p class="mt-3 text-muted-strong">Four steps, a few seconds. Only Stripe and your bank see the card.</p>
                 </div>
-                <ol class="mt-10 flex flex-col items-stretch gap-2 md:flex-row md:items-center">
+                <ol class="mx-auto mt-10 flex max-w-md flex-col items-stretch gap-2 lg:max-w-none lg:flex-row lg:items-center">
                     <template v-for="(node, index) in flow" :key="node.title">
                         <li
-                            class="flex-1 rounded-card border p-5 text-center shadow-sm"
+                            class="min-w-0 flex-1 rounded-card border p-5 text-center shadow-sm"
                             :class="index === 3 ? 'border-green-300 bg-green-50' : index === 1 ? 'border-indigo-200 bg-indigo-50' : 'bg-white'"
                         >
                             <span
@@ -153,11 +153,11 @@ const faq = [
                         </li>
                         <li
                             v-if="index < arrows.length"
-                            class="flex shrink-0 flex-col items-center justify-center gap-1 px-1 py-1 md:w-28"
+                            class="flex shrink-0 flex-col items-center justify-center gap-1 px-1 py-1 lg:w-24"
                             aria-hidden="true"
                         >
-                            <ArrowRight class="hidden size-6 text-teal md:block" />
-                            <ArrowDown class="size-6 text-teal md:hidden" />
+                            <ArrowRight class="hidden size-6 text-teal lg:block" />
+                            <ArrowDown class="size-6 text-teal lg:hidden" />
                             <span class="text-center text-[11px] font-medium leading-tight text-muted-strong">{{ arrows[index] }}</span>
                         </li>
                     </template>

@@ -237,11 +237,11 @@ const steps = ['Account created', 'Choose your Qbank', 'Start revising'];
                     v-for="qbank in qbanks"
                     :id="'qbank-' + qbank.id"
                     :key="qbank.id"
-                    class="flex flex-col rounded-2xl border bg-card p-6 shadow-sm"
+                    class="flex min-w-0 flex-col rounded-2xl border bg-card p-5 shadow-sm sm:p-6"
                     :class="qbank.is_selected ? 'mw-gradient-border' : ''"
                 >
-                    <div class="flex items-start justify-between gap-3">
-                        <div>
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div class="min-w-0">
                             <h2 class="mw-card-title">{{ qbank.name }}</h2>
                             <p class="mt-1 text-sm text-muted-foreground">For {{ qbank.exams.join(', ') }}</p>
                         </div>

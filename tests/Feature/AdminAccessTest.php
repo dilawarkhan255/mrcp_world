@@ -186,7 +186,7 @@ it('keeps the student top bar within the screen with a long subject name, and sh
     // width and the cells on the right never shrink.
     $header = file_get_contents(resource_path('js/components/AppSidebarHeader.vue'));
     expect($header)->toContain('<ol class="flex min-w-0 flex-1 items-stretch">')
-        ->toContain("index === trail.length - 1 ? 'min-w-0' : 'shrink-0 whitespace-nowrap'")
+        ->toContain("index === trail.length - 1 ? 'flex min-w-0' : 'hidden shrink-0 whitespace-nowrap sm:flex'")
         ->toContain('<span class="block truncate">{{ item.title }}</span>')
         ->toContain('class="mw-topbar-search flex min-w-0 flex-1 items-center')
         ->and(file_get_contents(resource_path('css/app.css')))->toContain(".mw-topbar-cell {\n    display: flex;\n    flex-shrink: 0;");
