@@ -14,10 +14,13 @@ use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\MenuItem;
 use Filament\Navigation\NavigationGroup;
+use Filament\Notifications\Livewire\Notifications;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Enums\Alignment;
 use Filament\Support\Enums\MaxWidth;
+use Filament\Support\Enums\VerticalAlignment;
 use Filament\Tables;
 use Filament\View\PanelsRenderHook;
 use Filament\Widgets;
@@ -39,6 +42,9 @@ class AdminPanelProvider extends PanelProvider
      */
     public function boot(): void
     {
+        // Alerts in the bottom-right corner, so they never cover the top bars (owner's choice 2026-12-23).
+        Notifications::alignment(Alignment::End);
+        Notifications::verticalAlignment(VerticalAlignment::End);
         Tables\Actions\EditAction::configureUsing(fn (Tables\Actions\EditAction $action) => CrudModal::style($action
             ->iconButton()->color('primary'), 'edit'));
         Tables\Actions\DeleteAction::configureUsing(fn (Tables\Actions\DeleteAction $action) => $action

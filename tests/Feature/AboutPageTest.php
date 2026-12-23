@@ -75,7 +75,7 @@ it('explains paying safely on its own page and links it from the checkout, plans
     $html = $this->get('/secure-payment')->getContent();
     expect($html)->toContain('Paying safely with Stripe')->toContain('checkout.stripe.com')->toContain('index, follow')
         ->and($this->get('/sitemap.xml')->getContent())->toContain(route('secure-payment'))
-        ->and(file_get_contents(resource_path('js/components/payment/PaymentTrust.vue')))->toContain('href="/secure-payment"')
+        ->and(file_get_contents(resource_path('js/pages/Subscription.vue')))->toContain('href="/secure-payment"')
         ->and(file_get_contents(resource_path('js/components/landing/PricingPlans.vue')))->toContain('href="/secure-payment"')
         ->and(file_get_contents(resource_path('js/pages/Legal/HowToSubscribe.vue')))->toContain('href="/secure-payment"')
         ->and(file_get_contents(resource_path('js/content/public-nav.ts')))->toContain("{ label: 'Paying safely', href: '/secure-payment' }")

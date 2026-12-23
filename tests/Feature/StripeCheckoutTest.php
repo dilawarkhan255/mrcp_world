@@ -99,11 +99,12 @@ it('refuses a purchase until the student accepts immediate access, and records w
 
     // The pages show the box.
     $page = file_get_contents(resource_path('js/pages/Subscription.vue'));
-    // The Qbank cards come first; the consent and the ways to pay sit under them, and a left or
-    // cancelled payment is one small closable card on the right.
-    expect(strpos($page, 'id="consent"'))->toBeGreaterThan(strpos($page, '</section>'))
-        ->and(strpos($page, '<PaymentMethods />'))->toBeGreaterThan(strpos($page, '</section>'))
-        ->and($page)->toContain("'Payment cancelled'")->toContain("'Payment not finished'")->toContain('@click="noticeClosed = true"');
+    // Shop layout: Qbank and plan on the left, the order summary on the right with the consent right
+    // above the one payment button; a left or cancelled payment is a short note above the summary.
+    expect(strpos($page, 'id="pick-qbank"'))->toBeLessThan(strpos($page, 'id="order-summary"'))
+        ->and(strpos($page, 'id="consent"'))->toBeGreaterThan(strpos($page, 'id="order-summary"'))
+        ->and(strpos($page, 'id="consent"'))->toBeLessThan(strpos($page, '@click="payByCard"'))
+        ->and($page)->toContain("'Payment cancelled'")->toContain("'Payment not finished'")->not->toContain('PaymentTrust');
     expect(file_get_contents(resource_path('js/pages/Subscription.vue')))->toContain('<ImmediateAccessConsent')
         ->and(file_get_contents(resource_path('js/pages/auth/Register.vue')))->toContain('<ImmediateAccessConsent');
 });

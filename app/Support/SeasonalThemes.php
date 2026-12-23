@@ -46,7 +46,7 @@ final class SeasonalThemes
 
     /**
      * Flips the admin's switch, the calendar unchanged, and shows one short alert that says
-     * the new state (it closes by itself after 3 seconds). Returns the new state.
+     * the new state (it closes by itself after 2 seconds). Returns the new state.
      */
     public static function toggle(): bool
     {
@@ -54,9 +54,8 @@ final class SeasonalThemes
         SiteSettings::setBool(SiteSettings::SEASONAL_THEMES, $on);
         self::forget();
 
-        $alert = Notification::make()->duration(3000)
-            ->title($on ? 'Seasonal themes are ON' : 'Seasonal themes are OFF')
-            ->body($on ? 'The public pages follow the calendar again.' : 'The public pages have their normal look. The calendar is kept.');
+        // A short alert, one line, long enough to read.
+        $alert = Notification::make()->duration(2000)->title($on ? 'Seasonal theme ON' : 'Seasonal theme OFF');
         ($on ? $alert->success() : $alert->icon('heroicon-o-no-symbol')->iconColor('gray'))->send();
 
         return $on;

@@ -225,20 +225,20 @@ it('switches the seasonal themes from the breadcrumb bar on every admin page, wi
     expect(SeasonalThemes::switchedOn())->toBeTrue();
     $this->get('/admin')->assertOk()->assertSeeLivewire(SeasonalSwitch::class);
 
-    Livewire::test(SeasonalSwitch::class)->assertSee('Seasonal themes are ON: click to turn them off')->assertSee('aria-checked="true"', false)
+    Livewire::test(SeasonalSwitch::class)->assertSee('Turn off')->assertSee('aria-checked="true"', false)->assertSee('ON')
         ->call('toggle')
-        ->assertNotified('Seasonal themes are OFF')
-        ->assertSee('Seasonal themes are OFF: click to turn them on')->assertSee('aria-checked="false"', false);
+        ->assertNotified('Seasonal theme OFF')
+        ->assertSee('Turn on')->assertSee('aria-checked="false"', false)->assertSee('OFF');
     expect(SeasonalThemes::switchedOn())->toBeFalse();
 
-    Livewire::test(SeasonalSwitch::class)->call('toggle')->assertNotified('Seasonal themes are ON');
+    Livewire::test(SeasonalSwitch::class)->call('toggle')->assertNotified('Seasonal theme ON');
     expect(SeasonalThemes::switchedOn())->toBeTrue();
 
-    // One alert per click, saying the new state, gone after 3 seconds.
+    // One alert per click, saying the new state, gone after 2 seconds.
     session()->forget('filament.notifications');
     SeasonalThemes::toggle();
     $alerts = array_values((array) session('filament.notifications'));
-    expect($alerts)->toHaveCount(1)->and($alerts[0]['title'])->toBe('Seasonal themes are OFF')->and($alerts[0]['duration'])->toBe(3000);
+    expect($alerts)->toHaveCount(1)->and($alerts[0]['title'])->toBe('Seasonal theme OFF')->and($alerts[0]['body'] ?? null)->toBeNull()->and($alerts[0]['duration'])->toBe(2000);
     SeasonalThemes::toggle();
 
     // Editors (no system.settings.manage) neither see nor use it.

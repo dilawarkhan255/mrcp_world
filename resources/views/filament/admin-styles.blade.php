@@ -358,12 +358,10 @@
     .dark .mw-season-switch__button:hover { color: #e6eaf2; }
     .mw-season-switch__button[disabled] { opacity: 0.6; }
     .mw-season-switch__icon { width: 1rem; height: 1rem; }
-    .mw-season-switch__button.is-on .mw-season-switch__icon { color: #16a34a; }
-    .mw-season-switch__track { position: relative; width: 2.25rem; height: 1.25rem; border-radius: 9999px; background: #cbd5e1; transition: background 150ms ease; }
-    .dark .mw-season-switch__track { background: #334155; }
-    .mw-season-switch__button.is-on .mw-season-switch__track { background: #16a34a; }
-    .mw-season-switch__knob { position: absolute; top: 0.125rem; left: 0.125rem; width: 1rem; height: 1rem; border-radius: 9999px; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.3); transition: transform 150ms ease; }
-    .mw-season-switch__button.is-on .mw-season-switch__knob { transform: translateX(1rem); }
+    /* ON / OFF in a pill with the logo gradient as its border, no fill colour. */
+    .mw-season-switch__state { min-width: 2.75rem; padding: 0.1rem 0.6rem; border: 1.5px solid transparent; border-radius: 9999px; text-align: center; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; color: rgb(15 23 42); background: linear-gradient(#fff, #fff) padding-box, var(--logo-gradient) border-box; }
+    .dark .mw-season-switch__state { color: #e6eaf2; background: linear-gradient(#0e1730, #0e1730) padding-box, var(--logo-gradient) border-box; }
+    .mw-season-switch__button[aria-checked="false"] .mw-season-switch__state { color: rgb(100 116 139); }
     @media (max-width: 639px) { .mw-season-switch__label { display: none; } }
     .mw-admin-subbar__trail { display: flex; align-items: stretch; min-width: 0; flex: 1 1 auto; }
     .mw-admin-subbar__trail > li { display: flex; align-items: stretch; flex-shrink: 0; white-space: nowrap; }

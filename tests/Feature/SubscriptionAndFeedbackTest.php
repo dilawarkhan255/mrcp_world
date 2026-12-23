@@ -126,9 +126,7 @@ it('gives the checkout page a WhatsApp help link and the "your payment is safe" 
     $this->actingAs($this->student)->get('/subscription')
         ->assertInertia(fn (Assert $page) => $page->component('Subscription')->where('links.whatsapp_chat', 'https://wa.me/923001234567'));
 
-    // The page shows the box and the help line; the box says only what is true of Stripe Checkout.
-    expect(file_get_contents(resource_path('js/pages/Subscription.vue')))->toContain('<PaymentTrust v-if="card && qbanks.length" />')->toContain('Payment help on WhatsApp')
-        ->and(file_get_contents(resource_path('js/components/payment/PaymentTrust.vue')))
-        ->toContain('MRCP World never sees or stores it')->toContain('If a payment fails, you are not charged.')
+    // The order summary keeps the help short: Stripe, the Paying safely page and WhatsApp help.
+    expect(file_get_contents(resource_path('js/pages/Subscription.vue')))->toContain('Payment help on WhatsApp')->toContain('href="/secure-payment"')
         ->and(file_get_contents(resource_path('js/lib/whatsapp.ts')))->toContain("startsWith('https://wa.me/')");
 });

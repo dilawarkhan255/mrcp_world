@@ -1,17 +1,16 @@
 <script setup lang="ts">
 import ImmediateAccessConsent from '@/components/ImmediateAccessConsent.vue';
 import InputError from '@/components/InputError.vue';
-import PaymentTrust from '@/components/payment/PaymentTrust.vue';
+import PaymentLogos from '@/components/payment/PaymentLogos.vue';
 import ReferFriend from '@/components/payment/ReferFriend.vue';
-import PaymentMethods from '@/components/PaymentMethods.vue';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import CheckoutLayout from '@/layouts/CheckoutLayout.vue';
 import { whatsappHelpLink } from '@/lib/whatsapp';
 import type { SharedData } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
-import { Check, CheckCircle2, Clock, CreditCard, Info, LoaderCircle, Lock, ShieldCheck, X } from 'lucide-vue-next';
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { Check, CheckCircle2, Clock, CreditCard, Info, LoaderCircle, Lock, MessageCircle, ShieldCheck } from 'lucide-vue-next';
+import { computed, onMounted, ref, watch } from 'vue';
 
 interface QbankPlan {
     id: number;
@@ -61,7 +60,18 @@ const card = computed(() => !!page.props.payments?.card);
 const aiTutor = computed(() => !!page.props.ai?.enabled);
 const layout = computed(() => (props.onboarding ? CheckoutLayout : AppLayout));
 
-/** The plan chosen on each Qbank card: the one from the landing page, else the best value, else the first. */
+/**
+ * The checkout in the usual shop layout: choose the Qbank and the plan on the left, the order
+ * summary with the one payment button on the right. The plan chosen on the landing page starts
+ * selected; else the best value of the Qbank the student is on.
+ */
+const selectedId = ref<number>(
+    props.qbanks.find((qbank) => qbank.plans.some((plan) => plan.id === props.selectedPlan))?.id ??
+        props.qbanks.find((qbank) => qbank.is_selected && !qbank.pending)?.id ??
+        props.qbanks.find((qbank) => !qbank.pending)?.id ??
+        props.qbanks[0]?.id ??
+        0,
+);
 const chosen = ref<Record<number, number>>(
     Object.fromEntries(
         props.qbanks.map((qbank) => {
@@ -71,92 +81,83 @@ const chosen = ref<Record<number, number>>(
         }),
     ),
 );
-function chosenPlan(qbank: QbankCard): QbankPlan | undefined {
-    return qbank.plans.find((plan) => plan.id === chosen.value[qbank.id]);
+const selected = computed(() => props.qbanks.find((qbank) => qbank.id === selectedId.value) ?? null);
+const plan = computed(() => {
+    const qbank = selected.value;
+    return qbank ? (qbank.plans.find((item) => item.id === chosen.value[qbank.id]) ?? null) : null;
+});
+
+/** Short "what you get" chips; the MCQ total is the real count. */
+function includes(qbank: QbankCard): string[] {
+    return [
+        qbank.questions >= 100 ? `${Math.floor(qbank.questions / 50) * 50}+ MCQs` : 'MCQs with explanations',
+        'Past papers',
+        'Textbook & Image Atlas',
+        'Timed mocks',
+        ...(aiTutor.value ? ['AI tutor'] : []),
+    ];
 }
 
 /** WhatsApp chat with a ready "I need help with my payment" message (hidden when no number is set). */
 const paymentHelp = computed(() => whatsappHelpLink(page.props.links?.whatsapp_chat ?? null));
-/** A card payment started and left unfinished: the student was not charged. */
+/** A cancelled payment, else one left unfinished before the first package: one short note beside the summary. */
 const unfinished = computed(() => props.history.filter((row) => row.status === 'checkout'));
-/** One short notice: a cancelled payment, else one left unfinished (only before the first package). */
 const paymentNotice = computed(() =>
     props.checkoutCancelled ? 'Payment cancelled' : unfinished.value.length && props.onboarding ? 'Payment not finished' : null,
 );
-const noticeClosed = ref(false);
 
-/** What every Qbank holds; the MCQ total is the real count. */
-function features(qbank: QbankCard): string[] {
-    return [
-        qbank.questions >= 100 ? `${Math.floor(qbank.questions / 50) * 50}+ MCQs with detailed explanations` : 'MCQs with detailed explanations',
-        'Past paper MCQs',
-        'Extended textbook and Image Atlas',
-        'Timed mock exams and performance tracking',
-        ...(aiTutor.value ? ['AI tutor on every MCQ'] : []),
-    ];
-}
-
-const paying = ref<number | null>(null);
-const cardErrors = ref<Record<number, string>>({});
-/** One consent box for the page; card payments and manual requests both send it. */
+const paying = ref(false);
+const cardError = ref('');
+/** One consent box; card payments and manual requests both send it. */
 const consent = ref(false);
 const consentError = ref('');
 watch(consent, (value) => {
     if (value) consentError.value = '';
 });
-function payByCard(qbank: QbankCard) {
-    const plan = chosenPlan(qbank);
-    if (!plan) return;
+watch(selectedId, () => {
+    cardError.value = '';
+    requesting.value = false;
+});
+function payByCard() {
+    if (!plan.value) return;
     if (!consent.value) {
         consentError.value = 'Tick this box to continue.';
-        document.getElementById('consent')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
         return;
     }
-    paying.value = plan.id;
-    cardErrors.value = {};
-    consentError.value = '';
+    paying.value = true;
+    cardError.value = '';
     // The server answers with a redirect to Stripe Checkout.
     router.post(
         '/subscription/checkout',
-        { plan_id: plan.id, immediate_access: consent.value },
+        { plan_id: plan.value.id, immediate_access: consent.value },
         {
             onError: (errors) => {
                 consentError.value = errors.immediate_access ?? '';
-                if (errors.plan_id || !errors.immediate_access)
-                    cardErrors.value = { [qbank.id]: errors.plan_id ?? 'The card payment could not be started.' };
+                if (errors.plan_id || !errors.immediate_access) cardError.value = errors.plan_id ?? 'The card payment could not be started.';
             },
-            onFinish: () => (paying.value = null),
+            onFinish: () => (paying.value = false),
         },
     );
 }
 
-const requesting = ref<number | null>(null);
+/** Paid another way (or card payments off): send the payment reference for the team to check. */
+const requesting = ref(false);
 const form = useForm({ plan_id: 0, payment_reference: '', note: '', immediate_access: false });
-function open(qbank: QbankCard) {
-    const plan = chosenPlan(qbank);
-    if (!plan) return;
-    requesting.value = qbank.id;
-    form.plan_id = plan.id;
-    form.clearErrors();
-}
 function submit() {
+    if (!plan.value) return;
     consentError.value = '';
+    form.plan_id = plan.value.id;
     form.transform((data) => ({ ...data, immediate_access: consent.value })).post('/subscription', {
         preserveScroll: true,
         onError: (errors) => (consentError.value = errors.immediate_access ?? ''),
         onSuccess: () => {
-            requesting.value = null;
+            requesting.value = false;
             form.reset();
         },
     });
 }
-// A plan chosen on the landing page is selected on its card (and opens the request form when payment is manual).
 onMounted(() => {
-    const qbank = props.qbanks.find((item) => !item.pending && item.plans.some((plan) => plan.id === props.selectedPlan));
-    if (qbank) {
-        if (!card.value) open(qbank);
-        nextTick(() => document.getElementById('qbank-' + qbank.id)?.scrollIntoView({ block: 'center' }));
-    }
+    if (!card.value && props.selectedPlan && selected.value && !selected.value.pending) requesting.value = true;
 });
 function date(value: string | null): string {
     return value ? new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
@@ -166,7 +167,7 @@ const steps = ['Account created', 'Choose your Qbank', 'Start revising'];
 <template>
     <Head title="Subscription" />
     <component :is="layout" :breadcrumbs="[{ title: 'Subscription', href: '/subscription' }]">
-        <div class="mx-auto w-full space-y-8" :class="onboarding ? 'max-w-5xl px-4 py-8 md:px-6 md:py-12' : 'max-w-7xl p-5 md:p-8 lg:p-10'">
+        <div class="mx-auto w-full space-y-8" :class="onboarding ? 'max-w-6xl px-4 py-8 md:px-6 md:py-12' : 'max-w-7xl p-5 md:p-8 lg:p-10'">
             <!-- Steps: only while the student has no package yet. -->
             <ol v-if="onboarding" class="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm" aria-label="Sign-up steps">
                 <li v-for="(step, index) in steps" :key="step" class="flex items-center gap-2" :aria-current="index === 1 ? 'step' : undefined">
@@ -186,150 +187,159 @@ const steps = ['Account created', 'Choose your Qbank', 'Start revising'];
                 </li>
             </ol>
 
-            <div :class="onboarding ? 'text-center' : 'mw-page-hero'">
+            <div :class="onboarding ? '' : 'mw-page-hero'">
                 <p v-if="!onboarding" class="text-xs font-semibold uppercase tracking-widest text-primary">Subscription</p>
-                <h1 class="mw-page-title mt-2">Choose your Qbank</h1>
-                <p class="mt-3 text-muted-foreground" :class="onboarding ? 'mx-auto max-w-2xl' : 'max-w-2xl text-sm'">
-                    Each Qbank includes its main MCQ bank and every past paper MCQ, the extended textbook and the Image Atlas. Pay once, no automatic
-                    renewal.
-                </p>
+                <h1 class="mw-page-title" :class="onboarding ? '' : 'mt-2'">Choose your Qbank</h1>
             </div>
-
-            <!-- A card payment left unfinished or cancelled: one small card on the right, closable. -->
-            <aside
-                v-if="paymentNotice && !noticeClosed"
-                role="status"
-                class="fixed inset-x-4 top-20 z-40 flex items-start gap-3 rounded-xl border border-l-4 bg-card p-4 text-sm shadow-lg sm:inset-x-auto sm:right-6 sm:w-80"
-                style="border-left-color: #d97706"
-            >
-                <Info class="text-amber-600 mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                <div class="min-w-0 flex-1">
-                    <p class="font-semibold">{{ paymentNotice }}</p>
-                    <p class="mt-0.5 text-muted-foreground">You were not charged. You can try again.</p>
-                    <a
-                        v-if="paymentHelp"
-                        :href="paymentHelp"
-                        target="_blank"
-                        rel="noopener"
-                        class="mt-2 inline-block font-medium text-primary hover:underline"
-                        >Help on WhatsApp</a
-                    >
-                </div>
-                <button
-                    type="button"
-                    class="-m-1 rounded p-1 text-muted-foreground hover:text-foreground"
-                    aria-label="Close"
-                    @click="noticeClosed = true"
-                >
-                    <X class="size-4" aria-hidden="true" />
-                </button>
-            </aside>
 
             <div v-if="!qbanks.length" class="rounded-xl border border-dashed p-10 text-center text-muted-foreground">
                 No Qbanks are available at the moment. Please check back later.
             </div>
 
-            <div class="grid gap-6 md:grid-cols-2">
-                <section
-                    v-for="qbank in qbanks"
-                    :id="'qbank-' + qbank.id"
-                    :key="qbank.id"
-                    class="flex min-w-0 flex-col rounded-2xl border bg-card p-5 shadow-sm sm:p-6"
-                    :class="qbank.is_selected ? 'mw-gradient-border' : ''"
-                >
-                    <div class="flex flex-wrap items-start justify-between gap-3">
-                        <div class="min-w-0">
-                            <h2 class="mw-card-title">{{ qbank.name }}</h2>
-                            <p class="mt-1 text-sm text-muted-foreground">For {{ qbank.exams.join(', ') }}</p>
-                        </div>
-                        <span
-                            v-if="qbank.has_access"
-                            class="inline-flex items-center gap-1 rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-800 dark:bg-green-950 dark:text-green-300"
-                            ><CheckCircle2 class="size-3.5" aria-hidden="true" />Active</span
-                        >
-                        <span
-                            v-else-if="qbank.pending"
-                            class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold"
-                            style="background: var(--tint-amber-bg); color: var(--tint-amber-fg)"
-                            ><Clock class="size-3.5" aria-hidden="true" />Waiting for activation</span
-                        >
-                    </div>
-                    <p v-if="qbank.has_access && qbank.ends_at" class="mt-3 text-sm">Access until {{ date(qbank.ends_at) }}.</p>
-
-                    <ul class="mt-5 space-y-2 text-sm">
-                        <li v-for="feature in features(qbank)" :key="feature" class="flex items-start gap-2">
-                            <Check class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />{{ feature }}
-                        </li>
-                    </ul>
-
-                    <fieldset v-if="qbank.plans.length" class="mt-6 space-y-2.5">
-                        <legend class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Choose your access</legend>
-                        <label
-                            v-for="plan in qbank.plans"
-                            :key="plan.id"
-                            class="relative flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-4 transition-colors"
-                            :class="chosen[qbank.id] === plan.id ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'hover:bg-muted/40'"
-                        >
-                            <span class="flex items-center gap-3">
+            <div v-else class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+                <!-- Left: what to buy -->
+                <div class="min-w-0 space-y-8">
+                    <section aria-labelledby="pick-qbank">
+                        <h2 id="pick-qbank" class="mb-3 text-sm font-semibold"><span class="text-muted-foreground">1.</span> Qbank</h2>
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            <label
+                                v-for="qbank in qbanks"
+                                :key="qbank.id"
+                                class="relative flex cursor-pointer items-start gap-3 rounded-xl border bg-card p-4 transition-colors"
+                                :class="selectedId === qbank.id ? 'border-primary ring-1 ring-primary' : 'hover:bg-muted/40'"
+                            >
                                 <input
-                                    v-model="chosen[qbank.id]"
+                                    v-model="selectedId"
                                     type="radio"
-                                    :name="'plan-' + qbank.id"
-                                    :value="plan.id"
-                                    class="size-4 accent-[hsl(var(--primary))]"
+                                    name="qbank"
+                                    :value="qbank.id"
+                                    class="mt-1 size-4 shrink-0 accent-[hsl(var(--primary))]"
                                 />
-                                <span>
-                                    <span class="block font-semibold">{{ plan.duration }}</span>
-                                    <span v-if="plan.per_month" class="block text-xs text-muted-foreground">{{ plan.per_month }}</span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block font-semibold">{{ qbank.name }}</span>
+                                    <span class="block text-sm text-muted-foreground">{{ includes(qbank)[0] }} · {{ qbank.exams.join(', ') }}</span>
                                 </span>
-                            </span>
-                            <span class="text-right">
                                 <span
-                                    v-if="plan.best_value"
-                                    class="mb-1 block rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary-foreground"
-                                    >Best value</span
+                                    v-if="qbank.has_access"
+                                    class="inline-flex shrink-0 items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-semibold text-green-800 dark:bg-green-950 dark:text-green-300"
+                                    ><CheckCircle2 class="size-3" aria-hidden="true" />Active</span
                                 >
-                                <span class="text-2xl font-bold tabular-nums">{{ plan.price }}</span>
-                            </span>
-                        </label>
-                    </fieldset>
-                    <p v-else class="mt-6 text-sm text-muted-foreground">No plan is on sale for this Qbank yet.</p>
+                                <span
+                                    v-else-if="qbank.pending"
+                                    class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                                    style="background: var(--tint-amber-bg); color: var(--tint-amber-fg)"
+                                    ><Clock class="size-3" aria-hidden="true" />Waiting</span
+                                >
+                            </label>
+                        </div>
+                    </section>
 
-                    <div v-if="qbank.plans.length" class="mt-auto space-y-3 pt-6">
-                        <Button v-if="card" class="w-full" size="lg" :disabled="qbank.pending || paying !== null" @click="payByCard(qbank)"
-                            ><LoaderCircle v-if="paying === chosen[qbank.id]" class="size-4 animate-spin" aria-hidden="true" /><Lock
-                                v-else
-                                class="size-4"
-                                aria-hidden="true"
-                            />{{ qbank.has_access ? 'Renew' : 'Continue to secure payment' }} · {{ chosenPlan(qbank)?.price }}</Button
-                        >
-                        <Button v-else-if="requesting !== qbank.id" class="w-full" size="lg" :disabled="qbank.pending" @click="open(qbank)"
-                            ><CreditCard class="size-4" aria-hidden="true" />{{ qbank.has_access ? 'Renew' : 'Request access' }}</Button
-                        >
-                        <p v-if="card" class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                            <span class="inline-flex items-center gap-1"><Lock class="size-3" aria-hidden="true" />Secure checkout by Stripe</span>
-                            <template v-if="paymentHelp">
-                                <span aria-hidden="true">·</span>
-                                <a
-                                    :href="paymentHelp"
-                                    target="_blank"
-                                    rel="noopener"
-                                    class="font-medium text-primary underline-offset-2 hover:underline"
-                                    >Payment help on WhatsApp</a
-                                >
-                            </template>
+                    <section v-if="selected" aria-labelledby="pick-plan">
+                        <h2 id="pick-plan" class="mb-3 text-sm font-semibold"><span class="text-muted-foreground">2.</span> Access</h2>
+                        <div v-if="selected.plans.length" class="grid gap-3 sm:grid-cols-2">
+                            <label
+                                v-for="item in selected.plans"
+                                :key="item.id"
+                                class="relative flex cursor-pointer items-center justify-between gap-3 rounded-xl border bg-card p-4 transition-colors"
+                                :class="chosen[selected.id] === item.id ? 'border-primary ring-1 ring-primary' : 'hover:bg-muted/40'"
+                            >
+                                <span class="flex items-center gap-3">
+                                    <input
+                                        v-model="chosen[selected.id]"
+                                        type="radio"
+                                        :name="'plan-' + selected.id"
+                                        :value="item.id"
+                                        class="size-4 accent-[hsl(var(--primary))]"
+                                    />
+                                    <span>
+                                        <span class="block font-semibold">{{ item.duration }}</span>
+                                        <span v-if="item.per_month" class="block text-xs text-muted-foreground">{{ item.per_month }}</span>
+                                    </span>
+                                </span>
+                                <span class="text-right">
+                                    <span
+                                        v-if="item.best_value"
+                                        class="mb-1 block rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary-foreground"
+                                        >Best value</span
+                                    >
+                                    <span class="text-2xl font-bold tabular-nums">{{ item.price }}</span>
+                                </span>
+                            </label>
+                        </div>
+                        <p v-else class="text-sm text-muted-foreground">No plan is on sale for this Qbank yet.</p>
+
+                        <ul class="mt-5 flex flex-wrap gap-2" aria-label="Included">
+                            <li
+                                v-for="item in includes(selected)"
+                                :key="item"
+                                class="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs text-muted-foreground"
+                            >
+                                <Check class="size-3.5 text-primary" aria-hidden="true" />{{ item }}
+                            </li>
+                        </ul>
+                    </section>
+                </div>
+
+                <!-- Right: the order summary and the one payment button -->
+                <aside class="min-w-0 space-y-4">
+                    <div
+                        v-if="paymentNotice"
+                        role="status"
+                        class="flex items-start gap-3 rounded-xl border border-l-4 bg-card p-4 text-sm"
+                        style="border-left-color: #d97706"
+                    >
+                        <Info class="text-amber-600 mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                        <div class="min-w-0">
+                            <p class="font-semibold">{{ paymentNotice }}</p>
+                            <p class="mt-0.5 text-muted-foreground">You were not charged. You can try again.</p>
+                        </div>
+                    </div>
+
+                    <section v-if="selected" class="rounded-2xl border bg-card p-5 shadow-sm" aria-labelledby="order-summary">
+                        <h2 id="order-summary" class="mw-card-title">Order summary</h2>
+                        <dl class="mt-4 space-y-2 text-sm">
+                            <div class="flex justify-between gap-3">
+                                <dt class="text-muted-foreground">Qbank</dt>
+                                <dd class="text-right font-medium">{{ selected.name }}</dd>
+                            </div>
+                            <div v-if="plan" class="flex justify-between gap-3">
+                                <dt class="text-muted-foreground">Access</dt>
+                                <dd class="text-right font-medium">{{ plan.duration }}</dd>
+                            </div>
+                            <div v-if="selected.has_access && selected.ends_at" class="flex justify-between gap-3">
+                                <dt class="text-muted-foreground">Current access until</dt>
+                                <dd class="text-right font-medium">{{ date(selected.ends_at) }}</dd>
+                            </div>
+                        </dl>
+                        <div v-if="plan" class="mt-4 flex items-baseline justify-between border-t pt-4">
+                            <span class="font-semibold">Total</span>
+                            <span class="text-3xl font-bold tabular-nums">{{ plan.price }}</span>
+                        </div>
+                        <p class="mt-1 text-right text-xs text-muted-foreground">One payment, no automatic renewal</p>
+
+                        <template v-if="plan && !selected.pending">
+                            <div id="consent" class="mt-5">
+                                <ImmediateAccessConsent v-model="consent" :error="consentError" />
+                            </div>
+                            <Button v-if="card" class="mt-4 w-full" size="lg" :disabled="paying" @click="payByCard"
+                                ><LoaderCircle v-if="paying" class="size-4 animate-spin" aria-hidden="true" /><Lock
+                                    v-else
+                                    class="size-4"
+                                    aria-hidden="true"
+                                />{{ selected.has_access ? 'Renew' : 'Continue to secure payment' }}</Button
+                            >
+                            <Button v-else-if="!requesting" class="mt-4 w-full" size="lg" @click="requesting = true"
+                                ><CreditCard class="size-4" aria-hidden="true" />{{ selected.has_access ? 'Renew' : 'Request access' }}</Button
+                            >
+                            <InputError v-if="cardError" class="mt-2" :message="cardError" />
+                            <div v-if="card" class="mt-4 flex justify-center"><PaymentLogos size="sm" /></div>
+                        </template>
+                        <p v-else-if="selected.pending" class="mt-5 rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">
+                            Your request for this Qbank is waiting for activation.
                         </p>
-                        <InputError v-if="cardErrors[qbank.id]" :message="cardErrors[qbank.id]" />
-                        <button
-                            v-if="card && requesting !== qbank.id"
-                            type="button"
-                            class="block w-full text-center text-xs font-medium text-muted-foreground underline-offset-2 hover:underline disabled:opacity-50"
-                            :disabled="qbank.pending"
-                            @click="open(qbank)"
-                        >
-                            Paid another way? Send us the reference
-                        </button>
-                        <form v-if="requesting === qbank.id" class="space-y-3 rounded-xl border p-4" @submit.prevent="submit">
+
+                        <!-- Paid another way: the payment reference for the team to check. -->
+                        <form v-if="requesting && plan" class="mt-4 space-y-3 rounded-xl border p-4" @submit.prevent="submit">
                             <p class="rounded-md bg-muted/60 p-3 text-xs leading-relaxed">{{ paymentInstructions }}</p>
                             <label class="grid gap-1.5 text-sm font-medium"
                                 >Payment reference
@@ -345,46 +355,47 @@ const steps = ['Account created', 'Choose your Qbank', 'Start revising'];
                             <InputError :message="form.errors.payment_reference || form.errors.plan_id" />
                             <label class="grid gap-1.5 text-sm font-medium"
                                 >Note for the team (optional)
-                                <textarea
-                                    v-model="form.note"
-                                    placeholder="Anything the team should know (optional)"
-                                    rows="2"
-                                    maxlength="1000"
-                                    class="rounded-md border bg-background px-3 py-2 text-sm"
-                                />
+                                <textarea v-model="form.note" rows="2" maxlength="1000" class="rounded-md border bg-background px-3 py-2 text-sm" />
                             </label>
                             <div class="flex flex-wrap items-center gap-2">
                                 <Button type="submit" size="sm" :disabled="form.processing || !consent">{{
                                     form.processing ? 'Sending…' : 'Send request'
                                 }}</Button>
-                                <Button type="button" size="sm" variant="ghost" @click="requesting = null">Cancel</Button>
-                                <p v-if="!consent" class="text-xs text-muted-foreground">Tick the box under the plans first.</p>
+                                <Button type="button" size="sm" variant="ghost" @click="requesting = false">Cancel</Button>
+                                <p v-if="!consent" class="text-xs text-muted-foreground">Tick the box above first.</p>
                             </div>
                         </form>
-                    </div>
-                </section>
+                    </section>
+
+                    <!-- Help and trust, in a few words; the details are on the Paying safely page. -->
+                    <ul class="space-y-2 px-1 text-sm">
+                        <li v-if="card" class="flex items-center gap-2 text-muted-foreground">
+                            <ShieldCheck class="size-4 shrink-0 text-primary" aria-hidden="true" />Secure checkout by Stripe.
+                            <a href="/secure-payment" target="_blank" class="font-medium text-primary hover:underline">How it works</a>
+                        </li>
+                        <li v-if="paymentHelp" class="flex items-center gap-2 text-muted-foreground">
+                            <MessageCircle class="size-4 shrink-0 text-primary" aria-hidden="true" />Card not working?
+                            <a :href="paymentHelp" target="_blank" rel="noopener" class="font-medium text-primary hover:underline"
+                                >Payment help on WhatsApp</a
+                            >
+                        </li>
+                        <li v-if="card && !requesting && selected && !selected.pending" class="flex items-center gap-2 text-muted-foreground">
+                            <CreditCard class="size-4 shrink-0 text-primary" aria-hidden="true" />
+                            <button type="button" class="font-medium hover:text-foreground hover:underline" @click="requesting = true">
+                                Paid another way? Send us the reference
+                            </button>
+                        </li>
+                        <li class="flex items-center gap-2 text-muted-foreground">
+                            <Check class="size-4 shrink-0 text-primary" aria-hidden="true" /><a
+                                href="/refund-policy"
+                                target="_blank"
+                                class="hover:text-foreground hover:underline"
+                                >Refund policy</a
+                            >
+                        </li>
+                    </ul>
+                </aside>
             </div>
-
-            <!-- The consent and the ways to pay, under the plans. -->
-            <div v-if="qbanks.length" id="consent" class="mx-auto grid max-w-5xl gap-3" :class="card ? 'md:grid-cols-2' : ''">
-                <div class="rounded-xl border bg-card p-4">
-                    <ImmediateAccessConsent v-model="consent" :error="consentError" />
-                </div>
-                <div v-if="card" class="rounded-xl border bg-card p-4">
-                    <PaymentMethods />
-                </div>
-            </div>
-
-            <ul v-if="qbanks.length" class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
-                <li class="flex items-center gap-1.5"><ShieldCheck class="size-4 text-primary" aria-hidden="true" />Secure payment by Stripe</li>
-                <li class="flex items-center gap-1.5">
-                    <Check class="size-4 text-primary" aria-hidden="true" />One-off payment, no automatic renewal
-                </li>
-                <li><a href="/refund-policy" class="underline underline-offset-2 hover:text-foreground">Refund policy</a></li>
-            </ul>
-
-            <!-- Why the card payment is safe, what happens next, and WhatsApp help when a card does not work. -->
-            <PaymentTrust v-if="card && qbanks.length" />
 
             <ReferFriend v-if="referral && !onboarding" :referral="referral" />
 
