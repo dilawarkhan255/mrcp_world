@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import ImmediateAccessConsent from '@/components/ImmediateAccessConsent.vue';
 import InputError from '@/components/InputError.vue';
-import AcceptedCards from '@/components/payment/AcceptedCards.vue';
 import PaymentTrust from '@/components/payment/PaymentTrust.vue';
 import ReferFriend from '@/components/payment/ReferFriend.vue';
+import PaymentMethods from '@/components/PaymentMethods.vue';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import CheckoutLayout from '@/layouts/CheckoutLayout.vue';
 import { whatsappHelpLink } from '@/lib/whatsapp';
 import type { SharedData } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
-import { Check, CheckCircle2, Clock, CreditCard, Info, LoaderCircle, Lock, RotateCcw, ShieldCheck } from 'lucide-vue-next';
+import { Check, CheckCircle2, Clock, CreditCard, Info, LoaderCircle, Lock, ShieldCheck, X } from 'lucide-vue-next';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 
 interface QbankPlan {
@@ -79,6 +79,11 @@ function chosenPlan(qbank: QbankCard): QbankPlan | undefined {
 const paymentHelp = computed(() => whatsappHelpLink(page.props.links?.whatsapp_chat ?? null));
 /** A card payment started and left unfinished: the student was not charged. */
 const unfinished = computed(() => props.history.filter((row) => row.status === 'checkout'));
+/** One short notice: a cancelled payment, else one left unfinished (only before the first package). */
+const paymentNotice = computed(() =>
+    props.checkoutCancelled ? 'Payment cancelled' : unfinished.value.length && props.onboarding ? 'Payment not finished' : null,
+);
+const noticeClosed = ref(false);
 
 /** What every Qbank holds; the MCQ total is the real count. */
 function features(qbank: QbankCard): string[] {
@@ -96,18 +101,15 @@ const cardErrors = ref<Record<number, string>>({});
 /** One consent box for the page; card payments and manual requests both send it. */
 const consent = ref(false);
 const consentError = ref('');
-/** The card whose consent box shows the error (the one whose button was pressed). */
-const consentFor = ref<number | null>(null);
 watch(consent, (value) => {
     if (value) consentError.value = '';
 });
 function payByCard(qbank: QbankCard) {
     const plan = chosenPlan(qbank);
     if (!plan) return;
-    consentFor.value = qbank.id;
     if (!consent.value) {
         consentError.value = 'Tick this box to continue.';
-        document.getElementById('consent-' + qbank.id)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        document.getElementById('consent')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
         return;
     }
     paying.value = plan.id;
@@ -134,7 +136,6 @@ function open(qbank: QbankCard) {
     const plan = chosenPlan(qbank);
     if (!plan) return;
     requesting.value = qbank.id;
-    consentFor.value = qbank.id;
     form.plan_id = plan.id;
     form.clearErrors();
 }
@@ -194,34 +195,35 @@ const steps = ['Account created', 'Choose your Qbank', 'Start revising'];
                 </p>
             </div>
 
-            <div
-                v-if="unfinished.length && onboarding"
+            <!-- A card payment left unfinished or cancelled: one small card on the right, closable. -->
+            <aside
+                v-if="paymentNotice && !noticeClosed"
                 role="status"
-                class="mx-auto flex max-w-3xl items-start gap-3 rounded-xl border px-4 py-3 text-sm"
-                style="background: var(--tint-amber-bg); color: var(--tint-amber-fg)"
+                class="fixed inset-x-4 top-20 z-40 flex items-start gap-3 rounded-xl border border-l-4 bg-card p-4 text-sm shadow-lg sm:inset-x-auto sm:right-6 sm:w-80"
+                style="border-left-color: #d97706"
             >
-                <RotateCcw class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                <span
-                    >Your card payment for <strong>{{ unfinished[0].qbank }}</strong> was not finished, so you have not been charged. Choose a plan
-                    below to try again.
-                    <a v-if="paymentHelp" :href="paymentHelp" target="_blank" rel="noopener" class="font-semibold underline underline-offset-2"
-                        >Need help? WhatsApp us</a
-                    ></span
+                <Info class="text-amber-600 mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <div class="min-w-0 flex-1">
+                    <p class="font-semibold">{{ paymentNotice }}</p>
+                    <p class="mt-0.5 text-muted-foreground">You were not charged. You can try again.</p>
+                    <a
+                        v-if="paymentHelp"
+                        :href="paymentHelp"
+                        target="_blank"
+                        rel="noopener"
+                        class="mt-2 inline-block font-medium text-primary hover:underline"
+                        >Help on WhatsApp</a
+                    >
+                </div>
+                <button
+                    type="button"
+                    class="-m-1 rounded p-1 text-muted-foreground hover:text-foreground"
+                    aria-label="Close"
+                    @click="noticeClosed = true"
                 >
-            </div>
-            <p
-                v-if="checkoutCancelled"
-                role="status"
-                class="mx-auto flex max-w-3xl items-start gap-3 rounded-xl border px-4 py-3 text-sm"
-                style="background: var(--tint-amber-bg); color: var(--tint-amber-fg)"
-            >
-                <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" /><span
-                    >The card payment was cancelled. You have not been charged; you can try again below.
-                    <a v-if="paymentHelp" :href="paymentHelp" target="_blank" rel="noopener" class="font-semibold underline underline-offset-2"
-                        >Need help? WhatsApp us</a
-                    ></span
-                >
-            </p>
+                    <X class="size-4" aria-hidden="true" />
+                </button>
+            </aside>
 
             <div v-if="!qbanks.length" class="rounded-xl border border-dashed p-10 text-center text-muted-foreground">
                 No Qbanks are available at the moment. Please check back later.
@@ -294,10 +296,6 @@ const steps = ['Account created', 'Choose your Qbank', 'Start revising'];
                     <p v-else class="mt-6 text-sm text-muted-foreground">No plan is on sale for this Qbank yet.</p>
 
                     <div v-if="qbank.plans.length" class="mt-auto space-y-3 pt-6">
-                        <!-- The consent sits right above the payment button; one tick counts for every card. -->
-                        <div v-if="!qbank.pending" :id="'consent-' + qbank.id" class="rounded-xl border bg-muted/30 p-3">
-                            <ImmediateAccessConsent v-model="consent" :error="consentFor === qbank.id ? consentError : ''" />
-                        </div>
                         <Button v-if="card" class="w-full" size="lg" :disabled="qbank.pending || paying !== null" @click="payByCard(qbank)"
                             ><LoaderCircle v-if="paying === chosen[qbank.id]" class="size-4 animate-spin" aria-hidden="true" /><Lock
                                 v-else
@@ -360,19 +358,21 @@ const steps = ['Account created', 'Choose your Qbank', 'Start revising'];
                                     form.processing ? 'Sending…' : 'Send request'
                                 }}</Button>
                                 <Button type="button" size="sm" variant="ghost" @click="requesting = null">Cancel</Button>
-                                <p v-if="!consent" class="text-xs text-muted-foreground">Tick the box above first.</p>
+                                <p v-if="!consent" class="text-xs text-muted-foreground">Tick the box under the plans first.</p>
                             </div>
                         </form>
                     </div>
                 </section>
             </div>
 
-            <!-- The ways to pay, under the plans. -->
-            <div v-if="card && qbanks.length" class="space-y-2 text-center">
-                <AcceptedCards />
-                <p class="mx-auto max-w-2xl text-xs leading-relaxed text-muted-foreground">
-                    We never see your card details. A card from Pakistan or another country works when your bank allows online international payments.
-                </p>
+            <!-- The consent and the ways to pay, under the plans. -->
+            <div v-if="qbanks.length" id="consent" class="mx-auto grid max-w-5xl gap-3" :class="card ? 'md:grid-cols-2' : ''">
+                <div class="rounded-xl border bg-card p-4">
+                    <ImmediateAccessConsent v-model="consent" :error="consentError" />
+                </div>
+                <div v-if="card" class="rounded-xl border bg-card p-4">
+                    <PaymentMethods />
+                </div>
             </div>
 
             <ul v-if="qbanks.length" class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
