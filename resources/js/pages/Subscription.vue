@@ -375,12 +375,16 @@ const steps = ['Account created', 'Choose your Qbank', 'Start revising'];
                                 >Payment help on WhatsApp</a
                             >
                         </li>
+                        <!--
+                            "Paid another way? Send us the reference" is switched off (owner, 2026-12-23): no other way to pay
+                            is set up yet. With card payments off, "Request access" above still opens the form.
                         <li v-if="card && !requesting && selected && !selected.pending" class="flex items-center gap-2 text-muted-foreground">
                             <CreditCard class="size-4 shrink-0 text-primary" aria-hidden="true" />
                             <button type="button" class="font-medium hover:text-foreground hover:underline" @click="requesting = true">
                                 Paid another way? Send us the reference
                             </button>
                         </li>
+                        -->
                         <li class="flex items-center gap-2 text-muted-foreground">
                             <Check class="size-4 shrink-0 text-primary" aria-hidden="true" /><a
                                 href="/refund-policy"
