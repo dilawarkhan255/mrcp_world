@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\SeasonalTheme;
+use Filament\Notifications\Notification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
@@ -34,7 +35,31 @@ final class SeasonalThemes
     /** The admin's On/Off switch (on until first turned off) and the SEASONAL_THEMES setting. */
     public static function enabled(): bool
     {
-        return (bool) config('student.seasonal_themes', true) && SiteSettings::bool(SiteSettings::SEASONAL_THEMES, true);
+        return (bool) config('student.seasonal_themes', true) && self::switchedOn();
+    }
+
+    /** The admin's switch alone (the dashboard button and the Seasonal themes page show it). */
+    public static function switchedOn(): bool
+    {
+        return SiteSettings::bool(SiteSettings::SEASONAL_THEMES, true);
+    }
+
+    /**
+     * Flips the admin's switch, the calendar unchanged, and shows one short alert that says
+     * the new state (it closes by itself after 3 seconds). Returns the new state.
+     */
+    public static function toggle(): bool
+    {
+        $on = ! self::switchedOn();
+        SiteSettings::setBool(SiteSettings::SEASONAL_THEMES, $on);
+        self::forget();
+
+        $alert = Notification::make()->duration(3000)
+            ->title($on ? 'Seasonal themes are ON' : 'Seasonal themes are OFF')
+            ->body($on ? 'The public pages follow the calendar again.' : 'The public pages have their normal look. The calendar is kept.');
+        ($on ? $alert->success() : $alert->icon('heroicon-o-no-symbol')->iconColor('gray'))->send();
+
+        return $on;
     }
 
     /** After an edit of the calendar: every cached day is read again. */

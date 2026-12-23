@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import ImmediateAccessConsent from '@/components/ImmediateAccessConsent.vue';
 import InputError from '@/components/InputError.vue';
+import AcceptedCards from '@/components/payment/AcceptedCards.vue';
 import PaymentTrust from '@/components/payment/PaymentTrust.vue';
 import ReferFriend from '@/components/payment/ReferFriend.vue';
-import PaymentMethods from '@/components/PaymentMethods.vue';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import CheckoutLayout from '@/layouts/CheckoutLayout.vue';
@@ -96,15 +96,18 @@ const cardErrors = ref<Record<number, string>>({});
 /** One consent box for the page; card payments and manual requests both send it. */
 const consent = ref(false);
 const consentError = ref('');
+/** The card whose consent box shows the error (the one whose button was pressed). */
+const consentFor = ref<number | null>(null);
 watch(consent, (value) => {
     if (value) consentError.value = '';
 });
 function payByCard(qbank: QbankCard) {
     const plan = chosenPlan(qbank);
     if (!plan) return;
+    consentFor.value = qbank.id;
     if (!consent.value) {
         consentError.value = 'Tick this box to continue.';
-        document.getElementById('consent')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        document.getElementById('consent-' + qbank.id)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
         return;
     }
     paying.value = plan.id;
@@ -131,6 +134,7 @@ function open(qbank: QbankCard) {
     const plan = chosenPlan(qbank);
     if (!plan) return;
     requesting.value = qbank.id;
+    consentFor.value = qbank.id;
     form.plan_id = plan.id;
     form.clearErrors();
 }
@@ -223,15 +227,6 @@ const steps = ['Account created', 'Choose your Qbank', 'Start revising'];
                 No Qbanks are available at the moment. Please check back later.
             </div>
 
-            <div v-if="qbanks.length" id="consent" class="mx-auto grid max-w-5xl gap-3" :class="card ? 'md:grid-cols-2' : ''">
-                <div class="rounded-xl border bg-card p-4">
-                    <ImmediateAccessConsent v-model="consent" :error="consentError" />
-                </div>
-                <div v-if="card" class="rounded-xl border bg-card p-4">
-                    <PaymentMethods />
-                </div>
-            </div>
-
             <div class="grid gap-6 md:grid-cols-2">
                 <section
                     v-for="qbank in qbanks"
@@ -299,6 +294,10 @@ const steps = ['Account created', 'Choose your Qbank', 'Start revising'];
                     <p v-else class="mt-6 text-sm text-muted-foreground">No plan is on sale for this Qbank yet.</p>
 
                     <div v-if="qbank.plans.length" class="mt-auto space-y-3 pt-6">
+                        <!-- The consent sits right above the payment button; one tick counts for every card. -->
+                        <div v-if="!qbank.pending" :id="'consent-' + qbank.id" class="rounded-xl border bg-muted/30 p-3">
+                            <ImmediateAccessConsent v-model="consent" :error="consentFor === qbank.id ? consentError : ''" />
+                        </div>
                         <Button v-if="card" class="w-full" size="lg" :disabled="qbank.pending || paying !== null" @click="payByCard(qbank)"
                             ><LoaderCircle v-if="paying === chosen[qbank.id]" class="size-4 animate-spin" aria-hidden="true" /><Lock
                                 v-else
@@ -361,11 +360,19 @@ const steps = ['Account created', 'Choose your Qbank', 'Start revising'];
                                     form.processing ? 'Sending…' : 'Send request'
                                 }}</Button>
                                 <Button type="button" size="sm" variant="ghost" @click="requesting = null">Cancel</Button>
-                                <p v-if="!consent" class="text-xs text-muted-foreground">Tick the box above the plans first.</p>
+                                <p v-if="!consent" class="text-xs text-muted-foreground">Tick the box above first.</p>
                             </div>
                         </form>
                     </div>
                 </section>
+            </div>
+
+            <!-- The ways to pay, under the plans. -->
+            <div v-if="card && qbanks.length" class="space-y-2 text-center">
+                <AcceptedCards />
+                <p class="mx-auto max-w-2xl text-xs leading-relaxed text-muted-foreground">
+                    We never see your card details. A card from Pakistan or another country works when your bank allows online international payments.
+                </p>
             </div>
 
             <ul v-if="qbanks.length" class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground">

@@ -15,6 +15,7 @@ use App\Models\Exam;
 use App\Models\Feedback;
 use App\Models\Question;
 use App\Models\User;
+use App\Support\SeasonalThemes;
 use Database\Seeders\RoleSeeder;
 use Filament\Facades\Filament;
 use Filament\Tables\Actions\DeleteAction;
@@ -216,4 +217,30 @@ it('never gives the admin main column a transform or a filled animation, so moda
     preg_match('/\.fi-main \{ animation: ([^;]+);/', $css, $animation);
     expect($keyframes[1] ?? '')->not->toContain('transform')
         ->and($animation[1] ?? '')->not->toMatch('/\b(both|forwards)\b/');
+});
+
+it('switches the seasonal themes from the dashboard with one icon and one short alert for the new state', function () {
+    $this->actingAs($this->admin);
+    expect(SeasonalThemes::switchedOn())->toBeTrue();
+
+    Livewire::test(DashboardHero::class)->assertSee('Seasonal themes are ON: click to turn them off')
+        ->call('toggleSeasonalThemes')
+        ->assertNotified('Seasonal themes are OFF')
+        ->assertSee('Seasonal themes are OFF: click to turn them on');
+    expect(SeasonalThemes::switchedOn())->toBeFalse();
+
+    Livewire::test(DashboardHero::class)->call('toggleSeasonalThemes')->assertNotified('Seasonal themes are ON');
+    expect(SeasonalThemes::switchedOn())->toBeTrue();
+
+    // One alert per click, saying the new state, gone after 3 seconds.
+    session()->forget('filament.notifications');
+    SeasonalThemes::toggle();
+    $alerts = array_values((array) session('filament.notifications'));
+    expect($alerts)->toHaveCount(1)->and($alerts[0]['title'])->toBe('Seasonal themes are OFF')->and($alerts[0]['duration'])->toBe(3000);
+    SeasonalThemes::toggle();
+
+    // Editors (no system.settings.manage) neither see nor use it.
+    $this->actingAs($this->editor);
+    Livewire::test(DashboardHero::class)->assertDontSee('Seasonal themes are')->call('toggleSeasonalThemes')->assertForbidden();
+    expect(SeasonalThemes::switchedOn())->toBeTrue();
 });

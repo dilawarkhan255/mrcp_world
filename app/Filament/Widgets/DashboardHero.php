@@ -9,6 +9,7 @@ use App\Models\Question;
 use App\Models\QuestionImport;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Support\SeasonalThemes;
 use Filament\Widgets\Widget;
 
 /**
@@ -78,6 +79,23 @@ class DashboardHero extends Widget
         }
 
         return array_values(array_filter($items, fn (array $item): bool => $item['count'] > 0));
+    }
+
+    /** The seasonal themes switch as an icon on the right of the card, for those who manage the calendar. */
+    public function canSwitchSeasons(): bool
+    {
+        return (bool) auth()->user()?->can('system.settings.manage');
+    }
+
+    public function seasonsOn(): bool
+    {
+        return SeasonalThemes::switchedOn();
+    }
+
+    public function toggleSeasonalThemes(): void
+    {
+        abort_unless($this->canSwitchSeasons(), 403);
+        SeasonalThemes::toggle();
     }
 
     /** @return list<array{label: string, icon: string, href: string, primary: bool, blank: bool}> */

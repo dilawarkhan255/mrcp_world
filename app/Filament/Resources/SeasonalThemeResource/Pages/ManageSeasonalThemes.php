@@ -5,9 +5,7 @@ namespace App\Filament\Resources\SeasonalThemeResource\Pages;
 use App\Filament\Concerns\UsesYajraTable;
 use App\Filament\Resources\SeasonalThemeResource;
 use App\Support\SeasonalThemes;
-use App\Support\SiteSettings;
 use Filament\Actions;
-use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ManageRecords;
 
 class ManageSeasonalThemes extends ManageRecords
@@ -31,7 +29,7 @@ class ManageSeasonalThemes extends ManageRecords
     /** @return array<Actions\Action> */
     protected function getHeaderActions(): array
     {
-        $on = SiteSettings::bool(SiteSettings::SEASONAL_THEMES, true);
+        $on = SeasonalThemes::switchedOn();
 
         return [
             // One switch for the whole calendar: off hides every theme, on brings back the dates as they are.
@@ -40,14 +38,7 @@ class ManageSeasonalThemes extends ManageRecords
                 ->icon($on ? 'heroicon-o-sparkles' : 'heroicon-o-no-symbol')
                 ->color($on ? 'success' : 'gray')
                 ->tooltip($on ? 'Click to turn every seasonal theme off' : 'Click to turn the seasonal themes back on')
-                ->action(function () use ($on): void {
-                    SiteSettings::setBool(SiteSettings::SEASONAL_THEMES, ! $on);
-                    SeasonalThemes::forget();
-                    Notification::make()->success()
-                        ->title(! $on ? 'Seasonal themes are on' : 'Seasonal themes are off')
-                        ->body(! $on ? 'The public pages follow the calendar again.' : 'The public pages have their normal look. The calendar is kept.')
-                        ->send();
-                }),
+                ->action(fn () => SeasonalThemes::toggle()),
             Actions\CreateAction::make(),
         ];
     }

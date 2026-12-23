@@ -98,6 +98,11 @@ it('refuses a purchase until the student accepts immediate access, and records w
     expect(Subscription::where('status', Subscription::STATUS_PENDING)->firstOrFail()->immediate_access_accepted_at?->equalTo(now()))->toBeTrue();
 
     // The pages show the box.
+    $page = file_get_contents(resource_path('js/pages/Subscription.vue'));
+    // The consent sits in each Qbank card right above its payment button, and the ways to pay come under the plans.
+    expect(strpos($page, '<ImmediateAccessConsent'))->toBeLessThan(strpos($page, '<Button v-if="card"'))
+        ->and(strpos($page, '<AcceptedCards />'))->toBeGreaterThan(strpos($page, '</section>'))
+        ->and($page)->not->toContain('id="consent" class');
     expect(file_get_contents(resource_path('js/pages/Subscription.vue')))->toContain('<ImmediateAccessConsent')
         ->and(file_get_contents(resource_path('js/pages/auth/Register.vue')))->toContain('<ImmediateAccessConsent');
 });

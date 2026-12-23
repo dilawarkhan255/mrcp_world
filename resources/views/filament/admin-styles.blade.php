@@ -222,6 +222,14 @@
     }
     .mw-hero__btn--primary:hover { background-position: 100% 0; border-color: transparent; }
     .mw-hero__btn-icon { width: 1rem; height: 1rem; }
+    /* Seasonal themes switch: green sparkles when on, grey with a line through when off. */
+    .mw-hero__season { position: relative; justify-content: center; width: 2.5rem; padding-left: 0; padding-right: 0; }
+    .mw-hero__season-icon { width: 1.25rem; height: 1.25rem; }
+    .mw-hero__season.is-on { color: #15803d; background: #f0fdf4; border-color: #86efac; }
+    .dark .mw-hero__season.is-on { color: #4ade80; background: rgba(22, 163, 74, 0.12); border-color: rgba(74, 222, 128, 0.4); }
+    .mw-hero__season.is-off { color: rgb(148 163 184); }
+    .mw-hero__season.is-off::after { content: ''; position: absolute; left: 50%; top: 50%; width: 1.5rem; height: 2px; border-radius: 2px; background: currentColor; transform: translate(-50%, -50%) rotate(-45deg); }
+    .mw-hero__season[disabled] { opacity: 0.6; }
     .mw-hero__figures { display: grid; gap: 0.75rem; margin-top: 1.5rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     @media (min-width: 1024px) { .mw-hero__figures { grid-template-columns: repeat(var(--mw-cols, 4), minmax(0, 1fr)); } }
     .mw-hero__figure { display: flex; flex-direction: column; padding: 0.9rem 1rem; border-radius: 0.75rem; background: rgba(255, 255, 255, 0.85); border: 1px solid #dde4ef; transition: border-color 150ms ease, box-shadow 150ms ease; }
