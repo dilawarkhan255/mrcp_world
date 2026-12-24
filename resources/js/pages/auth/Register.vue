@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GoogleButton from '@/components/GoogleButton.vue';
 import ImmediateAccessConsent from '@/components/ImmediateAccessConsent.vue';
 import InputError from '@/components/InputError.vue';
 import PaymentMethods from '@/components/PaymentMethods.vue';
@@ -25,6 +26,8 @@ const props = defineProps<{
     plans: PlanOption[];
     selectedPlan?: number | null;
     paymentInstructions: string;
+    /** "Continue with Google" is on (the Google keys are set). */
+    google?: boolean;
 }>();
 
 /** With card payments on, the account is created and the student goes straight to Stripe Checkout. */
@@ -99,6 +102,17 @@ const submit = () => {
                             >2</span
                         >Your account
                     </legend>
+                    <template v-if="google">
+                        <GoogleButton :plan="form.plan_id" label="Sign up with Google" />
+                        <p class="-mt-1 text-xs text-muted-foreground">
+                            No password needed. By continuing you agree to our Terms of use and Privacy notice. You choose how to pay on the next
+                            page.
+                        </p>
+                        <div class="relative text-center text-xs uppercase tracking-widest text-muted-foreground">
+                            <span class="absolute inset-x-0 top-1/2 h-px bg-border" aria-hidden="true" />
+                            <span class="relative bg-card px-3">or with your email</span>
+                        </div>
+                    </template>
                     <div class="grid gap-2">
                         <Label for="name">Name</Label>
                         <Input class="h-11" id="name" type="text" required autocomplete="name" v-model="form.name" placeholder="Full name" />

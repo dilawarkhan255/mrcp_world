@@ -53,6 +53,14 @@ return [
             'body' => 'An account is for one person. To keep it that way, each browser you log in on gets a device cookie (we store only a coded version of it), and we keep a list of your devices: the browser and system (for example "Chrome on Windows"), the country (worked out on our own server from your IP address, which we do not store) and when it was last used. Each sign-in is recorded with the country only. You can see and remove your devices in Settings → Devices. If an account looks shared, for example sign-ins from several countries, our staff may look into it. We keep sign-in records and removed devices for 13 months.',
         ],
         [
+            'title' => 'Signing in with Google',
+            'body' => 'If you choose "Continue with Google", Google tells us your name, your email address (only when Google has confirmed it) and an ID for your Google account, which we store to recognise you next time. We do not get your Google password or anything else from your Google account. You can still log in with your email and a password reset link.',
+        ],
+        [
+            'title' => 'Emails before you subscribe',
+            'body' => 'If you create an account but do not buy a Qbank, we send at most two short reminder emails in the first days. Every reminder has a "Stop these reminders" link.',
+        ],
+        [
             'title' => 'Help chat',
             'body' => 'The help chat on our public pages answers questions about the site. What you type is sent to our AI provider, Anthropic, to write the reply, together with a summary of the site. We keep the conversation (your messages, the replies, the page you were on and the time) so that our staff can read it and improve the answers; we do not store your name, email or IP address with it. We delete conversations after 12 months. Do not type personal, payment or patient details into the chat.',
         ],

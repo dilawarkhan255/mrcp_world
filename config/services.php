@@ -66,4 +66,12 @@ return [
         ],
     ],
 
+    // "Continue with Google" on the login and sign-up pages (laravel/socialite). Off until both keys are
+    // set: the owner makes an OAuth client in Google Cloud with the redirect URL below.
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI', '/auth/google/callback'),
+    ],
+
 ];

@@ -45,6 +45,7 @@ class RegisteredUserController extends Controller
             'plans' => $this->plans(),
             'selectedPlan' => $this->chosenPlan($request, $exam),
             'paymentInstructions' => (string) config('student.subscription.payment_instructions'),
+            'google' => GoogleAuthController::enabled(),
         ]);
     }
 

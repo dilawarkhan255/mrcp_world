@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GoogleButton from '@/components/GoogleButton.vue';
 import InputError from '@/components/InputError.vue';
 import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
@@ -16,6 +17,8 @@ const props = defineProps<{
     subscribing?: boolean;
     /** Login link of one exam: the student lands in that exam. */
     exam?: { name: string; slug: string } | null;
+    /** "Continue with Google" is on (the Google keys are set). */
+    google?: boolean;
 }>();
 
 const form = useForm({
@@ -52,6 +55,13 @@ const submit = () => {
         </div>
 
         <form @submit.prevent="submit" class="flex flex-col gap-6">
+            <template v-if="google">
+                <GoogleButton />
+                <div class="relative text-center text-xs uppercase tracking-widest text-muted-foreground">
+                    <span class="absolute inset-x-0 top-1/2 h-px bg-border" aria-hidden="true" />
+                    <span class="relative bg-card px-3">or with your email</span>
+                </div>
+            </template>
             <div class="grid gap-6">
                 <div class="grid gap-2">
                     <Label for="email">Email address</Label>

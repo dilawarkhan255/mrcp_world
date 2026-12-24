@@ -36,6 +36,7 @@ class AuthenticatedSessionController extends Controller
             'exam' => $exam?->only(['name', 'slug']),
             // A visitor sent here after choosing a plan sees why they must log in first.
             'subscribing' => str_contains((string) $request->session()->get('url.intended', ''), '/subscription'),
+            'google' => GoogleAuthController::enabled(),
         ]);
     }
 
@@ -56,7 +57,7 @@ class AuthenticatedSessionController extends Controller
         }
 
         $request->session()->regenerate();
-        $this->endOtherDevices($request);
+        self::endOtherDevices($request, $request->boolean('remember'));
 
         $examId = CurrentExam::available($request)->where('slug', (string) $request->input('exam', ''))->value('exams.id');
         if ($examId !== null) {
@@ -85,7 +86,7 @@ class AuthenticatedSessionController extends Controller
      * student's sessions elsewhere and makes the remember-me cookie of any
      * other device useless. Staff accounts are left alone.
      */
-    private function endOtherDevices(Request $request): void
+    public static function endOtherDevices(Request $request, bool $remember = false): void
     {
         $user = $request->user();
         if ($user === null || $user->isStaff() || config('session.driver') !== 'database') {
@@ -101,7 +102,7 @@ class AuthenticatedSessionController extends Controller
         // A new remember token; this device gets a fresh cookie when it asked to be remembered.
         $user->setRememberToken(Str::random(60));
         $user->save();
-        if ($request->boolean('remember')) {
+        if ($remember) {
             Auth::guard('web')->login($user, true);
         }
     }
