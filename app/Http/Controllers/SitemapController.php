@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Exam;
 use App\Support\ExamPage;
+use App\Support\McqOfTheDay;
 use App\Support\SampleQuestions;
 use Illuminate\Http\Response;
 
@@ -23,6 +24,9 @@ class SitemapController extends Controller
             }
             if (SampleQuestions::data($page) !== null) {
                 $urls[] = ['loc' => route('sample-questions', $page), 'changefreq' => 'weekly', 'priority' => '0.8'];
+            }
+            if (McqOfTheDay::data($page) !== null) {
+                $urls[] = ['loc' => route('mcq-of-the-day', $page), 'changefreq' => 'daily', 'priority' => '0.7'];
             }
         }
 

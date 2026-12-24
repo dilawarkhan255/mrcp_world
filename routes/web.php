@@ -22,6 +22,7 @@ use App\Http\Controllers\LabValuesController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LeaderboardController;
 use App\Http\Controllers\LlmsTxtController;
+use App\Http\Controllers\McqOfTheDayController;
 use App\Http\Controllers\MistakeCoachController;
 use App\Http\Controllers\MockExamController;
 use App\Http\Controllers\NotificationController;
@@ -72,6 +73,7 @@ Route::get('/contact', fn () => Inertia::render('Legal/Contact', [
 Route::get('/{page}', ExamPageController::class)->where('page', 'mrcp-part-1|mrcp-part-2')->name('exam-page');
 // Free sample questions with answers of each exam, for the "MRCP Part 1 sample questions" searches.
 Route::get('/{page}/sample-questions', SampleQuestionsController::class)->where('page', 'mrcp-part-1|mrcp-part-2')->name('sample-questions');
+Route::get('/{page}/mcq-of-the-day', McqOfTheDayController::class)->where('page', 'mrcp-part-1|mrcp-part-2')->name('mcq-of-the-day');
 // "Stop these reminders" in a payment reminder email (App\Mail\PaymentReminder).
 Route::get('/reminders/stop/{user}', [PaymentReminderController::class, 'stop'])->whereNumber('user')->middleware(['signed', 'throttle:20,1'])->name('reminders.stop');
 // About us: what the site is, who it is for, real totals and how to reach the team.

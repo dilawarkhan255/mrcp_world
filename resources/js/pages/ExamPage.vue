@@ -84,6 +84,8 @@ const features = computed(() => [
                 <p v-if="demo" class="mt-3 text-sm text-muted-soft">
                     {{ demo }} free questions with answers and explanations, no account needed.
                     <a :href="'/' + page + '/sample-questions'" class="font-semibold text-dark-teal hover:underline">Read the sample questions</a>
+                    ·
+                    <a :href="'/' + page + '/mcq-of-the-day'" class="font-semibold text-dark-teal hover:underline">Today's MCQ of the day</a>
                 </p>
             </div>
 

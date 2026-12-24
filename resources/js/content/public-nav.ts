@@ -32,6 +32,7 @@ export const companyLinks: PublicLink[] = [
         children: [
             { label: 'Question bank', href: '/mrcp-part-1' },
             { label: 'Sample questions', href: '/mrcp-part-1/sample-questions' },
+            { label: 'MCQ of the day', href: '/mrcp-part-1/mcq-of-the-day' },
         ],
     },
     {
@@ -40,6 +41,7 @@ export const companyLinks: PublicLink[] = [
         children: [
             { label: 'Question bank', href: '/mrcp-part-2' },
             { label: 'Sample questions', href: '/mrcp-part-2/sample-questions' },
+            { label: 'MCQ of the day', href: '/mrcp-part-2/mcq-of-the-day' },
         ],
     },
     { label: 'About us', href: '/about' },

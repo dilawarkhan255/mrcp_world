@@ -18,7 +18,7 @@ final class Seo
      * Public pages search engines may index. Not the sign-up form or the cookie page: Google listed
      * /register?exam=… and /cookie-settings in results with nothing to read (2026-12-21).
      */
-    private const INDEXED = ['home', 'landing.demo', 'legal.terms', 'legal.privacy', 'legal.refunds', 'contact', 'about', 'how-to-subscribe', 'secure-payment', 'exam-page', 'sample-questions'];
+    private const INDEXED = ['home', 'landing.demo', 'legal.terms', 'legal.privacy', 'legal.refunds', 'contact', 'about', 'how-to-subscribe', 'secure-payment', 'exam-page', 'sample-questions', 'mcq-of-the-day'];
 
     /**
      * @return array{title: string, description: string, canonical: string, robots: string, image: string, json_ld: string}
@@ -43,6 +43,7 @@ final class Seo
                 'home' => self::structuredData($name, $url),
                 'exam-page' => self::examPageData((string) $request->route('page'), $url),
                 'sample-questions' => self::sampleQuestionsData((string) $request->route('page'), $url),
+                'mcq-of-the-day' => self::mcqOfTheDayData((string) $request->route('page'), $url),
                 default => '',
             },
         ];
@@ -69,6 +70,7 @@ final class Seo
             'legal.refunds' => ['Refund policy - '.$name, 'When you can get your money back for a '.$name.' subscription, and how to ask.'],
             'exam-page' => self::examPage($request, $name),
             'sample-questions' => self::sampleQuestions($request, $name),
+            'mcq-of-the-day' => self::mcqOfTheDay($request, $name),
             'how-to-subscribe' => ['How to subscribe - '.$name, 'How to buy a '.$name.' Qbank in four steps: choose your Qbank and sign up, pay by card, confirm your email and start revising.'],
             'secure-payment' => ['Paying safely with Stripe - '.$name, 'How card payment works on '.$name.': your card details go to Stripe only, how to recognise the real Stripe page, and what to do when a card does not work.'],
             'about' => ['About us - '.$name, $name.' is an online question bank for the MRCP Part 1 and MRCP Part 2 written exams: exam-style MCQs with detailed explanations, past papers and timed mocks.'],
@@ -220,26 +222,7 @@ final class Seo
         if ($page === null) {
             return '';
         }
-        $questions = [];
-        foreach ($page['questions'] as $question) {
-            $wrong = [];
-            foreach ((array) $question['options'] as $key => $text) {
-                if ($key !== $question['correct_option']) {
-                    $wrong[] = ['@type' => 'Answer', 'text' => $key.'. '.$text];
-                }
-            }
-            $questions[] = [
-                '@type' => 'Question',
-                'eduQuestionType' => 'Multiple choice',
-                'text' => self::plain((string) $question['body_html']),
-                'suggestedAnswer' => $wrong,
-                'acceptedAnswer' => [
-                    '@type' => 'Answer',
-                    'text' => $question['correct_option'].'. '.$question['options'][$question['correct_option']],
-                    'answerExplanation' => ['@type' => 'Comment', 'text' => mb_substr(self::plain((string) $question['explanation_html']), 0, 1000)],
-                ],
-            ];
-        }
+        $questions = array_map(self::quizQuestion(...), $page['questions']);
         $data = [
             '@context' => 'https://schema.org',
             '@graph' => [
@@ -295,6 +278,78 @@ final class Seo
                     'itemListElement' => [
                         ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => $url.'/'],
                         ['@type' => 'ListItem', 'position' => 2, 'name' => $page['name'].' Question Bank', 'item' => $url.'/'.$slug],
+                    ],
+                ],
+            ],
+        ];
+
+        return (string) json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG);
+    }
+
+    /**
+     * One MCQ as a schema.org Question with its options and correct answer.
+     *
+     * @param  array<string, mixed>  $question
+     * @return array<string, mixed>
+     */
+    private static function quizQuestion(array $question): array
+    {
+        $wrong = [];
+        foreach ((array) $question['options'] as $key => $text) {
+            if ($key !== $question['correct_option']) {
+                $wrong[] = ['@type' => 'Answer', 'text' => $key.'. '.$text];
+            }
+        }
+
+        return [
+            '@type' => 'Question',
+            'eduQuestionType' => 'Multiple choice',
+            'text' => self::plain((string) $question['body_html']),
+            'suggestedAnswer' => $wrong,
+            'acceptedAnswer' => [
+                '@type' => 'Answer',
+                'text' => $question['correct_option'].'. '.$question['options'][$question['correct_option']],
+                'answerExplanation' => ['@type' => 'Comment', 'text' => mb_substr(self::plain((string) $question['explanation_html']), 0, 1000)],
+            ],
+        ];
+    }
+
+    /** @return array{0: string, 1: string} */
+    private static function mcqOfTheDay(Request $request, string $name): array
+    {
+        $page = McqOfTheDay::data((string) $request->route('page'));
+        if ($page === null) {
+            return [$name, ''];
+        }
+
+        return [
+            $page['name'].' MCQ of the Day (Free) | '.$name,
+            'A free '.$page['name'].' exam-style MCQ every day, with the answer and a detailed explanation. Test yourself and share it with friends.',
+        ];
+    }
+
+    /** Today's MCQ as a one-question quiz, and the breadcrumbs. */
+    private static function mcqOfTheDayData(string $slug, string $url): string
+    {
+        $page = McqOfTheDay::data($slug);
+        if ($page === null) {
+            return '';
+        }
+        $data = [
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                [
+                    '@type' => 'Quiz',
+                    'name' => $page['name'].' MCQ of the day',
+                    'about' => ['@type' => 'Thing', 'name' => 'MRCP (UK) '.$page['part'].' written exam'],
+                    'hasPart' => [self::quizQuestion($page['question'])],
+                ],
+                [
+                    '@type' => 'BreadcrumbList',
+                    'itemListElement' => [
+                        ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => $url.'/'],
+                        ['@type' => 'ListItem', 'position' => 2, 'name' => $page['name'].' Question Bank', 'item' => $url.'/'.$slug],
+                        ['@type' => 'ListItem', 'position' => 3, 'name' => 'MCQ of the day', 'item' => $url.'/'.$slug.'/mcq-of-the-day'],
                     ],
                 ],
             ],

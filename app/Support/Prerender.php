@@ -24,6 +24,7 @@ final class Prerender
         'Legal/SecurePayment' => 'prerender.secure-payment',
         'ExamPage' => 'prerender.exam-page',
         'SampleQuestions' => 'prerender.sample-questions',
+        'McqOfTheDay' => 'prerender.mcq-of-the-day',
     ];
 
     /** @param  array<string, mixed>  $page */

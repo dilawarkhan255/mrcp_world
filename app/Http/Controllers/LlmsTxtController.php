@@ -11,6 +11,7 @@ use App\Models\Question;
 use App\Models\TextbookChapter;
 use App\Support\ExamPage;
 use App\Support\LandingCopy;
+use App\Support\McqOfTheDay;
 use App\Support\SampleQuestions;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
@@ -90,6 +91,9 @@ class LlmsTxtController extends Controller
         foreach (array_keys(ExamPage::PAGES) as $page) {
             if (($sample = SampleQuestions::data($page)) !== null) {
                 $lines[] = '- ['.$sample['name'].' sample questions]('.route('sample-questions', $page).'): '.count($sample['questions']).' free MCQs with answers and explanations';
+            }
+            if (($daily = McqOfTheDay::data($page)) !== null) {
+                $lines[] = '- ['.$daily['name'].' MCQ of the day]('.route('mcq-of-the-day', $page).'): a new free MCQ with its answer and explanation every day';
             }
         }
         $lines[] = '- [Create an account]('.route('register').')';

@@ -9,6 +9,9 @@
                 @if (\App\Support\SampleQuestions::data($footerPage) !== null)
                 <li><a href="{{ route('sample-questions', $footerPage) }}">{{ str_replace('mrcp-part-', 'MRCP Part ', $footerPage) }} sample questions</a></li>
                 @endif
+                @if (\App\Support\McqOfTheDay::data($footerPage) !== null)
+                <li><a href="{{ route('mcq-of-the-day', $footerPage) }}">{{ str_replace('mrcp-part-', 'MRCP Part ', $footerPage) }} MCQ of the day</a></li>
+                @endif
             @endforeach
             <li><a href="{{ route('how-to-subscribe') }}">How to subscribe</a></li>
             <li><a href="{{ route('secure-payment') }}">Paying safely</a></li>
