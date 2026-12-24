@@ -163,3 +163,13 @@ it('highlights the question bank, not the dashboard, during a practice session',
     expect($dashboard['match'] ?? [])->not->toContain('/questions/sessions')
         ->and($bank['match'] ?? [])->toContain('/questions/sessions');
 });
+
+it('keeps the dashboard free of a second menu and names the tutor group item once', function () {
+    // The sidebar is the menu: the dashboard has no "Quick start" copy of it, and no filler lines.
+    expect(file_get_contents(resource_path('js/pages/Dashboard.vue')))->not->toContain('Quick start')
+        ->not->toContain('Your learning space')->not->toContain('A little progress, every day');
+
+    $tutor = collect(config('student.navigation'))->firstWhere('title', 'Knowledge Tutor');
+    expect($tutor)->not->toBeNull()
+        ->and(collect($tutor['children'])->pluck('title')->all())->toContain('Overview')->not->toContain('Knowledge Tutor');
+});

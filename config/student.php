@@ -24,7 +24,7 @@ return [
         ['title' => 'Lab Values', 'icon' => 'FlaskConical', 'href' => '/lab-values', 'subscription' => true],
         // Facts with spaced repetition, the facts answered so far, and the AI tutor with saved conversations.
         ['title' => 'Knowledge Tutor', 'icon' => 'GraduationCap', 'href' => null, 'children' => [
-            ['title' => 'Knowledge Tutor', 'icon' => 'Zap', 'href' => '/tutor', 'match' => ['/tutor/study'], 'subscription' => true],
+            ['title' => 'Overview', 'icon' => 'Zap', 'href' => '/tutor', 'match' => ['/tutor/study'], 'subscription' => true],
             ['title' => 'Review Facts', 'icon' => 'History', 'href' => '/tutor/facts', 'subscription' => true],
             ['title' => 'AI Tutor', 'icon' => 'Sparkles', 'href' => '/tutor/ai', 'match' => ['/tutor/ai/'], 'subscription' => true],
         ]],
