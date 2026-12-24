@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\DeviceLimitController;
-use App\Http\Controllers\LandingController;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\Exam;
 use App\Models\User;
@@ -38,9 +37,6 @@ class AuthenticatedSessionController extends Controller
             // A visitor sent here after choosing a plan sees why they must log in first.
             'subscribing' => str_contains((string) $request->session()->get('url.intended', ''), '/subscription'),
             'google' => GoogleAuthController::enabled(),
-            // The showcase beside the form: one free-demo MCQ to try (its answer is public in the demo anyway) and real totals.
-            'sample' => app(LandingController::class)->sample(),
-            'totals' => LandingController::totals(),
         ]);
     }
 

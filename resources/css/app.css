@@ -756,17 +756,6 @@
 .mw-auth-icon {
     stroke: url(#mw-logo-stroke-dark);
 }
-.mw-auth-strong-text {
-    background-image: var(--logo-gradient-strong);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    -webkit-text-fill-color: transparent;
-}
-.dark .mw-auth-strong-text {
-    background-image: var(--logo-gradient-bright);
-}
-
 .mw-auth-backdrop {
     position: absolute;
     inset: 0;

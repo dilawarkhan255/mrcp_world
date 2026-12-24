@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\LandingController;
 use App\Http\Middleware\RecordVisit;
 use App\Models\Exam;
 use App\Models\Plan;
@@ -47,9 +46,6 @@ class RegisteredUserController extends Controller
             'selectedPlan' => $this->chosenPlan($request, $exam),
             'paymentInstructions' => (string) config('student.subscription.payment_instructions'),
             'google' => GoogleAuthController::enabled(),
-            // The showcase beside the form: one free-demo MCQ to try (its answer is public in the demo anyway) and real totals.
-            'sample' => app(LandingController::class)->sample(),
-            'totals' => LandingController::totals(),
         ]);
     }
 
