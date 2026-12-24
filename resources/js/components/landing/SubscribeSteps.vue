@@ -59,7 +59,7 @@ const steps = [
 
                     <!-- 1. Sign-up form with the package -->
                     <g v-if="index === 0">
-                        <text x="22" y="38" font-size="8" font-weight="700" fill="#0b2e70">Choose a package and sign up</text>
+                        <text x="22" y="38" font-size="8" font-weight="700" fill="#0b2e70">Create your account</text>
                         <rect x="22" y="45" width="96" height="22" rx="5" fill="#eaf6ef" stroke="#1f9d55" />
                         <circle cx="31" cy="56" r="3.5" fill="#1f9d55" />
                         <text x="38" y="54" font-size="6.5" font-weight="700" fill="#0b2e70">MRCP 1</text>
@@ -78,7 +78,7 @@ const steps = [
                         <path d="M23.8 118.6l1.6 1.6 2.8-3" stroke="#fff" stroke-width="1.2" fill="none" />
                         <text x="33" y="121" font-size="5.5" fill="#475569">Start my access straight away</text>
                         <rect x="22" y="126" width="196" height="11" rx="4" :fill="'url(#mw-step-grad-' + index + ')'" />
-                        <text x="120" y="133.5" font-size="6" font-weight="700" fill="#fff" text-anchor="middle">Create account and pay by card</text>
+                        <text x="120" y="133.5" font-size="6" font-weight="700" fill="#fff" text-anchor="middle">Continue to secure payment</text>
                     </g>
 
                     <!-- 2. Card payment on Stripe -->

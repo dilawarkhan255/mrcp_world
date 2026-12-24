@@ -115,25 +115,33 @@ class RegisteredUserController extends Controller
     /**
      * Plans on sale, one or more per Qbank.
      *
-     * @return list<array{id: int, qbank: string, exams: list<string>, price: string, duration: string}>
+     * @return list<array{id: int, qbank_id: int, qbank: string, exams: list<string>, price: string, duration: string, per_month: string|null, best_value: bool}>
      */
     private function plans(): array
     {
-        return Plan::where('is_active', true)->whereNotNull('qbank_id')
+        $plans = Plan::where('is_active', true)->whereNotNull('qbank_id')
             ->whereHas('qbank', fn ($query) => $query->where('is_active', true))
             ->with(['qbank:id,name,sort_order', 'qbank.exams' => fn ($query) => $query->where('is_active', true)->orderBy('sort_order')->select(['id', 'qbank_id', 'name'])])
             ->orderBy('sort_order')->orderBy('id')
             ->get()
             // Grouped by Qbank (in the Qbank order), then 3 months before 5 months.
             ->sortBy([fn (Plan $a, Plan $b): int => [$a->qbank?->sort_order, $a->qbank_id] <=> [$b->qbank?->sort_order, $b->qbank_id]])
-            ->values()
-            ->map(fn (Plan $plan): array => [
-                'id' => $plan->id,
-                'qbank' => (string) $plan->qbank?->name,
-                'exams' => $plan->qbank?->exams->pluck('name')->all() ?? [],
-                'price' => $plan->priceLabel(),
-                'duration' => $plan->durationLabel(),
-            ])->all();
+            ->values();
+        // The price a month, and the cheapest a month of each Qbank marked as the best value (as on the checkout).
+        $monthly = $plans->mapWithKeys(fn (Plan $plan): array => [$plan->id => $plan->duration_days >= 30 ? (float) $plan->price / round($plan->duration_days / 30) : null]);
+        $best = $plans->groupBy('qbank_id')->filter(fn ($group): bool => $group->count() > 1)
+            ->map(fn ($group) => $group->sortBy(fn (Plan $plan) => $monthly[$plan->id] ?? INF)->first()?->id)->values()->all();
+
+        return $plans->map(fn (Plan $plan): array => [
+            'id' => $plan->id,
+            'qbank_id' => (int) $plan->qbank_id,
+            'qbank' => (string) $plan->qbank?->name,
+            'exams' => $plan->qbank?->exams->pluck('name')->all() ?? [],
+            'price' => $plan->priceLabel(),
+            'duration' => $plan->durationLabel(),
+            'per_month' => $monthly[$plan->id] === null ? null : $plan->moneyLabel((float) $monthly[$plan->id]).' a month',
+            'best_value' => in_array($plan->id, $best, true),
+        ])->all();
     }
 
     /** The plan from ?plan=, or the plan of the Qbank of ?exam=, when it is on sale. */

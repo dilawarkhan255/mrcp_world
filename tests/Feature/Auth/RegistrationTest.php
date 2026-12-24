@@ -34,6 +34,10 @@ class RegistrationTest extends TestCase
             ->where('plans.0.qbank', 'MRCPWorld 1 Qbank')->where('plans.0.duration', '3 months')->where('plans.0.price', '£8')
             ->where('plans.1.qbank', 'MRCPWorld 1 Qbank')->where('plans.1.duration', '5 months')->where('plans.1.price', '£12')
             ->where('plans.2.qbank', 'MRCPWorld 2 Qbank')->where('plans.2.duration', '3 months')
+            // Each Qbank card shows the price a month, and its cheapest a month as the best value.
+            ->where('plans.0.per_month', '£2.67 a month')->where('plans.0.best_value', false)
+            ->where('plans.1.per_month', '£2.40 a month')->where('plans.1.best_value', true)
+            ->where('plans.3.best_value', true)
             ->where('selectedPlan', $plan->id));
         // ?exam= preselects the 3-month plan of that exam's Qbank.
         $qbank2 = Qbank::where('slug', 'qbank-2')->value('id');
