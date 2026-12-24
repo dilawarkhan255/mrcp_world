@@ -42,7 +42,7 @@ function formatCount(count?: number): string {
 }
 </script>
 <template>
-    <SidebarMenuSub class="mw-subjects ml-2.5 mr-0 pl-1.5 pr-0">
+    <SidebarMenuSub class="mw-subjects ml-2.5 mr-1 pl-1.5 pr-1">
         <SidebarMenuSubItem v-for="node in fixed" :key="node.title">
             <SidebarMenuSubButton as-child :is-active="isActive(node)" class="mw-subject-link h-8">
                 <Link :href="node.href ?? '/dashboard'" :aria-current="isActive(node) ? 'page' : undefined" @click="closeMobile">
@@ -83,7 +83,7 @@ function formatCount(count?: number): string {
             <li>
                 <ul ref="box" class="mw-subjects-box relative space-y-0.5" aria-label="Subjects">
                     <SidebarMenuSubItem v-for="node in shown" :key="node.href ?? node.title">
-                        <SidebarMenuSubButton as-child :is-active="isActive(node)" class="mw-subject-link h-8">
+                        <SidebarMenuSubButton as-child :is-active="isActive(node)" class="mw-subject-link h-auto min-h-8 py-1.5">
                             <Link
                                 :href="node.href ?? '/dashboard'"
                                 :aria-current="isActive(node) ? 'page' : undefined"
@@ -91,7 +91,8 @@ function formatCount(count?: number): string {
                                 @click="closeMobile"
                             >
                                 <component :is="navIcon(node.icon)" v-if="navIcon(node.icon)" class="size-3.5 shrink-0" aria-hidden="true" />
-                                <span class="min-w-0 flex-1 truncate">{{ node.title }}</span>
+                                <!-- A long name takes a second line rather than being cut. -->
+                                <span class="line-clamp-2 min-w-0 flex-1 leading-snug">{{ node.title }}</span>
                                 <span v-if="node.count" class="mw-subject-count">{{ formatCount(node.count) }}</span>
                             </Link>
                         </SidebarMenuSubButton>
