@@ -1,14 +1,15 @@
 <script setup lang="ts">
-// The Question Bank group of the sidebar: "Main MCQ Bank" on top, then the exam's subjects in a
-// framed box that scrolls on its own (so Past Papers, Textbook… stay in view): its scrollbar always
-// shows, a fade and a "More" arrow say when subjects are hidden below (a fade above when scrolled),
-// a filter when the list is long, and the open subject scrolled into view.
+// The Question Bank group of the sidebar, inside its card (AppSidebar .mw-nav-card): "Main MCQ Bank"
+// on top, then the exam's subjects, which scroll inside the card (so Past Papers, Textbook… stay in
+// view). The card's scrollbar shows while the pointer is on it; a fade at the bottom says more
+// subjects are below (and one on top when scrolled). A filter when the list is long, and the open
+// subject scrolled into view.
 import { SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, useSidebar } from '@/components/ui/sidebar';
 import { useNavActive } from '@/composables/useNavActive';
 import { navIcon } from '@/lib/nav-icons';
 import type { NavNode } from '@/types';
 import { Link } from '@inertiajs/vue3';
-import { ChevronDown, Lock, Search, X } from 'lucide-vue-next';
+import { Lock, Search, X } from 'lucide-vue-next';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 
 const props = defineProps<{ nodes: NavNode[] }>();
@@ -37,10 +38,6 @@ function measure(): void {
     hiddenAbove.value = !!el && el.scrollTop > 2;
     hiddenBelow.value = !!el && el.scrollTop + el.clientHeight < el.scrollHeight - 2;
 }
-/** One box-height down, keeping a row of the old view. */
-function showMore(): void {
-    box.value?.scrollBy({ top: box.value.clientHeight - 32, behavior: 'smooth' });
-}
 onMounted(async () => {
     await nextTick();
     const active = box.value?.querySelector<HTMLElement>('[data-active="true"]');
@@ -57,7 +54,7 @@ function formatCount(count?: number): string {
 }
 </script>
 <template>
-    <SidebarMenuSub class="mw-subjects ml-2.5 mr-1 pl-1.5 pr-1">
+    <SidebarMenuSub class="mw-subjects">
         <SidebarMenuSubItem v-for="node in fixed" :key="node.title">
             <SidebarMenuSubButton as-child :is-active="isActive(node)" class="mw-subject-link h-8">
                 <Link :href="node.href ?? '/dashboard'" :aria-current="isActive(node) ? 'page' : undefined" @click="closeMobile">
@@ -114,9 +111,6 @@ function formatCount(count?: number): string {
                     </SidebarMenuSubItem>
                     <li v-if="!shown.length" class="px-2 py-3 text-center text-xs text-muted-foreground">No subject matches “{{ query }}”.</li>
                 </ul>
-                <button v-if="hiddenBelow" type="button" class="mw-subjects-more" @click="showMore">
-                    More subjects <ChevronDown class="size-3" aria-hidden="true" />
-                </button>
             </li>
         </template>
     </SidebarMenuSub>

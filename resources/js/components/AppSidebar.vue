@@ -144,8 +144,11 @@ watch(
                                 </SidebarMenuButton>
                             </CollapsibleTrigger>
                             <CollapsibleContent>
-                                <NavSubjects v-if="item.subjects" :nodes="item.children ?? []" />
-                                <NavSubTree v-else :nodes="item.children ?? []" />
+                                <!-- An open group is a light card under its title (app.css .mw-nav-card). -->
+                                <div class="mw-nav-card">
+                                    <NavSubjects v-if="item.subjects" :nodes="item.children ?? []" />
+                                    <NavSubTree v-else :nodes="item.children ?? []" />
+                                </div>
                             </CollapsibleContent>
                         </Collapsible>
                     </SidebarMenuItem>

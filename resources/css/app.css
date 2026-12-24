@@ -351,86 +351,86 @@
     }
 }
 
-/* Question Bank subjects (NavSubjects.vue): a framed box that scrolls on its own, so it reads as
-   one list apart from the sidebar. Its scrollbar always shows; a fade and a "More subjects" button
-   at the bottom say that more subjects are below, a fade on top that some are above. The open
-   subject is a light blue row with a thin logo-colour bar on the left (like the admin sidebar). */
+/* An open sidebar group (AppSidebar.vue) is a light card under its title, like a business app's
+   menu: its own items inside, no tree line. Question Bank's subjects scroll inside the card
+   (NavSubjects.vue): the scrollbar shows while the pointer is on the card, so the wheel there moves
+   the subjects and elsewhere the sidebar; a fade at the bottom (and the top, once scrolled) says
+   that more subjects are hidden there. The open subject is a light blue row with a thin
+   logo-colour bar on the left (like the admin sidebar). */
+.mw-nav-card {
+    --mw-nav-card-bg: #f5f7fb;
+    margin: 4px 0 6px 10px;
+    border: 1px solid hsl(var(--sidebar-border));
+    border-radius: 0.75rem;
+    background: var(--mw-nav-card-bg);
+    padding: 4px;
+}
+.dark .mw-nav-card {
+    --mw-nav-card-bg: #111a2e;
+}
+.mw-nav-card > ul[data-sidebar='menu-badge'] {
+    margin: 0;
+    transform: none;
+    border-left: 0;
+    padding: 0;
+}
 .mw-subjects-frame {
     position: relative;
-    margin-top: 2px;
-    border: 1px solid hsl(var(--sidebar-border));
-    border-radius: 0.625rem;
-    padding: 4px 2px 4px 4px;
 }
 .mw-subjects-frame::before,
 .mw-subjects-frame::after {
     content: '';
     position: absolute;
-    left: 1px;
-    right: 8px;
-    height: 22px;
+    left: 0;
+    right: 6px;
     pointer-events: none;
     opacity: 0;
     transition: opacity 0.15s ease;
     z-index: 1;
 }
 .mw-subjects-frame::before {
-    top: 1px;
-    border-radius: 0.625rem 0.625rem 0 0;
-    background: linear-gradient(to bottom, hsl(var(--sidebar-background)), transparent);
+    top: 0;
+    height: 18px;
+    background: linear-gradient(to bottom, var(--mw-nav-card-bg), transparent);
 }
 .mw-subjects-frame::after {
-    bottom: 1px;
-    height: 40px;
-    border-radius: 0 0 0.625rem 0.625rem;
-    background: linear-gradient(to top, hsl(var(--sidebar-background)) 35%, transparent);
+    bottom: 0;
+    height: 28px;
+    background: linear-gradient(to top, var(--mw-nav-card-bg), transparent);
 }
 .mw-subjects-frame.is-hidden-above::before,
 .mw-subjects-frame.is-hidden-below::after {
     opacity: 1;
 }
-.mw-subjects-more {
-    position: absolute;
-    left: 50%;
-    bottom: 5px;
-    z-index: 2;
-    transform: translateX(-50%);
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    border: 1px solid hsl(var(--sidebar-border));
-    border-radius: 9999px;
-    background: hsl(var(--sidebar-background));
-    height: 20px;
-    padding: 0 10px;
-    white-space: nowrap;
-    line-height: 1;
-    font-size: 11px;
-    font-weight: 600;
-    color: hsl(var(--sidebar-foreground) / 0.8);
-    box-shadow: 0 1px 3px rgb(15 23 42 / 0.08);
-}
-.mw-subjects-more:hover {
-    color: hsl(var(--primary));
-    border-color: hsl(var(--primary) / 0.4);
-}
 .mw-subjects-box {
     max-height: min(17rem, 40vh);
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding-right: 4px;
+    padding-right: 2px;
     scrollbar-width: thin;
-    scrollbar-color: hsl(var(--muted-foreground) / 0.35) transparent;
+    scrollbar-color: transparent transparent;
+}
+.mw-nav-card:hover .mw-subjects-box {
+    scrollbar-color: hsl(var(--muted-foreground) / 0.4) transparent;
 }
 .mw-subjects-box::-webkit-scrollbar {
     width: 5px;
 }
 .mw-subjects-box::-webkit-scrollbar-thumb {
     border-radius: 9999px;
-    background: hsl(var(--muted-foreground) / 0.35);
+    background: transparent;
 }
-.mw-subjects-box:hover::-webkit-scrollbar-thumb {
-    background: hsl(var(--muted-foreground) / 0.55);
+.mw-nav-card:hover .mw-subjects-box::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.4);
+}
+/* Touch screens have no pointer to hover with: the thin scrollbar always shows there. */
+@media (hover: none) {
+    .mw-subjects-box {
+        scrollbar-color: hsl(var(--muted-foreground) / 0.4) transparent;
+    }
+    .mw-subjects-box::-webkit-scrollbar-thumb {
+        background: hsl(var(--muted-foreground) / 0.4);
+    }
 }
 .mw-subject-link {
     position: relative;
