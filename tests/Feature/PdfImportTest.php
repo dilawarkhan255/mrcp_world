@@ -1,5 +1,6 @@
 <?php
 
+use App\Filament\Resources\CategoryResource\Pages\ManageCategories;
 use App\Filament\Resources\QuestionImportResource\Pages\ManageQuestionImports;
 use App\Jobs\ImportQuestionsFromPdf;
 use App\Models\Category;
@@ -10,6 +11,7 @@ use App\Models\QuestionImport;
 use App\Models\User;
 use App\Services\HtmlQuizParser;
 use App\Services\PdfQuestionParser;
+use App\Support\SubjectNames;
 use Database\Seeders\ExamSeeder;
 use Database\Seeders\RoleSeeder;
 use Filament\Facades\Filament;
@@ -270,4 +272,93 @@ it('queues a PDF upload from the admin panel', function () {
     $import = QuestionImport::firstOrFail();
     expect($import->source)->toBe('pdf')->and($import->past_paper_id)->toBe($this->paper->id)->and($import->last_row)->toBe(0);
     Queue::assertPushed(ImportQuestionsFromPdf::class, fn (ImportQuestionsFromPdf $job): bool => $job->importId === $import->id);
+});
+
+/** A few main-bank MCQs per subject, so the guesser learns which words belong where. */
+function teachSubjects(Exam $exam): array
+{
+    $words = [
+        'Cardiology' => ['murmur heart failure echocardiogram', 'atrial fibrillation ECG palpitations', 'troponin chest pain myocardial infarction',
+            'aortic stenosis ejection systolic murmur', 'pericarditis ECG saddle ST elevation', 'heart block pacemaker bradycardia'],
+        'Respiratory' => ['asthma inhaler wheeze spirometry', 'COPD inhaler spirometry breathlessness', 'pneumothorax chest drain breathlessness',
+            'pleural effusion aspiration lung', 'sarcoidosis hilar lymphadenopathy lung', 'bronchiectasis sputum lung cough'],
+    ];
+    $ids = [];
+    foreach ($words as $name => $terms) {
+        $category = Category::create(['exam_id' => $exam->id, 'name' => $name, 'slug' => strtolower($name)]);
+        $ids[$name] = $category->id;
+        foreach ($terms as $i => $term) {
+            Question::create(['exam_id' => $exam->id, 'category_id' => $category->id, 'code' => $name.'-'.$i, 'body' => 'A patient with '.$term.'. What next?',
+                'options' => ['A' => 'One', 'B' => 'Two'], 'correct_option' => 'A', 'image_search' => $term, 'is_published' => true]);
+        }
+    }
+
+    return $ids;
+}
+
+it('gives each MCQ of a past paper its own subject from its words, never a subject named like the paper', function () {
+    $ids = teachSubjects($this->exam);
+    $paperSubject = Category::create(['exam_id' => $this->exam->id, 'name' => 'MRCP 1 September 2024 past paper', 'slug' => 'mrcp-1-september-2024']);
+    $import = pdfImport(textPdf([
+        '1. A man has a loud systolic murmur, heart failure and palpitations. The ECG shows atrial fibrillation. What next?',
+        'A. Echocardiogram', 'B. Spirometry', 'Answer: A',
+        '2. A woman with asthma has a wheeze despite her inhaler. Spirometry shows reversibility. What next?',
+        'A. Add a second inhaler', 'B. Pacemaker', 'Answer: A',
+        '3. Which vitamin is fat soluble?', 'A. Vitamin K', 'B. Vitamin C', 'Answer: A',
+    ]), ['past_paper_id' => $this->paper->id, 'category_id' => $paperSubject->id, 'publish' => true]);
+
+    (new ImportQuestionsFromPdf($import->id))->handle(new PdfQuestionParser, new HtmlQuizParser);
+
+    $saved = Question::where('past_paper_id', $this->paper->id)->orderBy('code')->get();
+    expect($saved)->toHaveCount(3)
+        ->and($saved[0]->category_id)->toBe($ids['Cardiology'])
+        ->and($saved[0]->needs_review)->toBeFalse()
+        ->and($saved[0]->review_note)->toContain('own words')
+        ->and($saved[1]->category_id)->toBe($ids['Respiratory'])
+        // No subject clearly ahead: Unsorted, to be checked, as before.
+        ->and($saved[2]->category()->value('name'))->toBe('Unsorted (PDF import)')
+        ->and($saved[2]->needs_review)->toBeTrue()
+        ->and(Question::where('category_id', $paperSubject->id)->count())->toBe(0);
+});
+
+it('keeps the subject an editor gave an MCQ when the same paper is uploaded again', function () {
+    $ids = teachSubjects($this->exam);
+    $pdf = textPdf(['1. A man has a loud systolic murmur, heart failure and palpitations. What next?', 'A. Echocardiogram', 'B. Spirometry', 'Answer: A']);
+    (new ImportQuestionsFromPdf(pdfImport($pdf, ['past_paper_id' => $this->paper->id])->id))->handle(new PdfQuestionParser, new HtmlQuizParser);
+    $question = Question::where('past_paper_id', $this->paper->id)->firstOrFail();
+    expect($question->category_id)->toBe($ids['Cardiology']);
+
+    $question->update(['category_id' => $ids['Respiratory']]);
+    (new ImportQuestionsFromPdf(pdfImport($pdf, ['past_paper_id' => $this->paper->id])->id))->handle(new PdfQuestionParser, new HtmlQuizParser);
+
+    expect($question->refresh()->category_id)->toBe($ids['Respiratory']);
+});
+
+it('still uses the subject chosen for a one-subject upload', function () {
+    $ids = teachSubjects($this->exam);
+    $import = pdfImport(textPdf(['1. A woman with asthma has a wheeze despite her inhaler. What next?', 'A. Spirometry', 'B. ECG', 'Answer: A']),
+        ['category_id' => $ids['Cardiology']]);
+
+    (new ImportQuestionsFromPdf($import->id))->handle(new PdfQuestionParser, new HtmlQuizParser);
+
+    expect(Question::where('code', 'like', 'PDF-%')->firstOrFail()->category_id)->toBe($ids['Cardiology']);
+});
+
+it('tells a past paper name from a subject name', function (string $name, bool $paper) {
+    expect(SubjectNames::looksLikePaper($name))->toBe($paper);
+})->with([
+    ['MRCP 1 September 2026 past paper', true], ['MRCP 2 November 2026 pastpaper', true], ['Paper 2', true], ['Sept 2026', true],
+    ['Cardiology', false], ['Gastroenterology and Hepatology', false], ['Neurology and Ophthalmology with Psychiatry', false],
+    ['Palliative medicine and end of life care with oncology', false], ['Clinical Sciences', false],
+]);
+
+it('refuses a subject named like a past paper in the admin panel', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole('admin');
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+    Livewire::actingAs($admin)->test(ManageCategories::class)
+        ->callAction('create', ['exam_id' => $this->exam->id, 'name' => 'MRCP 1 September 2026 past paper', 'slug' => 'mrcp-1-sept-2026'])
+        ->assertHasActionErrors(['name']);
+    expect(Category::where('slug', 'mrcp-1-sept-2026')->exists())->toBeFalse();
 });

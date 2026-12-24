@@ -12,6 +12,7 @@ use App\Services\PdfImportException;
 use App\Services\PdfQuestionParser;
 use App\Support\Notify;
 use App\Support\QuestionContent;
+use App\Support\SubjectGuesser;
 use App\Support\SubjectNames;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -104,16 +105,13 @@ class ImportQuestionsFromPdf implements ShouldQueue
             }
         }
 
-        // Subjects match loosely: "Gastroenterology & Hepatology" finds "Gastroenterology and Hepatology".
-        $byName = Category::where('exam_id', $import->exam_id)->pluck('id', 'name')
-            ->mapWithKeys(fn (int $id, string $name): array => [self::subjectKey($name) => $id]);
+        $subjects = $this->subjects($import, $questions);
         $prefix = $isHtml ? 'HTML-' : 'PDF-'.substr(sha1($pdf), 0, 8).'-';
         $errors = [];
-        foreach ($questions as $question) {
+        foreach ($questions as $i => $question) {
             $import->increment('processed');
             try {
-                // The question's own "Subject:" line first, then the subject chosen for the whole PDF.
-                $this->save($import, $question, $prefix, $byName->get(self::subjectKey($question['subject'])) ?? $import->category_id);
+                $this->save($import, $question, $prefix, $subjects[$i]['id'], $subjects[$i]['guessed']);
                 $import->increment('imported');
             } catch (ValidationException $exception) {
                 $import->increment('rejected');
@@ -127,8 +125,59 @@ class ImportQuestionsFromPdf implements ShouldQueue
         if ($import->publish && $import->past_paper_id && $import->imported > 0) {
             PastPaper::whereKey($import->past_paper_id)->update(['is_published' => true]);
         }
+        $guessed = count(array_filter($subjects, fn (array $subject): bool => $subject['guessed']));
         $this->tell($import, ($isHtml ? 'HTML' : 'PDF').' upload finished',
-            $import->imported.' MCQs saved'.($import->publish ? '' : ' as drafts').', '.$import->rejected.' skipped.', $import->rejected > 0 ? 'warning' : 'success');
+            $import->imported.' MCQs saved'.($import->publish ? '' : ' as drafts').', '.$import->rejected.' skipped.'
+            .($guessed > 0 ? ' '.$guessed.' got their subject from their own words.' : ''), $import->rejected > 0 ? 'warning' : 'success');
+    }
+
+    /**
+     * Each MCQ's subject: its own "Subject:" line, else the subject chosen for the whole upload,
+     * else the subject its words point to (SubjectGuesser). A subject named like a past paper
+     * ("MRCP 1 September 2026 past paper") is never used: a paper is a mix of subjects.
+     * A paper is often written subject by subject, so an MCQ whose neighbours on both sides
+     * point to one subject takes it when that subject is its own second choice.
+     *
+     * @param  list<array<string, mixed>>  $questions
+     * @return array<int, array{id: int|null, guessed: bool}>
+     */
+    private function subjects(QuestionImport $import, array $questions): array
+    {
+        $categories = Category::where('exam_id', $import->exam_id)->get(['id', 'name']);
+        $papers = $categories->filter(fn (Category $category): bool => SubjectNames::looksLikePaper($category->name))->pluck('id')->all();
+        // Subjects match loosely: "Gastroenterology & Hepatology" finds "Gastroenterology and Hepatology".
+        $byName = $categories->reject(fn (Category $category): bool => in_array($category->id, $papers, true))
+            ->mapWithKeys(fn (Category $category): array => [self::subjectKey($category->name) => $category->id]);
+        $chosen = in_array($import->category_id, $papers, true) ? null : $import->category_id;
+
+        $guesser = null;
+        $result = [];
+        $ranks = [];
+        foreach ($questions as $i => $question) {
+            $id = $byName->get(self::subjectKey((string) $question['subject'])) ?? $chosen;
+            if ($id !== null) {
+                $result[$i] = ['id' => $id, 'guessed' => false];
+
+                continue;
+            }
+            $guesser ??= new SubjectGuesser($import->exam_id);
+            $answer = (string) ($question['options'][$question['correct_option'] ?? ''] ?? '');
+            $ranks[$i] = $guesser->rank((string) $question['title'], (string) $question['stem'], $answer, (string) $question['explanation']);
+            $scores = array_values($ranks[$i]);
+            $sure = $scores !== [] && (count($scores) === 1 || $scores[0] - $scores[1] >= SubjectGuesser::MIN_MARGIN);
+            $result[$i] = ['id' => $sure ? (int) array_key_first($ranks[$i]) : null, 'guessed' => $sure];
+        }
+        $smoothed = $result;
+        foreach ($ranks as $i => $rank) {
+            $before = $result[$i - 1]['id'] ?? null;
+            $after = $result[$i + 1]['id'] ?? null;
+            if ($before !== null && $before === $after && $result[$i]['id'] !== $before
+                && in_array($before, array_slice(array_keys($rank), 0, 2), true)) {
+                $smoothed[$i] = ['id' => $before, 'guessed' => true];
+            }
+        }
+
+        return $smoothed;
     }
 
     /**
@@ -165,7 +214,7 @@ class ImportQuestionsFromPdf implements ShouldQueue
     /**
      * @param  array{number: int, key?: string, stem: string, options: array<string, string>, correct_option: string|null, explanation: string, subject: string, title: string, key_points: string, mnemonics: string, references?: list<array{source: string, title: string}>, image_links?: list<array{label: string, url: string}>, youtube_links?: list<array{label: string, url: string}>, source?: string}  $mcq
      */
-    private function save(QuestionImport $import, array $mcq, string $prefix, ?int $categoryId): void
+    private function save(QuestionImport $import, array $mcq, string $prefix, ?int $categoryId, bool $guessed = false): void
     {
         $number = $mcq['number'];
         if ($mcq['stem'] === '') {
@@ -180,8 +229,8 @@ class ImportQuestionsFromPdf implements ShouldQueue
         $note = null;
         if ($categoryId === null) {
             $note = $mcq['subject'] !== ''
-                ? 'Subject "'.Str::limit($mcq['subject'], 80).'" was not found in this exam: moved to "Unsorted (PDF import)".'
-                : 'No subject (no "Subject:" line and none chosen for the upload): moved to "Unsorted (PDF import)".';
+                ? 'Subject "'.Str::limit($mcq['subject'], 80).'" was not found in this exam and its words did not clearly point to one: moved to "Unsorted (PDF import)".'
+                : 'No subject (no "Subject:" line, none chosen for the upload, and its words did not clearly point to one): moved to "Unsorted (PDF import)".';
             $categoryId = $this->unsorted($import->exam_id);
         }
 
@@ -201,6 +250,11 @@ class ImportQuestionsFromPdf implements ShouldQueue
         if (! $question->exists) {
             $question = $this->sameCase($import->exam_id, $mcq) ?? $question;
         }
+        // A subject found from the words never replaces one an editor set on an MCQ already saved.
+        if ($guessed && $question->exists && $this->keepsSubject($question)) {
+            $categoryId = $question->category_id;
+            $guessed = false;
+        }
         $question->fill([
             'category_id' => $categoryId,
             'past_paper_id' => $import->past_paper_id,
@@ -219,7 +273,7 @@ class ImportQuestionsFromPdf implements ShouldQueue
                 ? Str::limit($mcq['source'], 200, '').' (HTML upload #'.$import->id.')'
                 : 'PDF upload #'.$import->id.', question '.$number,
             'needs_review' => $note !== null,
-            'review_note' => $note,
+            'review_note' => $note ?? ($guessed ? 'Subject chosen from the MCQ\'s own words (no subject in the upload).' : null),
             'is_published' => $import->publish,
         ]);
         $question->deleted_at = null;
@@ -238,6 +292,15 @@ class ImportQuestionsFromPdf implements ShouldQueue
         $name = str_replace('&', ' and ', $name);
 
         return preg_replace('/[^\p{L}\p{N}]+/u', '', $name) ?? $name;
+    }
+
+    /** An MCQ saved before in a real subject (not Unsorted, not one named like a past paper). */
+    private function keepsSubject(Question $question): bool
+    {
+        $category = Category::find($question->category_id);
+
+        return $category !== null && $category->exam_id === $question->exam_id
+            && ! str_starts_with($category->slug, 'unsorted') && ! SubjectNames::looksLikePaper($category->name);
     }
 
     /** The subject for questions whose subject is missing or unknown. */

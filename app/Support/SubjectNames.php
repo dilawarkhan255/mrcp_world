@@ -43,6 +43,22 @@ class SubjectNames
         return ['name' => $name, 'number' => $number];
     }
 
+    /**
+     * A past paper's name rather than a subject: "MRCP 1 September 2026 past paper",
+     * "pastpaper", "Paper 2", "Sept 2026 exam". Such MCQs belong to a past paper and to their own subjects.
+     */
+    public static function looksLikePaper(string $name): bool
+    {
+        $name = mb_strtolower($name);
+        if (preg_match('/past\s*-?\s*papers?|\bpapers?\b|\bmock\b|\brecall/u', $name) === 1) {
+            return true;
+        }
+
+        // A month or a year with an exam word ("September 2026", "MRCP 2025").
+        return preg_match('/\b(19|20)\d{2}\b/u', $name) === 1
+            || preg_match('/\b('.implode('|', self::MONTHS).'|sept)\b/u', $name) === 1;
+    }
+
     /** A name without its list number and with the spellings fixed, for matching uploads to subjects. */
     public static function forMatching(string $name): string
     {

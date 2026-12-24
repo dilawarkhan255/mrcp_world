@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\CategoryResource\Pages;
 use App\Filament\Support\CrudActions;
 use App\Models\Category;
+use App\Support\SubjectNames;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
@@ -65,7 +66,13 @@ class CategoryResource extends Resource
     {
         return $form->schema([
             Forms\Components\Select::make('exam_id')->relationship('exam', 'name', modifyQueryUsing: fn (Builder $query) => $query->whereNull('content_exam_id'))->required()->searchable()->preload()->live(),
-            Forms\Components\TextInput::make('name')->required()->maxLength(255),
+            Forms\Components\TextInput::make('name')->required()->maxLength(255)
+                // A past paper is a mix of subjects: its MCQs go in Past papers and in their own subjects.
+                ->rule(fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (is_string($value) && SubjectNames::looksLikePaper($value)) {
+                        $fail('This looks like a past paper, not a subject. Add it under Past papers; its MCQs get their subjects when uploaded.');
+                    }
+                }),
             Forms\Components\TextInput::make('slug')->required()->maxLength(255)->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')
                 ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule, Get $get): Unique => $rule->where('exam_id', $get('exam_id'))),
             Forms\Components\TextInput::make('sort_order')->label('Order')->numeric()->integer()->minValue(0)->maxValue(100000)->default(0)

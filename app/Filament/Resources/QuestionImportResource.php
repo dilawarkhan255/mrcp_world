@@ -82,7 +82,7 @@ class QuestionImportResource extends Resource
                 ->searchable()->rules(fn (Get $get): array => [Rule::exists('past_papers', 'id')->where('exam_id', $get('exam_id'))]),
             Forms\Components\Select::make('category_id')->label('Subject (for MCQs without a "Subject:" line)')
                 ->options(fn (Get $get): array => Category::query()->where('exam_id', $get('exam_id'))->orderBy('name')->pluck('name', 'id')->all())
-                ->searchable()->helperText('For a PDF of one subject, e.g. Cardiology past papers.')
+                ->searchable()->helperText('Only for a file of one subject, e.g. Cardiology. Leave it empty for a past paper: each MCQ then gets its subject from its own words.')
                 ->rules(fn (Get $get): array => [Rule::exists('categories', 'id')->where('exam_id', $get('exam_id'))]),
             Forms\Components\FileUpload::make('path')->label('PDF or HTML quiz file of MCQs')->disk('local')->directory('question-imports')->visibility('private')
                 ->acceptedFileTypes(['application/pdf', 'text/html', 'application/xhtml+xml', 'text/plain'])->maxSize(20480)->rules(['extensions:pdf,html,htm'])
@@ -107,7 +107,7 @@ Answer: B
 Explanation: Graves disease is the commonest cause of hyperthyroidism in young women… (optional)
 Subject: Endocrinology (optional)'
                 .'</pre>'
-                .'<p>Questions can be numbered 1. / 1) / Q1. Options A–E as A. or A). Answers can also be in an answer key at the end: a line "Answers" then "1. B", "2. C"… The subject must match a subject of this exam, otherwise the MCQ goes to "Unsorted (PDF import)". Uploading the same PDF again updates those MCQs instead of duplicating them. Scanned PDFs (pictures of pages) cannot be read. Up to 20 MB.</p>'
+                .'<p>Questions can be numbered 1. / 1) / Q1. Options A–E as A. or A). Answers can also be in an answer key at the end: a line "Answers" then "1. B", "2. C"… The subject must match a subject of this exam; an MCQ without one gets the subject its words point to, learnt from the MCQs of this exam, or "Unsorted (PDF import)" when no subject is clearly ahead. Uploading the same PDF again updates those MCQs instead of duplicating them. Scanned PDFs (pictures of pages) cannot be read. Up to 20 MB.</p>'
             )),
         ];
     }
