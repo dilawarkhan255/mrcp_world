@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ReferFriend from '@/components/payment/ReferFriend.vue';
 import AnsweredProgress from '@/components/practice/AnsweredProgress.vue';
 import ExamCountdown from '@/components/practice/ExamCountdown.vue';
 import ReadinessCard, { type Readiness } from '@/components/practice/ReadinessCard.vue';
@@ -38,6 +39,8 @@ const props = defineProps<{
     readiness?: Readiness | null;
     /** A friend's challenge opened before signing up or paying, waiting to be taken. */
     pendingChallenge?: { token: string; by: string; size: number; subject: string | null } | null;
+    /** Refer a friend: the student's invite link (App\Services\Referrals::summary). */
+    referral?: { link: string; days: number; joined: number; rewarded: number } | null;
 }>();
 const banks = computed(() =>
     [
@@ -205,6 +208,7 @@ const tools = [
                     </Link>
                 </div>
             </section>
+            <ReferFriend v-if="referral" :referral="referral" />
         </div>
     </AppLayout>
 </template>

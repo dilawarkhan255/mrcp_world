@@ -521,7 +521,7 @@ it('accepts a 100% discount code but refuses a session whose price before the di
     expect($row->status)->toBe(Subscription::STATUS_CHECKOUT)->and($row->admin_note)->toContain('did not match');
 });
 
-it('gives the student who shared the link one free month when the friend pays, once', function () {
+it('gives the student who shared the link 15 free days when the friend pays, once', function () {
     Mail::fake();
     $sender = User::factory()->create();
     $own = Subscription::create(['user_id' => $sender->id, 'qbank_id' => $this->qbank1->id, 'plan_id' => $this->threeMonths->id,
@@ -540,14 +540,14 @@ it('gives the student who shared the link one free month when the friend pays, o
     $session = ['id' => 'cs_test_1', 'payment_status' => 'paid', 'amount_total' => 800, 'currency' => 'gbp', 'payment_intent' => 'pi_friend'];
     stripeWebhook('checkout.session.completed', $session)->assertOk();
 
-    // The sender's access runs 30 days longer (a period that starts when theirs ends); the friend paid the full price.
+    // The sender's access runs 15 days longer (a period that starts when theirs ends); the friend paid the full price.
     $latest = Subscription::where('user_id', $sender->id)->where('status', Subscription::STATUS_ACTIVE)->orderByDesc('ends_at')->firstOrFail();
     expect($latest->starts_at->equalTo($ends))->toBeTrue();
-    expect($latest->ends_at->toDateString())->toBe($ends->copy()->addDays(30)->toDateString())
+    expect($latest->ends_at->toDateString())->toBe($ends->copy()->addDays(15)->toDateString())
         ->and($latest->payment_reference)->toBe('Referral reward')
         ->and(Subscription::where('user_id', $friend->id)->firstOrFail()->amount)->toBe('8.00')
         ->and(ReferralReward::where('referrer_id', $sender->id)->count())->toBe(1)
-        ->and($sender->notifications()->get()->pluck('data.title'))->toContain('A friend joined: 30 days free');
+        ->and($sender->notifications()->get()->pluck('data.title'))->toContain('A friend joined: 15 days free');
 
     // The same payment confirmed again, and the friend's next purchase, give nothing more.
     (new FakeStripeCheckout(app(SubscriptionService::class)))->fulfil($session);
@@ -559,8 +559,12 @@ it('gives the student who shared the link one free month when the friend pays, o
 
     // The subscription page shows the link to a subscriber, with the friends counted.
     $this->actingAs($sender)->get('/subscription')->assertInertia(fn (Assert $page) => $page
-        ->where('referral.link', route('register', ['ref' => $code]))->where('referral.days', 30)
+        ->where('referral.link', route('register', ['ref' => $code]))->where('referral.days', 15)
         ->where('referral.joined', 1)->where('referral.rewarded', 1));
+
+    // The dashboard shows the same invite card.
+    $this->actingAs($sender)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+        ->where('referral.link', route('register', ['ref' => $code]))->where('referral.days', 15));
 });
 
 it('ignores a link to the account itself, an unknown code and referrals switched off', function () {

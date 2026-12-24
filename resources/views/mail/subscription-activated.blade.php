@@ -30,6 +30,14 @@ Start revising now
 2. **Flag** any MCQ you want to see again, and use **Review** to go over your mistakes.
 3. **Little and often:** you can stop at any time and continue where you left off at your next login.
 
+@if ($invite)
+## 🎁 Invite a friend, get {{ $invite['days'] }} days free
+
+Revising with a friend? Share your own link. When a friend signs up with it and pays by card, we add **{{ $invite['days'] }} free days** to your access.
+
+{{ $invite['link'] }}
+
+@endif
 <small>You are signed in on one device at a time: logging in on another device ends the other session.</small>
 
 @if ($contact)

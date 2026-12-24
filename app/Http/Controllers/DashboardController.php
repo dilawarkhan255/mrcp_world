@@ -9,6 +9,7 @@ use App\Services\Challenges;
 use App\Services\PerformanceService;
 use App\Services\PracticeService;
 use App\Services\ReadinessService;
+use App\Services\Referrals;
 use App\Support\CurrentExam;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -35,7 +36,9 @@ class DashboardController extends Controller
             // The countdown card; a date already passed is offered again as empty.
             'examDate' => $user?->upcomingExamDate(),
             'readiness' => $user === null ? null : app(ReadinessService::class)->forStudent($userId, $examId),
-            'pendingChallenge' => $user === null ? null : $this->pendingChallenge($request, $user)]);
+            'pendingChallenge' => $user === null ? null : $this->pendingChallenge($request, $user),
+            // Refer a friend (also on the Subscription page).
+            'referral' => $user === null ? null : app(Referrals::class)->summary($user)]);
     }
 
     /**

@@ -257,5 +257,7 @@ it('emails the student a welcome when the subscription is activated, once', func
     $html = (new SubscriptionActivated($active))->render();
     expect($html)->toContain('Welcome to '.e(config('app.name')).', '.e($this->student->name))
         ->toContain($active->ends_at->toFormattedDateString())
-        ->toContain(url('/dashboard'));
+        ->toContain(url('/dashboard'))
+        ->toContain('Invite a friend, get 15 days free')
+        ->toContain(e(route('register', ['ref' => $this->student->refresh()->referral_code])));
 });

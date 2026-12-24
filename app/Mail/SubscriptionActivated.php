@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\Subscription;
+use App\Services\Referrals;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -39,6 +40,10 @@ class SubscriptionActivated extends Mailable implements ShouldQueue
     public function content(): Content
     {
         $contact = (string) config('legal.email');
+        $user = $this->subscription->user;
+        $referrals = app(Referrals::class);
+        $invite = $user !== null && $referrals->enabled() && ! $user->isStaff()
+            ? ['link' => $referrals->linkFor($user), 'days' => $referrals->days()] : null;
 
         return new Content(markdown: 'mail.subscription-activated', with: [
             'name' => $this->subscription->user->name ?? 'there',
@@ -46,6 +51,7 @@ class SubscriptionActivated extends Mailable implements ShouldQueue
             'plan' => $this->subscription->plan?->durationLabel(),
             'endsAt' => $this->subscription->ends_at?->toFormattedDateString(),
             'contact' => str_contains($contact, '@') ? $contact : null,
+            'invite' => $invite,
         ]);
     }
 }

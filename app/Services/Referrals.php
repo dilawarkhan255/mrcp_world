@@ -33,7 +33,7 @@ class Referrals
 
     public function days(): int
     {
-        return (int) config('student.referrals.days', 30);
+        return (int) config('student.referrals.days', 15);
     }
 
     /** The student's own code, made the first time it is needed. */

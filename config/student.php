@@ -124,10 +124,10 @@ return [
     ],
 
     // Refer a friend (App\Services\Referrals): when a student who signed up with a friend's link pays by
-    // card for the first time, the friend gets this many free days (owner's choice 2026-12-21: one month).
+    // card for the first time, the friend gets this many free days (owner's choice: one month on 2026-12-21, 15 days since 2026-12-24).
     'referrals' => [
         'enabled' => (bool) env('REFERRALS', true),
-        'days' => (int) env('REFERRAL_DAYS', 30),
+        'days' => (int) env('REFERRAL_DAYS', 15),
     ],
 
     // One account, one person (App\Services\DeviceGuard, owner's choice 2026-12-22): a student account
