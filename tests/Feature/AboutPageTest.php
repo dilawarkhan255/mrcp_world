@@ -83,3 +83,13 @@ it('explains paying safely on its own page and links it from the checkout, how-t
         ->and(file_get_contents(resource_path('js/content/landing-copy.json')))->toContain('"href": "/secure-payment"')
         ->and(app(HelpChat::class)->facts())->toContain('/secure-payment');
 });
+
+it('says each thing once on the static pages', function () {
+    // Paying safely names no button a new student never sees, and says "Stripe only" once in its FAQ-free hero.
+    expect(file_get_contents(resource_path('js/pages/Legal/SecurePayment.vue')))->not->toContain('After <strong>Continue to secure payment</strong>')
+        ->not->toContain("'Card details go to Stripe only'")->not->toContain('Is it safe to pay by card here?')
+        // How to subscribe: the journey already shows the existing-account road and Contact us.
+        ->and(substr_count(file_get_contents(resource_path('js/pages/Legal/HowToSubscribe.vue')), 'Already have an account?'))->toBe(0)
+        ->and(file_get_contents(resource_path('js/pages/Legal/About.vue')))->not->toContain('Every MCQ has a full explanation')
+        ->and($this->get('/secure-payment')->getContent())->toContain('You press the payment button');
+});

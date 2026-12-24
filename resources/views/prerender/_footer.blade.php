@@ -1,11 +1,8 @@
 <footer>
     <nav aria-label="Footer">
         <ul>
-            @foreach (\App\Models\Exam::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get(['name', 'slug']) as $footerExam)
-                <li><a href="{{ route('landing.demo', $footerExam->slug) }}">Free {{ $footerExam->name }} demo questions</a></li>
-            @endforeach
             @foreach (array_keys(\App\Support\ExamPage::PAGES) as $footerPage)
-                <li><a href="{{ route('exam-page', $footerPage) }}">{{ str_replace('mrcp-part-', 'MRCP Part ', $footerPage) }} questions</a></li>
+                <li><a href="{{ route('exam-page', $footerPage) }}">{{ str_replace('mrcp-part-', 'MRCP Part ', $footerPage) }} question bank</a></li>
                 @if (\App\Support\SampleQuestions::data($footerPage) !== null)
                 <li><a href="{{ route('sample-questions', $footerPage) }}">{{ str_replace('mrcp-part-', 'MRCP Part ', $footerPage) }} sample questions</a></li>
                 @endif

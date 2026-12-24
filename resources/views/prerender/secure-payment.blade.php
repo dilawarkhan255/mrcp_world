@@ -4,7 +4,7 @@
     <p>Card payments on {{ config('app.name') }} are handled by Stripe, a global payment company. Your card details go to Stripe only; we never see or store them.</p>
     <h2>Where your card details go</h2>
     <ol>
-        <li>You press Continue to secure payment and Stripe's payment page opens (checkout.stripe.com).</li>
+        <li>You press the payment button and Stripe's payment page opens (checkout.stripe.com).</li>
         <li>You pay by card, Apple Pay or Google Pay. Stripe sends the payment to your bank, which may ask for a code or a tap in its app (3D Secure).</li>
         <li>Stripe tells us only that the payment went through, and your Qbank opens.</li>
     </ol>

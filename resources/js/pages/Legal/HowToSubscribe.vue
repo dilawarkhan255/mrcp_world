@@ -5,7 +5,7 @@ import JourneySkeleton from '@/components/payment/JourneySkeleton.vue';
 import SeoHead from '@/components/SeoHead.vue';
 import PublicLayout from '@/layouts/PublicLayout.vue';
 import type { LandingPlanGroup } from '@/types/landing';
-import { ArrowRight, HelpCircle, LogIn, PlayCircle } from 'lucide-vue-next';
+import { ArrowRight, PlayCircle } from 'lucide-vue-next';
 
 /** How to subscribe: the four real steps with drawings, then help for members and doubts. */
 defineProps<{ appName: string; plans: LandingPlanGroup[]; demoSlug: string | null; card: boolean }>();
@@ -64,34 +64,6 @@ defineProps<{ appName: string; plans: LandingPlanGroup[]; demoSlug: string | nul
                 </div>
                 <div class="mt-8">
                     <JourneySkeleton />
-                </div>
-            </div>
-        </section>
-
-        <section class="bg-white py-12 md:py-16">
-            <div class="mx-auto grid w-full max-w-5xl gap-5 px-5 md:grid-cols-2 md:px-8">
-                <div class="rounded-card border bg-white p-6">
-                    <h2 class="flex items-center gap-2 font-heading text-lg font-semibold text-ink">
-                        <LogIn class="size-5 text-teal" aria-hidden="true" />Already have an account?
-                    </h2>
-                    <p class="mt-2 text-sm leading-relaxed text-muted-strong">
-                        Log in, open <strong>Subscription</strong>, choose your Qbank and plan, then press
-                        <strong>Continue to secure payment</strong>. The same page renews a Qbank or adds the other one.
-                    </p>
-                    <a href="/login" class="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-teal hover:underline"
-                        >Log in<ArrowRight class="size-4" aria-hidden="true"
-                    /></a>
-                </div>
-                <div class="rounded-card border bg-white p-6">
-                    <h2 class="flex items-center gap-2 font-heading text-lg font-semibold text-ink">
-                        <HelpCircle class="size-5 text-teal" aria-hidden="true" />Need help?
-                    </h2>
-                    <p class="mt-2 text-sm leading-relaxed text-muted-strong">
-                        If a payment does not go through or the email does not arrive, send us a message and we will sort it out.
-                    </p>
-                    <a href="/contact" class="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-teal hover:underline"
-                        >Contact us<ArrowRight class="size-4" aria-hidden="true"
-                    /></a>
                 </div>
             </div>
         </section>

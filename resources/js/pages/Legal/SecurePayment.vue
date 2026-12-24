@@ -42,7 +42,6 @@ const planLine = computed(() => (cheapest.value ? `${cheapest.value.qbank} · ${
 const price = computed(() => cheapest.value?.price ?? '£');
 
 const badges = [
-    { icon: Lock, text: 'Card details go to Stripe only' },
     { icon: ShieldCheck, text: 'Bank check (3D Secure)' },
     { icon: BadgeCheck, text: 'One payment, nothing renews' },
 ];
@@ -74,12 +73,8 @@ const fixes = [
 
 const faq = [
     {
-        q: 'Is it safe to pay by card here?',
-        a: 'Yes. The payment happens on Stripe, a global payment company certified to the highest card security level (PCI DSS Level 1). Your card number goes to Stripe only; MRCP World never sees or stores it.',
-    },
-    {
         q: 'Will I pay more than the price shown?',
-        a: 'We charge the price shown, in pounds (GBP), once. Nothing renews on its own. If your card is in another currency, your bank converts it and may add its own fee.',
+        a: 'We charge the price shown, in pounds (GBP). If your card is in another currency, your bank converts it and may add its own fee.',
     },
     {
         q: 'When does my Qbank open?',
@@ -166,10 +161,7 @@ const faq = [
                     class="mx-auto mt-8 flex max-w-2xl items-start gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900"
                 >
                     <ShieldCheck class="mt-0.5 size-5 shrink-0 text-green-700" aria-hidden="true" />
-                    <span
-                        >Stripe is certified to the highest card security level (<strong>PCI DSS Level 1</strong>). MRCP World only learns that you
-                        paid, never your card number.</span
-                    >
+                    <span>Stripe is certified to the highest card security level (<strong>PCI DSS Level 1</strong>).</span>
                 </p>
             </div>
         </section>
@@ -247,7 +239,7 @@ const faq = [
                 </figure>
                 <div>
                     <h2 class="text-3xl font-bold tracking-tight text-ink">How to recognise the real Stripe page</h2>
-                    <p class="mt-3 text-muted-strong">After <strong>Continue to secure payment</strong>, check these four things:</p>
+                    <p class="mt-3 text-muted-strong">When Stripe's page opens, check these four things:</p>
                     <ol class="mt-6 space-y-4">
                         <li v-for="(mark, index) in marks" :key="mark.title" class="flex gap-3">
                             <span

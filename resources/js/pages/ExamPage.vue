@@ -154,7 +154,7 @@ const features = computed(() => [
         <section id="plans" class="scroll-mt-24 bg-surface py-12 md:py-16">
             <div class="mx-auto w-full max-w-3xl px-5 md:px-8">
                 <h2 class="text-center text-3xl font-bold tracking-tight text-ink">{{ name }} plans</h2>
-                <p class="mt-3 text-center text-muted-strong">One payment for the whole {{ qbank }}. No automatic renewal.</p>
+                <p class="mt-3 text-center text-muted-strong">Pay once. Nothing renews on its own.</p>
                 <div v-if="plans.length" class="mt-8 grid gap-4 sm:grid-cols-2">
                     <div
                         v-for="plan in plans"

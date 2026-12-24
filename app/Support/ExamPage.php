@@ -130,8 +130,6 @@ final class ExamPage
             $prices = collect($plans)->map(fn (array $plan): string => $plan['duration'].' for '.$plan['price'])->join(', ', ' or ');
             $faq[] = ['q' => "How much does the MRCP {$part} question bank cost?", 'a' => ucfirst($prices).'. You pay once by card, Apple Pay or Google Pay; there is no automatic renewal.'];
         }
-        $faq[] = ['q' => 'Are the explanations referenced?', 'a' => 'Each explanation says why the answer is right and why the other options are wrong, and names the NICE or WHO guidance where it applies.'];
-        $faq[] = ['q' => 'Can I use it on my phone?', 'a' => 'Yes. It works in the browser on a phone, tablet or computer, and remembers where you stopped.'];
 
         return $faq;
     }

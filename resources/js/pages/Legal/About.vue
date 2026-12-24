@@ -54,12 +54,7 @@ const offers = [
     { icon: Stethoscope, title: 'Textbook and Image Atlas', body: 'Revise the theory by chapter and study clinical pictures next to the questions.' },
 ];
 
-const principles = [
-    'Every MCQ has a full explanation, not just the answer.',
-    'Explanations name the NICE or WHO guidance where it applies.',
-    'Students can send feedback on any MCQ, and our team reviews it.',
-    'One clear price per Qbank, with no automatic renewal.',
-];
+const principles = ['Students can send feedback on any MCQ, and our team reviews it.', 'One clear price per Qbank, with no automatic renewal.'];
 </script>
 
 <template>
@@ -152,10 +147,7 @@ const principles = [
             <div class="mx-auto w-full max-w-3xl px-5 text-center md:px-8">
                 <p class="mw-eyebrow">Who runs {{ appName }}</p>
                 <h2 class="mt-2 font-heading text-2xl font-bold text-ink">Owned by {{ ownerPerson }}</h2>
-                <p class="mt-2 text-muted-strong">
-                    {{ appName }} is owned by {{ ownerPerson }}<template v-if="ownerCompany"> and run by {{ ownerCompany }}</template
-                    >.
-                </p>
+                <p v-if="ownerCompany" class="mt-2 text-muted-strong">Run by {{ ownerCompany }}.</p>
             </div>
         </section>
 
