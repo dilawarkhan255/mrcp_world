@@ -7,8 +7,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthBase from '@/layouts/AuthLayout.vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
-import { LoaderCircle, Lock, Mail, ShoppingCart } from 'lucide-vue-next';
+import { Head, useForm } from '@inertiajs/vue3';
+import { LoaderCircle, Lock, Mail } from 'lucide-vue-next';
 
 const props = defineProps<{
     status?: string;
@@ -36,14 +36,11 @@ const submit = () => {
 </script>
 
 <template>
-    <AuthBase
-        :title="exam ? 'Log in to ' + exam.name : 'Log in to your account'"
-        :description="exam ? 'Your ' + exam.name + ' question bank opens after you log in.' : 'Welcome back. Log in to continue your revision.'"
-    >
+    <AuthBase :title="exam ? 'Log in to ' + exam.name : 'Log in'">
         <Head title="Log in" />
 
         <div v-if="subscribing" role="status" class="mw-logo-left mw-logo-soft mb-4 rounded-lg border p-3 text-sm">
-            Log in to renew or add a Qbank. New here? Your account is created when you subscribe.
+            Log in to renew or add a Qbank.
         </div>
 
         <div
@@ -59,7 +56,7 @@ const submit = () => {
                 <GoogleButton />
                 <div class="relative text-center text-xs uppercase tracking-widest text-muted-foreground">
                     <span class="absolute inset-x-0 top-1/2 h-px bg-border" aria-hidden="true" />
-                    <span class="relative bg-card px-3">or with your email</span>
+                    <span class="relative bg-card px-3">or</span>
                 </div>
             </template>
             <div class="grid gap-6">
@@ -118,19 +115,9 @@ const submit = () => {
                 </Button>
             </div>
 
-            <div class="relative text-center text-xs uppercase tracking-widest text-muted-foreground">
-                <span class="absolute inset-x-0 top-1/2 h-px bg-border" aria-hidden="true" />
-                <span class="relative bg-card px-3">New student?</span>
-            </div>
-            <Link
-                :href="route('register')"
-                class="mw-gradient-border flex h-11 items-center justify-center gap-2 rounded-md text-sm font-semibold"
-                :tabindex="5"
-            >
-                <ShoppingCart class="size-4 text-primary" aria-hidden="true" /><span class="text-primary">Choose a package and sign up</span>
-            </Link>
-            <p class="-mt-2 text-center text-xs text-muted-foreground">
-                Buy a 3 or 5-month package first. Your account opens as soon as the payment is confirmed.
+            <p class="text-center text-sm text-muted-foreground">
+                New here?
+                <TextLink :href="route('register')" class="underline underline-offset-4" :tabindex="5">Create an account</TextLink>
             </p>
         </form>
     </AuthBase>
