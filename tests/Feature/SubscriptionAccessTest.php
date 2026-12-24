@@ -246,6 +246,8 @@ it('lists every exam for staff', function () {
 
 it('emails the student a welcome when the subscription is activated, once', function () {
     Mail::fake();
+    // A name with an apostrophe (a random test name sometimes had one, and the check failed now and then).
+    $this->student->update(['name' => "Dr. Kim O'Hara"]);
     $this->actingAs($this->student)->post('/subscription', ['immediate_access' => true, 'plan_id' => $this->plan1->id, 'payment_reference' => 'TXN-W'])->assertSessionHas('status');
     Mail::assertNotQueued(SubscriptionActivated::class);
 
@@ -255,8 +257,9 @@ it('emails the student a welcome when the subscription is activated, once', func
     Mail::assertQueued(SubscriptionActivated::class, fn ($mail): bool => $mail->hasTo($this->student->email)
         && str_contains($mail->envelope()->subject, 'MRCPWorld 1 Qbank'));
     $html = (new SubscriptionActivated($active))->render();
-    expect($html)->toContain('Welcome to '.e(config('app.name')).', '.e($this->student->name))
-        ->toContain($active->ends_at->toFormattedDateString())
+    // Read as text: a name such as O'Hara is written with a plain apostrophe, not &#039;.
+    expect(html_entity_decode($html, ENT_QUOTES | ENT_HTML5))->toContain('Welcome to '.config('app.name').', '.$this->student->name)
+        ->and($html)->toContain($active->ends_at->toFormattedDateString())
         ->toContain(url('/dashboard'))
         ->toContain('Invite a friend, get 15 days free')
         ->toContain(e(route('register', ['ref' => $this->student->refresh()->referral_code])));
