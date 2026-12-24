@@ -5,6 +5,7 @@ use App\Models\SiteVisit;
 use App\Services\CandidateStatsService;
 use App\Services\DeviceGuard;
 use App\Services\KnowledgeTutorService;
+use App\Services\PaymentReminders;
 use App\Services\SubscriptionService;
 use App\Support\QuestionDiagram;
 use App\Support\SubjectNames;
@@ -31,10 +32,13 @@ Artisan::command('stats:refresh {--full : Recompute every question instead of th
 
 Schedule::command('stats:refresh')->everyTenMinutes()->withoutOverlapping(30);
 
-Artisan::command('subscriptions:remind {--days=7 : Remind when access ends within this many days}', function (SubscriptionService $subscriptions) {
+Artisan::command('subscriptions:remind {--days=7 : Remind when access ends within this many days}', function (SubscriptionService $subscriptions, PaymentReminders $reminders) {
     $count = $subscriptions->remindExpiring((int) $this->option('days'));
     $this->info("Reminded {$count} students.");
-})->purpose('Notify students whose subscription ends soon');
+    // Signed up but no Qbank bought yet: at most two emails (App\Services\PaymentReminders).
+    $emails = $reminders->send();
+    $this->info("Sent {$emails} payment reminders.");
+})->purpose('Notify students whose subscription ends soon, and remind new students who have not bought a Qbank');
 
 Schedule::command('subscriptions:remind')->dailyAt('09:00')->withoutOverlapping();
 

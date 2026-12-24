@@ -139,6 +139,9 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
             'leaderboard_opt_in' => 'boolean',
             'exam_date' => 'date',
             'suspicious_at' => 'datetime',
+            'payment_reminders_sent' => 'integer',
+            'payment_reminded_at' => 'datetime',
+            'reminders_off_at' => 'datetime',
         ];
     }
 
