@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { APP_NAME } from '@/lib/brand';
 import { Link } from '@inertiajs/vue3';
-import { BookOpen, CheckCircle2, ClipboardList, ShieldCheck } from 'lucide-vue-next';
+import { BookOpen, CheckCircle2, ClipboardList, GraduationCap, ShieldCheck, Sparkles } from 'lucide-vue-next';
 
 defineProps<{
     title?: string;
@@ -14,7 +14,9 @@ defineProps<{
 const features = [
     { icon: ClipboardList, text: 'Exam-style MCQs by subject and past paper' },
     { icon: CheckCircle2, text: 'Detailed explanations with NICE and WHO references' },
-    { icon: BookOpen, text: 'Mock exams, textbook and image atlas' },
+    { icon: GraduationCap, text: 'Timed mock exams and a performance tracker' },
+    { icon: BookOpen, text: 'Extended textbook, image atlas and flashcards' },
+    { icon: Sparkles, text: 'AI Knowledge Tutor and a personal study plan' },
 ];
 </script>
 
@@ -47,10 +49,21 @@ const features = [
                         {{ feature.text }}
                     </li>
                 </ul>
+                <div class="flex flex-wrap gap-3">
+                    <div class="rounded-xl bg-white/10 px-4 py-3 ring-1 ring-white/15">
+                        <p class="text-xs text-white/60">3 months</p>
+                        <p class="text-xl font-semibold">£8</p>
+                    </div>
+                    <div class="rounded-xl bg-white/10 px-4 py-3 ring-1 ring-white/15">
+                        <p class="text-xs text-white/60">5 months</p>
+                        <p class="text-xl font-semibold">£12</p>
+                    </div>
+                    <p class="self-end pb-1 text-xs text-white/60">per Qbank</p>
+                </div>
             </div>
 
             <p class="relative flex items-center gap-2 text-xs text-white/60">
-                <ShieldCheck class="size-4" aria-hidden="true" />Secure card payments by Stripe
+                <ShieldCheck class="size-4" aria-hidden="true" />Secure card payments by Stripe. We never see your card details.
             </p>
         </aside>
 
@@ -66,7 +79,7 @@ const features = [
                     <span class="mw-logo-line absolute inset-x-0 top-0 h-1" aria-hidden="true" />
                     <div class="mb-6 space-y-1.5">
                         <h1 class="mw-page-title">{{ title }}</h1>
-                        <p v-if="description" class="text-sm text-muted-foreground">{{ description }}</p>
+                        <p class="text-sm text-muted-foreground">{{ description }}</p>
                     </div>
                     <slot />
                 </div>
