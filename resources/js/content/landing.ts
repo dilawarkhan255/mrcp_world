@@ -36,25 +36,9 @@ export const landingCopy = {
         continued: 'The full explanation goes on in the free demo.',
         cta: 'Try this question in the free demo',
     },
-    features: shared.features,
-    /** Why MRCP World (four true differences) and the study tools grid. */
+    /** Why MRCP World (three true differences) and the study tools grid. */
     why: shared.why,
     tools: shared.tools,
-    progress: {
-        heading: 'Topic',
-        attempted: 'Attempted',
-        sampleLabel: 'Sample progress',
-    },
-    histogram: {
-        title: 'Score distribution',
-        low: '20%',
-        high: '100%',
-        you: 'Your score (outlined)',
-        sample: 'Sample distribution',
-        sampleNote: 'Shown with sample numbers until enough mock exams have been completed.',
-        real: 'Real candidate results',
-    },
-    how: shared.how,
     /**
      * Real reviews only, added by the site owner with the student's permission. While the list is
      * empty the section is not shown. Shape: { quote: '…', name: 'First name or initials', detail: 'MRCP Part 1, 2026' }.

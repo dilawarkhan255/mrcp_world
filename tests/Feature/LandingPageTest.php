@@ -22,8 +22,7 @@ it('shows the landing page to guests', function () {
         ->where('appName', config('app.name'))
         ->has('exams', 1)
         ->has('plans')
-        ->has('histogram.buckets', 20)
-        ->where('histogram.is_sample', true)
+        ->missing('histogram')
     );
 });
 
@@ -212,7 +211,8 @@ it('links the logo to the home page and the sections from every public page', fu
         ->toContain("{ label: 'Home', href: '/' }")->not->toContain("label: 'Exams'")->toContain("href: '/#features'")->toContain("href: '/#subjects'")->toContain("href: '/#pricing'")
         ->toContain("href: '/terms'")->toContain("href: '/privacy'")->toContain("href: '/contact'")->toContain("href: '/cookie-settings'");
     // The sections the links point at exist on the landing page.
-    expect(file_get_contents(resource_path('js/pages/Welcome.vue')))->toContain('<FeatureSplit id="features"')
+    expect(file_get_contents(resource_path('js/pages/Welcome.vue')))->not->toContain('FeatureSplit')
+        ->and(file_get_contents(resource_path('js/components/landing/WhyUs.vue')))->toContain('id="features"')
         ->and(file_get_contents(resource_path('js/components/landing/ExamGrid.vue')))->toContain('id="subjects"')
         ->and(file_get_contents(resource_path('js/components/landing/PricingPlans.vue')))->toContain('id="pricing"');
 });
@@ -362,7 +362,7 @@ it('shows the demo questions with a picture first', function () {
 });
 
 it('lists the hero promises in the server HTML', function () {
-    $this->get('/')->assertSee('Secure card payment by Stripe')->assertSee('Explanations cite NICE and WHO guidance');
+    $this->get('/')->assertSee('Secure card payment by Stripe')->assertDontSee('Explanations cite NICE and WHO guidance');
 });
 
 it('shows a real free-demo MCQ with its answer and the start of its explanation', function () {
@@ -407,4 +407,16 @@ it('keeps the search title and description after Vue starts, and keeps forms out
     expect($this->get('/cookie-settings')->getContent())->toContain('<meta name="robots" content="noindex, nofollow">')
         ->toContain('<title inertia>Cookie settings - MRCP World</title>');
     $this->get('/sitemap.xml')->assertOk()->assertDontSee(route('register'), false)->assertSee(route('about'), false);
+});
+
+it('says each thing once on the home page', function () {
+    // The visible text (the server HTML inside #app), not the meta tags.
+    $html = (string) strstr((string) $this->get('/')->assertOk()->getContent(), '<div class="mw-prerender">');
+
+    // One "how" section (How to subscribe), no feature splits, the plan cards named once.
+    expect($html)->not->toContain('From your first free question to exam day')
+        ->not->toContain('A textbook that follows the syllabus')
+        ->not->toContain('How long does a subscription last?')
+        ->not->toContain('MRCP 1 is in the MRCPWorld 1 Qbank')
+        ->and(substr_count($html, 'NICE and WHO'))->toBeLessThanOrEqual(2);
 });

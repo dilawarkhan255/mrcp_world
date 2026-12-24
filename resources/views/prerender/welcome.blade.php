@@ -41,7 +41,7 @@
         @endforeach
     </section>
 
-    <section>
+    <section id="features">
         <h2>{{ data_get($copy, 'why.heading') }}</h2>
         <p>{{ data_get($copy, 'why.intro') }}</p>
         @foreach ((array) data_get($copy, 'why.items', []) as $item)
@@ -54,17 +54,9 @@
     @if (is_array($sample))
         <section id="sample">
             <h2>{{ data_get($copy, 'sample.heading') }}</h2>
-            <p>{{ data_get($copy, 'sample.intro') }}</p>
             @include('prerender._sample', ['sample' => $sample])
         </section>
     @endif
-
-    <section id="features">
-        @foreach (['textbook', 'build', 'compare'] as $key)
-            <h2>{{ data_get($copy, 'features.'.$key.'.title') }}</h2>
-            <p>{{ data_get($copy, 'features.'.$key.'.body') }}</p>
-        @endforeach
-    </section>
 
     <section>
         <h2>{{ data_get($copy, 'tools.heading') }}</h2>
@@ -75,22 +67,12 @@
         @endforeach
     </section>
 
-    <section>
-        <h2>{{ data_get($copy, 'how.heading') }}</h2>
-        <p>{{ data_get($copy, 'how.intro') }}</p>
-        <ol>
-            @foreach ((array) data_get($copy, 'how.steps', []) as $step)
-                <li><h3>{{ $step['title'] }}</h3><p>{{ $step['body'] }}</p></li>
-            @endforeach
-        </ol>
-    </section>
-
     <section id="pricing">
         <h2>{{ data_get($copy, 'pricing.heading') }}</h2>
         <p>{{ data_get($copy, 'pricing.intro') }}</p>
         @foreach ((array) ($props['plans'] ?? []) as $group)
             <article>
-                <h3>{{ $group['qbank'] ?? ($group['plans'][0]['name'] ?? '') }}@if (! empty($group['exams'])) ({{ implode(', ', $group['exams']) }})@endif</h3>
+                <h3>{{ ! empty($group['exams']) ? implode(', ', $group['exams']) : ($group['qbank'] ?? ($group['plans'][0]['name'] ?? '')) }}</h3>
                 <ul>
                     @foreach ($group['plans'] as $plan)
                         <li>{{ $plan['duration'] }}: {{ $plan['price'] }}</li>

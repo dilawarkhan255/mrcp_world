@@ -23,7 +23,7 @@ const copy = landingCopy.tools;
                 <h2 id="tools-title" class="text-3xl font-bold tracking-tight text-ink sm:text-4xl">{{ copy.heading }}</h2>
                 <p class="mt-3 text-muted-strong">{{ copy.intro }}</p>
             </div>
-            <ul class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <ul class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <li v-for="item in copy.items" :key="item.title" class="flex gap-4 rounded-2xl border bg-white p-5 shadow-sm">
                     <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-light-teal text-dark-teal" aria-hidden="true">
                         <component :is="icons[item.icon as keyof typeof icons] ?? Layers" class="size-5" />

@@ -44,18 +44,6 @@ export interface LandingPlanGroup {
     plans: LandingPlan[];
 }
 
-export interface HistogramBucket {
-    start: number;
-    end: number;
-    count: number;
-}
-
-export interface LandingHistogram {
-    buckets: HistogramBucket[];
-    is_sample: boolean;
-    candidates: number;
-}
-
 /** A real free-demo MCQ with its answer and the start of its explanation (home page). */
 export interface LandingSample {
     id: number;

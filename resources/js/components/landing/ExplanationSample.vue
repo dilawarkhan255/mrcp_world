@@ -17,7 +17,6 @@ const copy = landingCopy.sample;
             <div class="mx-auto max-w-2xl text-center">
                 <p class="text-xs font-semibold uppercase tracking-widest text-dark-teal">{{ copy.eyebrow }}</p>
                 <h2 class="mt-3 text-3xl font-bold tracking-tight text-ink sm:text-4xl">{{ copy.heading }}</h2>
-                <p class="mt-3 text-muted-strong">{{ copy.intro }}</p>
             </div>
 
             <div class="mt-10 grid overflow-hidden rounded-2xl border bg-white shadow-lg lg:grid-cols-2">

@@ -1,17 +1,15 @@
 <script setup lang="ts">
 import { landingCopy } from '@/content/landing';
-import type { SharedData } from '@/types';
 import type { LandingPlanGroup } from '@/types/landing';
-import { usePage } from '@inertiajs/vue3';
-import { Check, Lock } from 'lucide-vue-next';
-import { computed } from 'vue';
 
 /**
  * "Simple plans" as in the original design: one card per Qbank (the first one
  * dark and highlighted), with one row per plan (for example 3 and 5 months).
  */
 defineProps<{ plans: LandingPlanGroup[] }>();
-const card = computed(() => !!usePage<SharedData>().props.payments?.card);
+
+/** The card's name: the exam it opens (MRCP 1 Qbank), so the Qbank's own name is not shown twice. */
+const title = (group: LandingPlanGroup): string => (group.exams.length ? group.exams.join(', ') : (group.qbank ?? group.plans[0]?.name ?? ''));
 </script>
 <template>
     <section id="pricing" class="scroll-mt-24 bg-surface py-12 md:py-16">
@@ -29,12 +27,7 @@ const card = computed(() => !!usePage<SharedData>().props.payments?.card);
                     :class="index === 0 ? 'mw-plan-dark border-transparent text-white shadow-lg' : 'bg-white text-ink'"
                 >
                     <span v-if="index === 0" class="brand-rainbow absolute inset-x-0 top-0 h-1" aria-hidden="true" />
-                    <h3 class="font-heading text-lg font-semibold">{{ group.qbank ?? group.plans[0]?.name }}</h3>
-                    <ul v-if="group.exams.length" class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-                        <li v-for="exam in group.exams" :key="exam" class="flex items-center gap-1.5">
-                            <Check class="size-4 shrink-0" :class="index === 0 ? 'text-amber' : 'text-teal'" aria-hidden="true" />{{ exam }}
-                        </li>
-                    </ul>
+                    <h3 class="font-heading text-lg font-semibold">{{ title(group) }}</h3>
                     <ul class="mt-5 flex-1 space-y-3">
                         <li
                             v-for="plan in group.plans"
@@ -51,7 +44,7 @@ const card = computed(() => !!usePage<SharedData>().props.payments?.card);
                             <a
                                 :href="'/register?plan=' + plan.id"
                                 class="mw-btn mw-btn-primary min-h-[44px] px-5"
-                                :aria-label="landingCopy.pricing.choose + ': ' + (group.qbank ?? plan.name) + ', ' + plan.duration"
+                                :aria-label="landingCopy.pricing.choose + ': ' + title(group) + ', ' + plan.duration"
                             >
                                 {{ landingCopy.pricing.choose }}
                             </a>
@@ -65,10 +58,6 @@ const card = computed(() => !!usePage<SharedData>().props.payments?.card);
                     >
                 </article>
             </div>
-            <p v-if="card" class="mt-6 text-center text-sm text-muted-strong">
-                <Lock class="mr-1 inline size-4 align-[-3px] text-teal" aria-hidden="true" />Secure payment by Stripe:
-                <a href="/secure-payment" class="font-semibold text-dark-teal hover:underline">how it works →</a>
-            </p>
         </div>
     </section>
 </template>

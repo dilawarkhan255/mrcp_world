@@ -68,7 +68,7 @@ it('names the owner in the Terms, the Privacy notice, the Refund policy and the 
     $this->get('/terms')->assertInertia(fn (Assert $page) => $page->where('sections.0.body', fn (string $body) => ! str_contains($body, 'The owner is')));
 });
 
-it('explains paying safely on its own page and links it from the checkout, plans, how-to, footer, FAQ and help chat', function () {
+it('explains paying safely on its own page and links it from the checkout, how-to, footer, FAQ and help chat', function () {
     $this->seed(PlanSeeder::class);
     $this->get('/secure-payment')->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('Legal/SecurePayment')->has('plans', 2)->has('card'));
@@ -76,7 +76,8 @@ it('explains paying safely on its own page and links it from the checkout, plans
     expect($html)->toContain('Paying safely with Stripe')->toContain('checkout.stripe.com')->toContain('index, follow')
         ->and($this->get('/sitemap.xml')->getContent())->toContain(route('secure-payment'))
         ->and(file_get_contents(resource_path('js/pages/Subscription.vue')))->toContain('href="/secure-payment"')
-        ->and(file_get_contents(resource_path('js/components/landing/PricingPlans.vue')))->toContain('href="/secure-payment"')
+        // The home page links it once, from the FAQ (not again under the plans).
+        ->and(file_get_contents(resource_path('js/components/landing/PricingPlans.vue')))->not->toContain('href="/secure-payment"')
         ->and(file_get_contents(resource_path('js/pages/Legal/HowToSubscribe.vue')))->toContain('href="/secure-payment"')
         ->and(file_get_contents(resource_path('js/content/public-nav.ts')))->toContain("{ label: 'Paying safely', href: '/secure-payment' }")
         ->and(file_get_contents(resource_path('js/content/landing-copy.json')))->toContain('"href": "/secure-payment"')

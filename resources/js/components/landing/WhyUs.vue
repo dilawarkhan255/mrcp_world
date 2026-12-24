@@ -9,13 +9,13 @@ const tints = ['teal', 'indigo', 'plum', 'amber'];
 </script>
 
 <template>
-    <section class="bg-white py-12 md:py-16" aria-labelledby="why-title">
+    <section id="features" class="scroll-mt-24 bg-white py-12 md:py-16" aria-labelledby="why-title">
         <div class="mx-auto w-full max-w-[1280px] px-5 md:px-8">
             <div class="mx-auto max-w-2xl text-center">
                 <h2 id="why-title" class="text-3xl font-bold tracking-tight text-ink sm:text-4xl">{{ copy.heading }}</h2>
                 <p class="mt-3 text-muted-strong">{{ copy.intro }}</p>
             </div>
-            <ul class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <ul class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 <li
                     v-for="(item, index) in copy.items"
                     :key="item.title"
