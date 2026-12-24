@@ -9,7 +9,6 @@ use App\Filament\Widgets\DashboardHero;
 use App\Filament\Widgets\LatestFeedbackWidget;
 use App\Filament\Widgets\LatestImportsWidget;
 use App\Filament\Widgets\QuestionsByExamChart;
-use App\Filament\Widgets\StudentActivityWidget;
 use App\Livewire\SeasonalSwitch;
 use App\Models\Category;
 use App\Models\Exam;
@@ -71,14 +70,15 @@ it('renders every dashboard widget for an admin with real data', function () {
     Feedback::create(['user_id' => $this->student->id, 'exam_id' => $exam->id, 'type' => Feedback::TYPE_BUG, 'message' => 'Something is broken here', 'status' => Feedback::STATUS_NEW]);
     $this->actingAs($this->admin);
 
-    Livewire::test(ContentStatsWidget::class)->assertSee('Questions')->assertSee('100% of the library is live');
-    Livewire::test(StudentActivityWidget::class)->assertSee('Students')->assertSee('Open feedback');
+    // One row under the welcome card, without the card's own figures (published, drafts, flags, students, subscriptions, feedback).
+    Livewire::test(ContentStatsWidget::class)->assertSee('Questions')->assertSee('Past papers')->assertSee('New students')->assertSee('Answers submitted')
+        ->assertDontSee('Published')->assertDontSee('Drafts')->assertDontSee('Flagged for review')->assertDontSee('Active subscriptions')->assertDontSee('Open feedback');
     Livewire::test(AnswerTrendChart::class)->assertSuccessful();
     Livewire::test(QuestionsByExamChart::class)->assertSuccessful();
     Livewire::test(LatestImportsWidget::class)->assertSee('No uploads yet');
     Livewire::test(LatestFeedbackWidget::class)->assertSee('Something is broken');
     Livewire::test(ContentWorkflow::class)->assertSee('Publishing workflow');
-    $this->get('/admin')->assertOk()->assertSeeLivewire(StudentActivityWidget::class)->assertSeeLivewire(LatestFeedbackWidget::class);
+    $this->get('/admin')->assertOk()->assertSeeLivewire(ContentStatsWidget::class)->assertSeeLivewire(LatestFeedbackWidget::class);
 });
 
 it('opens the dashboard with a greeting, real figures and only the work that waits', function () {
@@ -92,7 +92,7 @@ it('opens the dashboard with a greeting, real figures and only the work that wai
     Livewire::test(DashboardHero::class)
         ->assertSee('Good ')->assertSee('MCQs live')->assertSee('Active subscriptions')
         ->assertSee('Waiting for you')->assertSee('flagged for review')
-        ->assertDontSee('drafts to finish')->assertSee('New MCQ');
+        ->assertDontSee('drafts to finish')->assertSee('New MCQ')->assertDontSee('Bulk upload');
     $this->get('/admin')->assertOk()->assertSeeLivewire(DashboardHero::class);
 
     Question::query()->update(['needs_review' => false]);
@@ -106,10 +106,10 @@ it('opens the dashboard with a greeting, real figures and only the work that wai
 it('hides student and billing figures from editors on the dashboard', function () {
     $this->actingAs($this->editor);
 
-    expect(StudentActivityWidget::canView())->toBeFalse()
-        ->and(AnswerTrendChart::canView())->toBeFalse()
+    expect(AnswerTrendChart::canView())->toBeFalse()
         ->and(LatestImportsWidget::canView())->toBeTrue();
-    $this->get('/admin')->assertOk()->assertDontSeeLivewire(StudentActivityWidget::class)->assertSeeLivewire(ContentStatsWidget::class);
+    $this->get('/admin')->assertOk()->assertSeeLivewire(ContentStatsWidget::class);
+    Livewire::test(ContentStatsWidget::class)->assertSee('Questions')->assertDontSee('New students')->assertDontSee('Answers submitted');
 });
 
 it('shows the privacy notice to the panel staff and hides it from students', function () {

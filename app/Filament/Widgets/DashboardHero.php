@@ -6,7 +6,6 @@ use App\Models\ContactMessage;
 use App\Models\Feedback;
 use App\Models\PracticeItem;
 use App\Models\Question;
-use App\Models\QuestionImport;
 use App\Models\Subscription;
 use App\Models\User;
 use Filament\Widgets\Widget;
@@ -87,7 +86,6 @@ class DashboardHero extends Widget
 
         return array_values(array_filter([
             $user?->can('create', Question::class) ? ['label' => 'New MCQ', 'icon' => 'heroicon-m-plus', 'href' => '/admin/questions?action=create', 'primary' => true, 'blank' => false] : null,
-            $user?->can('viewAny', QuestionImport::class) ? ['label' => 'Bulk upload', 'icon' => 'heroicon-m-arrow-up-tray', 'href' => '/admin/question-imports', 'primary' => false, 'blank' => false] : null,
             ['label' => 'Student view', 'icon' => 'heroicon-m-arrow-top-right-on-square', 'href' => '/dashboard', 'primary' => false, 'blank' => true],
         ]));
     }

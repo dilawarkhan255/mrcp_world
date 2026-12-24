@@ -9,7 +9,6 @@ use App\Filament\Widgets\DashboardHero;
 use App\Filament\Widgets\LatestFeedbackWidget;
 use App\Filament\Widgets\LatestImportsWidget;
 use App\Filament\Widgets\QuestionsByExamChart;
-use App\Filament\Widgets\StudentActivityWidget;
 use Filament\Pages\Dashboard as FilamentDashboard;
 
 class Dashboard extends FilamentDashboard
@@ -34,7 +33,6 @@ class Dashboard extends FilamentDashboard
         return [
             DashboardHero::class,
             ContentStatsWidget::class,
-            StudentActivityWidget::class,
             AnswerTrendChart::class,
             QuestionsByExamChart::class,
             LatestImportsWidget::class,
