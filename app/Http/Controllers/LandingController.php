@@ -56,7 +56,9 @@ class LandingController extends Controller
             ->with('qbank:id,slug')
             ->get(['id', 'qbank_id', 'content_exam_id', 'name', 'slug', 'description', 'code']);
         $contentIds = $exams->map(fn (Exam $exam): int => $exam->contentId())->unique()->values();
-        $subjects = Question::published()->whereIn('exam_id', $contentIds)->whereNotNull('category_id')
+        // A subject counts when it has a main-bank MCQ: a subject that only holds a past paper's MCQs
+        // (an upload named after the paper) is not one students open in the bank.
+        $subjects = Question::published()->whereIn('exam_id', $contentIds)->whereNotNull('category_id')->whereNull('past_paper_id')
             ->groupBy('exam_id')->selectRaw('exam_id, COUNT(DISTINCT category_id) AS total')->pluck('total', 'exam_id');
         $papers = PastPaper::where('is_published', true)->whereIn('exam_id', $contentIds)
             ->groupBy('exam_id')->selectRaw('exam_id, COUNT(*) AS total')->pluck('total', 'exam_id');
@@ -69,7 +71,7 @@ class LandingController extends Controller
 
         // The subjects students can open (a published MCQ in them), in the students' order; upload bookkeeping is hidden.
         $subjectNames = Category::whereIn('exam_id', $contentIds)
-            ->whereHas('questions', fn ($query) => $query->published())
+            ->whereHas('questions', fn ($query) => $query->published()->whereNull('past_paper_id'))
             ->where('name', 'not like', 'Unsorted%')
             ->orderBy('sort_order')->orderBy('name')
             ->get(['exam_id', 'name'])

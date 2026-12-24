@@ -420,3 +420,18 @@ it('says each thing once on the home page', function () {
         ->not->toContain('MRCP 1 is in the MRCPWorld 1 Qbank')
         ->and(substr_count($html, 'NICE and WHO'))->toBeLessThanOrEqual(2);
 });
+
+it('lists only subjects with a main-bank MCQ, not one that holds a past paper alone', function () {
+    $paper = PastPaper::create(['exam_id' => $this->exam->id, 'title' => 'MRCP 1 September 2026', 'slug' => 'sept-2026', 'year' => 2026, 'is_published' => true]);
+    $cardiology = Category::create(['exam_id' => $this->exam->id, 'name' => 'Cardiology', 'slug' => 'cardiology-main']);
+    $paperOnly = Category::create(['exam_id' => $this->exam->id, 'name' => 'MRCP 1 September 2026 past paper', 'slug' => 'sept-2026-subject']);
+    Question::create(['exam_id' => $this->exam->id, 'category_id' => $cardiology->id, 'code' => 'MAIN-1', 'body' => 'Q', 'options' => ['A' => 'a', 'B' => 'b'], 'correct_option' => 'A', 'is_published' => true]);
+    Question::create(['exam_id' => $this->exam->id, 'category_id' => $paperOnly->id, 'past_paper_id' => $paper->id, 'code' => 'PAPER-1', 'body' => 'Q', 'options' => ['A' => 'a', 'B' => 'b'], 'correct_option' => 'A', 'is_published' => true]);
+
+    $this->get('/')->assertInertia(fn (Assert $page) => $page
+        ->where('exams.0.subjects', ['Cardiology'])
+        ->where('exams.0.subject_count', 1)
+        // The paper's MCQs still count in the totals.
+        ->where('exams.0.question_count', 2));
+    expect($this->get('/llms.txt')->getContent())->toContain('in 1 subjects: Cardiology')->not->toContain('September 2026 past paper');
+});

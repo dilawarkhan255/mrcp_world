@@ -73,7 +73,9 @@ final class ExamPage
         // Subjects students can open, with their published MCQs, in the students' order.
         $counts = Question::published()->whereIn('exam_id', $contentIds)->whereNotNull('category_id')
             ->groupBy('category_id')->selectRaw('category_id, COUNT(*) AS total')->pluck('total', 'category_id');
+        // Only subjects with a main-bank MCQ: one holding a past paper's MCQs alone is not a subject of the bank.
         $subjects = Category::whereIn('id', $counts->keys())->where('name', 'not like', 'Unsorted%')
+            ->whereHas('questions', fn ($query) => $query->published()->whereNull('past_paper_id'))
             ->orderBy('sort_order')->orderBy('name')->get(['id', 'name'])
             ->map(fn (Category $category): array => ['name' => $category->name, 'questions' => (int) $counts[$category->id]])
             ->values()->all();

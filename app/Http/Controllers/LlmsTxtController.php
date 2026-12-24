@@ -62,7 +62,7 @@ class LlmsTxtController extends Controller
         foreach ($exams as $exam) {
             $count = Question::published()->where('exam_id', $exam->contentId())->count();
             $subjects = Category::where('exam_id', $exam->contentId())
-                ->whereHas('questions', fn ($query) => $query->published())
+                ->whereHas('questions', fn ($query) => $query->published()->whereNull('past_paper_id'))
                 ->where('name', 'not like', 'Unsorted%')
                 ->orderBy('sort_order')->orderBy('name')->pluck('name')->all();
             $lines[] = '### '.$exam->name;
