@@ -93,3 +93,17 @@ it('links the home page to the sample questions and shows the why and study tool
         ->toContain('Everything you need to pass, in one place')
         ->toContain('Mistake Coach');
 });
+
+it('offers one free demo MCQ to try, with the real totals, beside the login and sign-up forms', function () {
+    $exam = sampleExam('qbank-1');
+    $category = Category::create(['exam_id' => $exam->contentId(), 'name' => 'Cardiology', 'slug' => 'cardiology']);
+    sampleQuestion($exam, $category, 'TRY1');
+    sampleQuestion($exam, $category, 'PAID9', demo: false);
+
+    foreach (['/login', '/register'] as $url) {
+        $this->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('sample.correct_option', 'A')
+            ->where('sample.subject', 'Cardiology')
+            ->where('totals.questions', 2));
+    }
+});

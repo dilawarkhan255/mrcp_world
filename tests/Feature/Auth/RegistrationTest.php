@@ -38,6 +38,8 @@ class RegistrationTest extends TestCase
             ->where('plans.0.per_month', '£2.67 a month')->where('plans.0.best_value', false)
             ->where('plans.1.per_month', '£2.40 a month')->where('plans.1.best_value', true)
             ->where('plans.3.best_value', true)
+            // Beside the form: the real totals (no free demo MCQ in this test database).
+            ->has('totals.questions')->where('sample', null)
             ->where('selectedPlan', $plan->id));
         // ?exam= preselects the 3-month plan of that exam's Qbank.
         $qbank2 = Qbank::where('slug', 'qbank-2')->value('id');
