@@ -351,29 +351,86 @@
     }
 }
 
-/* Question Bank subjects (NavSubjects.vue): a box that scrolls on its own, one line per subject,
-   the open one as a light blue row with a thin logo-colour bar on the left (like the admin sidebar). */
+/* Question Bank subjects (NavSubjects.vue): a framed box that scrolls on its own, so it reads as
+   one list apart from the sidebar. Its scrollbar always shows; a fade and a "More subjects" button
+   at the bottom say that more subjects are below, a fade on top that some are above. The open
+   subject is a light blue row with a thin logo-colour bar on the left (like the admin sidebar). */
+.mw-subjects-frame {
+    position: relative;
+    margin-top: 2px;
+    border: 1px solid hsl(var(--sidebar-border));
+    border-radius: 0.625rem;
+    padding: 4px 2px 4px 4px;
+}
+.mw-subjects-frame::before,
+.mw-subjects-frame::after {
+    content: '';
+    position: absolute;
+    left: 1px;
+    right: 8px;
+    height: 22px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+    z-index: 1;
+}
+.mw-subjects-frame::before {
+    top: 1px;
+    border-radius: 0.625rem 0.625rem 0 0;
+    background: linear-gradient(to bottom, hsl(var(--sidebar-background)), transparent);
+}
+.mw-subjects-frame::after {
+    bottom: 1px;
+    height: 40px;
+    border-radius: 0 0 0.625rem 0.625rem;
+    background: linear-gradient(to top, hsl(var(--sidebar-background)) 35%, transparent);
+}
+.mw-subjects-frame.is-hidden-above::before,
+.mw-subjects-frame.is-hidden-below::after {
+    opacity: 1;
+}
+.mw-subjects-more {
+    position: absolute;
+    left: 50%;
+    bottom: 5px;
+    z-index: 2;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid hsl(var(--sidebar-border));
+    border-radius: 9999px;
+    background: hsl(var(--sidebar-background));
+    height: 20px;
+    padding: 0 10px;
+    white-space: nowrap;
+    line-height: 1;
+    font-size: 11px;
+    font-weight: 600;
+    color: hsl(var(--sidebar-foreground) / 0.8);
+    box-shadow: 0 1px 3px rgb(15 23 42 / 0.08);
+}
+.mw-subjects-more:hover {
+    color: hsl(var(--primary));
+    border-color: hsl(var(--primary) / 0.4);
+}
 .mw-subjects-box {
     max-height: min(17rem, 40vh);
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding-right: 2px;
+    padding-right: 4px;
     scrollbar-width: thin;
-    scrollbar-color: transparent transparent;
-    mask-image: linear-gradient(to bottom, transparent 0, #000 6px, #000 calc(100% - 10px), transparent 100%);
-}
-.mw-subjects-box:hover {
-    scrollbar-color: hsl(var(--muted-foreground) / 0.3) transparent;
+    scrollbar-color: hsl(var(--muted-foreground) / 0.35) transparent;
 }
 .mw-subjects-box::-webkit-scrollbar {
-    width: 4px;
+    width: 5px;
 }
 .mw-subjects-box::-webkit-scrollbar-thumb {
     border-radius: 9999px;
-    background: transparent;
+    background: hsl(var(--muted-foreground) / 0.35);
 }
 .mw-subjects-box:hover::-webkit-scrollbar-thumb {
-    background: hsl(var(--muted-foreground) / 0.3);
+    background: hsl(var(--muted-foreground) / 0.55);
 }
 .mw-subject-link {
     position: relative;

@@ -1,14 +1,15 @@
 <script setup lang="ts">
 // The Question Bank group of the sidebar: "Main MCQ Bank" on top, then the exam's subjects in a
-// box that scrolls on its own (so Past Papers, Textbook… stay in view), one line each with its
-// MCQ count, a filter when the list is long, and the open subject scrolled into view.
+// framed box that scrolls on its own (so Past Papers, Textbook… stay in view): its scrollbar always
+// shows, a fade and a "More" arrow say when subjects are hidden below (a fade above when scrolled),
+// a filter when the list is long, and the open subject scrolled into view.
 import { SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, useSidebar } from '@/components/ui/sidebar';
 import { useNavActive } from '@/composables/useNavActive';
 import { navIcon } from '@/lib/nav-icons';
 import type { NavNode } from '@/types';
 import { Link } from '@inertiajs/vue3';
-import { Lock, Search, X } from 'lucide-vue-next';
-import { computed, nextTick, onMounted, ref } from 'vue';
+import { ChevronDown, Lock, Search, X } from 'lucide-vue-next';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 
 const props = defineProps<{ nodes: NavNode[] }>();
 
@@ -28,6 +29,18 @@ const shown = computed(() => {
 });
 
 const box = ref<HTMLElement | null>(null);
+/** Subjects hidden above or below the box's view, for its fades and the "More" arrow. */
+const hiddenAbove = ref(false);
+const hiddenBelow = ref(false);
+function measure(): void {
+    const el = box.value;
+    hiddenAbove.value = !!el && el.scrollTop > 2;
+    hiddenBelow.value = !!el && el.scrollTop + el.clientHeight < el.scrollHeight - 2;
+}
+/** One box-height down, keeping a row of the old view. */
+function showMore(): void {
+    box.value?.scrollBy({ top: box.value.clientHeight - 32, behavior: 'smooth' });
+}
 onMounted(async () => {
     await nextTick();
     const active = box.value?.querySelector<HTMLElement>('[data-active="true"]');
@@ -35,7 +48,9 @@ onMounted(async () => {
         // Only the box scrolls (never the page): put the open subject near the middle.
         box.value.scrollTop = active.offsetTop - box.value.clientHeight / 2 + active.clientHeight / 2;
     }
+    measure();
 });
+watch(shown, () => nextTick(measure));
 
 function formatCount(count?: number): string {
     return count === undefined ? '' : count >= 1000 ? (count / 1000).toFixed(count >= 10000 ? 0 : 1) + 'k' : String(count);
@@ -80,8 +95,8 @@ function formatCount(count?: number): string {
                     <X class="size-3" aria-hidden="true" />
                 </button>
             </li>
-            <li>
-                <ul ref="box" class="mw-subjects-box relative space-y-0.5" aria-label="Subjects">
+            <li class="mw-subjects-frame" :class="{ 'is-hidden-above': hiddenAbove, 'is-hidden-below': hiddenBelow }">
+                <ul ref="box" class="mw-subjects-box relative space-y-0.5" aria-label="Subjects" @scroll.passive="measure">
                     <SidebarMenuSubItem v-for="node in shown" :key="node.href ?? node.title">
                         <SidebarMenuSubButton as-child :is-active="isActive(node)" class="mw-subject-link h-auto min-h-8 py-1.5">
                             <Link
@@ -99,6 +114,9 @@ function formatCount(count?: number): string {
                     </SidebarMenuSubItem>
                     <li v-if="!shown.length" class="px-2 py-3 text-center text-xs text-muted-foreground">No subject matches “{{ query }}”.</li>
                 </ul>
+                <button v-if="hiddenBelow" type="button" class="mw-subjects-more" @click="showMore">
+                    More subjects <ChevronDown class="size-3" aria-hidden="true" />
+                </button>
             </li>
         </template>
     </SidebarMenuSub>
