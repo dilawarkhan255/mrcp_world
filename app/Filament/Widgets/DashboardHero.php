@@ -47,7 +47,8 @@ class DashboardHero extends Widget
             $figures[] = ['label' => 'Answers today', 'value' => number_format(PracticeItem::where('answered_at', '>=', now()->startOfDay())->count()), 'hint' => 'MCQs answered since midnight', 'href' => null];
         }
         if ($user?->can('viewAny', Subscription::class)) {
-            $figures[] = ['label' => 'Active subscriptions', 'value' => number_format(Subscription::query()->current()->count()), 'hint' => 'Running right now', 'href' => '/admin/subscriptions'];
+            $figures[] = ['label' => 'Active subscriptions', 'value' => number_format(Subscription::query()->current()->count()),
+                'hint' => number_format(Subscription::query()->current()->where('ends_at', '<=', now()->addDays(14))->count()).' end within 14 days', 'href' => '/admin/subscriptions'];
         }
 
         return $figures;

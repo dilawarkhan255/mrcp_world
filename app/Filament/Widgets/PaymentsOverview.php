@@ -2,13 +2,15 @@
 
 namespace App\Filament\Widgets;
 
-use App\Filament\Resources\StripeEventResource;
 use App\Models\Subscription;
-use App\Support\StripeWebhookHealth;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
-/** Top of Sales and payments → Subscriptions: access running now, requests waiting, card payments and the webhook. */
+/**
+ * Top of Sales and payments → Subscriptions: requests waiting and card payments. The number of
+ * running subscriptions is on the dashboard and the webhook's state on the Stripe webhook log, so
+ * neither is repeated here.
+ */
 class PaymentsOverview extends StatsOverviewWidget
 {
     protected static bool $isLazy = false;
@@ -23,22 +25,14 @@ class PaymentsOverview extends StatsOverviewWidget
         $paid = $card->map(fn (object $row): string => match ((string) $row->currency) {
             'GBP' => '£', 'USD' => '$', 'EUR' => '€', default => $row->currency.' ',
         }.number_format((float) $row->total, 2))->implode(' + ');
-        $webhook = StripeWebhookHealth::check();
 
         return [
-            Stat::make('Access running now', number_format(Subscription::query()->current()->count()))
-                ->description(number_format(Subscription::query()->current()->where('ends_at', '<=', now()->addDays(14))->count()).' end within 14 days')
-                ->descriptionIcon('heroicon-m-clock')->color('success'),
             Stat::make('Waiting for activation', number_format(Subscription::where('status', Subscription::STATUS_PENDING)->count()))
                 ->description('Manual requests: check the payment, then Activate')
                 ->descriptionIcon('heroicon-m-inbox')->color('warning'),
             Stat::make('Card payments, last 30 days', $paid !== '' ? $paid : '£0.00')
                 ->description(number_format((int) $card->sum('payments')).' payments through Stripe')
                 ->descriptionIcon('heroicon-m-credit-card')->color('primary'),
-            Stat::make('Stripe webhook', $webhook['label'])
-                ->description($webhook['description'])
-                ->descriptionIcon('heroicon-m-signal')->color($webhook['color'])
-                ->url(StripeEventResource::getUrl()),
         ];
     }
 }

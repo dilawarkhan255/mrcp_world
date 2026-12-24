@@ -8,6 +8,7 @@ use App\Filament\Widgets\ContentWorkflow;
 use App\Filament\Widgets\DashboardHero;
 use App\Filament\Widgets\LatestFeedbackWidget;
 use App\Filament\Widgets\LatestImportsWidget;
+use App\Filament\Widgets\PaymentsOverview;
 use App\Filament\Widgets\QuestionsByExamChart;
 use App\Livewire\SeasonalSwitch;
 use App\Models\Category;
@@ -90,7 +91,7 @@ it('opens the dashboard with a greeting, real figures and only the work that wai
     $this->actingAs($this->admin);
 
     Livewire::test(DashboardHero::class)
-        ->assertSee('Good ')->assertSee('MCQs live')->assertSee('Active subscriptions')
+        ->assertSee('Good ')->assertSee('MCQs live')->assertSee('Active subscriptions')->assertSee('end within 14 days')
         ->assertSee('Waiting for you')->assertSee('flagged for review')
         ->assertDontSee('drafts to finish')->assertSee('New MCQ')->assertDontSee('Bulk upload');
     $this->get('/admin')->assertOk()->assertSeeLivewire(DashboardHero::class);
@@ -246,4 +247,13 @@ it('switches the seasonal themes from the breadcrumb bar on every admin page, wi
     $this->get('/admin')->assertOk()->assertDontSeeLivewire(SeasonalSwitch::class);
     Livewire::test(SeasonalSwitch::class)->call('toggle')->assertForbidden();
     expect(SeasonalThemes::switchedOn())->toBeTrue();
+});
+
+it('says on the Subscriptions page only what the dashboard and the webhook log do not', function () {
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+    $this->actingAs($this->admin);
+
+    // Running subscriptions are on the dashboard; the webhook's state has its own page.
+    Livewire::test(PaymentsOverview::class)->assertSee('Waiting for activation')->assertSee('Card payments, last 30 days')
+        ->assertDontSee('Access running now')->assertDontSee('Stripe webhook');
 });
