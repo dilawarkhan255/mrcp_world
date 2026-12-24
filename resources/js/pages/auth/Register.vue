@@ -2,7 +2,7 @@
 import GoogleButton from '@/components/GoogleButton.vue';
 import ImmediateAccessConsent from '@/components/ImmediateAccessConsent.vue';
 import InputError from '@/components/InputError.vue';
-import PaymentMethods from '@/components/PaymentMethods.vue';
+import PaymentLogos from '@/components/payment/PaymentLogos.vue';
 import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import AuthBase from '@/layouts/AuthLayout.vue';
 import type { SharedData } from '@/types';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
-import { CheckCircle2, CreditCard, LoaderCircle, PoundSterling } from 'lucide-vue-next';
+import { CheckCircle2, CreditCard, LoaderCircle, Lock, PoundSterling } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 interface PlanOption {
@@ -53,18 +53,14 @@ const submit = () => {
 </script>
 
 <template>
-    <AuthBase
-        wide
-        title="Choose a package and sign up"
-        description="Pick your Qbank, create your account and pay securely. Your account opens straight away."
-    >
+    <AuthBase wide title="Choose a package and sign up">
         <Head title="Subscribe" />
 
-        <form @submit.prevent="submit" class="flex flex-col gap-6">
+        <form @submit.prevent="submit" class="flex flex-col gap-5">
             <!-- Package and account side by side (stacked on small screens). -->
-            <div class="grid gap-6 md:grid-cols-2 md:gap-8">
-                <fieldset class="grid content-start gap-3">
-                    <legend class="mb-3 flex items-center gap-2 text-sm font-semibold">
+            <div class="grid gap-5 md:grid-cols-2 md:gap-8">
+                <fieldset class="grid content-start gap-2.5">
+                    <legend class="mb-2 flex items-center gap-2 text-sm font-semibold">
                         <span class="inline-flex size-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground"
                             >1</span
                         >Choose your package<span class="mw-required-mark" aria-hidden="true">*</span>
@@ -75,7 +71,7 @@ const submit = () => {
                     <label
                         v-for="plan in props.plans"
                         :key="plan.id"
-                        class="flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition"
+                        class="flex cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-2 transition"
                         :class="form.plan_id === plan.id ? 'mw-gradient-border shadow-md' : 'hover:-translate-y-0.5 hover:shadow-sm'"
                     >
                         <input v-model="form.plan_id" type="radio" name="plan" :value="plan.id" class="mt-1 accent-primary" required />
@@ -96,8 +92,8 @@ const submit = () => {
                     <p v-if="selectedExam" class="text-xs text-muted-foreground">You came from {{ selectedExam.name }}.</p>
                 </fieldset>
 
-                <fieldset class="grid content-start gap-4">
-                    <legend class="mb-3 flex items-center gap-2 text-sm font-semibold">
+                <fieldset class="grid content-start gap-3">
+                    <legend class="mb-2 flex items-center gap-2 text-sm font-semibold">
                         <span class="inline-flex size-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground"
                             >2</span
                         >Your account
@@ -115,13 +111,13 @@ const submit = () => {
                     </template>
                     <div class="grid gap-2">
                         <Label for="name">Name</Label>
-                        <Input class="h-11" id="name" type="text" required autocomplete="name" v-model="form.name" placeholder="Full name" />
+                        <Input class="h-10" id="name" type="text" required autocomplete="name" v-model="form.name" placeholder="Full name" />
                         <InputError :message="form.errors.name" />
                     </div>
                     <div class="grid gap-2">
                         <Label for="email">Email address</Label>
                         <Input
-                            class="h-11"
+                            class="h-10"
                             id="email"
                             type="email"
                             required
@@ -134,7 +130,7 @@ const submit = () => {
                     <div class="grid gap-2">
                         <Label for="password">Password</Label>
                         <Input
-                            class="h-11"
+                            class="h-10"
                             id="password"
                             type="password"
                             required
@@ -147,7 +143,7 @@ const submit = () => {
                     <div class="grid gap-2">
                         <Label for="password_confirmation">Confirm password</Label>
                         <Input
-                            class="h-11"
+                            class="h-10"
                             id="password_confirmation"
                             type="password"
                             required
@@ -160,18 +156,17 @@ const submit = () => {
                 </fieldset>
             </div>
 
-            <!-- Payment underneath, full width. -->
-            <div v-if="card" class="mw-logo-left mw-logo-soft grid gap-3 rounded-xl border p-4">
+            <!-- Payment underneath, full width: one line. -->
+            <div v-if="card" class="mw-logo-left mw-logo-soft flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-3">
                 <p class="flex items-center gap-2 text-sm font-semibold">
                     <span class="inline-flex size-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground"
                         >3</span
                     >Pay by card<CreditCard class="size-4 text-primary" aria-hidden="true" />
                 </p>
-                <p class="text-xs leading-relaxed text-muted-foreground">
-                    After you create your account you go to Stripe's secure payment page to pay by Visa or Mastercard card, Apple Pay or Google Pay.
-                    Your Qbank opens as soon as the payment is confirmed.
-                </p>
-                <PaymentMethods />
+                <PaymentLogos size="sm" />
+                <span class="inline-flex items-center gap-1.5 text-xs text-muted-foreground sm:ml-auto"
+                    ><Lock class="size-3.5" aria-hidden="true" />Secure payment by Stripe</span
+                >
             </div>
             <fieldset v-else class="grid gap-3 rounded-xl border p-4">
                 <legend class="flex items-center gap-2 px-1 text-sm font-semibold">
@@ -217,12 +212,10 @@ const submit = () => {
                     You can log in straight away. Your Qbank opens once the team confirms the payment.
                 </p>
                 <p class="text-center text-sm text-muted-foreground">
-                    Not sure how it works?
-                    <TextLink href="/how-to-subscribe" class="underline underline-offset-4">See the 4 steps</TextLink>
-                </p>
-                <p class="text-center text-sm text-muted-foreground">
                     Already have an account?
                     <TextLink :href="route('login')" class="underline underline-offset-4">Log in</TextLink>
+                    <span class="mx-1.5" aria-hidden="true">·</span>
+                    <TextLink href="/how-to-subscribe" class="underline underline-offset-4">How it works</TextLink>
                 </p>
             </div>
         </form>
