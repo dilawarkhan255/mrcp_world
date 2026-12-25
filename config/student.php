@@ -155,9 +155,65 @@ return [
         'presets' => [
             ['title' => 'Quick check', 'questions' => 10, 'minutes' => 10],
             ['title' => 'Short mock', 'questions' => 20, 'minutes' => 30],
-            ['title' => 'Full mock', 'questions' => 40, 'minutes' => 90],
+            // Called "Full mock" before 2026-12-26; the title is not stored in sessions.
+            ['title' => 'Half-day mock', 'questions' => 40, 'minutes' => 90],
         ],
         'max_questions' => 100,
         'max_minutes' => 180,
+
+        /*
+         * The full exam: Paper 1 and Paper 2, as in the real MRCP(UK) written exams (two papers of
+         * 100 best-of-five MCQs, 3 hours each). The questions of both papers are chosen together,
+         * so none repeats, and split about evenly per subject between the papers.
+         *
+         * Blueprints by Qbank slug: our subject name => questions in the whole exam (both papers).
+         * From the official tables (read 2026-12-26), which say the numbers are an indication only:
+         * https://www.thefederation.uk/examinations/part-1/format
+         * https://www.thefederation.uk/examinations/part-2/format (blueprint up to the 2027.2 diet;
+         * a revised one applies from 2027.3: update these numbers then).
+         * Official specialties joined to fit our subjects are noted per line. Subjects are matched by
+         * name (ImportQuestionsFromPdf::subjectKey); a subject missing or short of MCQs is filled from
+         * the other subjects.
+         */
+        'full_exam' => [
+            'papers' => 2,
+            'questions_per_paper' => 100,
+            'minutes_per_paper' => 180,
+            'blueprints' => [
+                'qbank-1' => [ // MRCP Part 1
+                    'Cardiology' => 14,
+                    'Pharmacology and Therapeutics' => 15, // Clinical pharmacology and therapeutics
+                    'Clinical Sciences' => 25,
+                    'Dermatology' => 8,
+                    'Endocrinology and metabolic medicine' => 14, // Endocrinology, diabetes and metabolic medicine
+                    'Gastroenterology and Hepatology' => 14,
+                    'Geriatric Medicine' => 8,
+                    'Haematology and oncology' => 15, // Haematology 10 + Oncology 5
+                    'Infectious diseases' => 14,
+                    'Neurology' => 14,
+                    'Ophthalmology' => 4, // Medical ophthalmology
+                    'Palliative medicine and end of life care' => 4,
+                    'Psychiatry' => 9,
+                    'Nephrology' => 14, // Renal medicine
+                    'Respiratory' => 14, // Respiratory medicine
+                    'Rheumatology' => 14,
+                ],
+                'qbank-2' => [ // MRCP Part 2 Written
+                    'Cardiology' => 19,
+                    'Pharmacology and Therapeutics' => 18, // Clinical pharmacology and therapeutics
+                    'Dermatology' => 9,
+                    'Endocrinology and metabolic medicine' => 19, // Endocrinology, diabetes and metabolic medicine
+                    'Gastroenterology and Hepatology' => 19,
+                    'Geriatric Medicine' => 9,
+                    'Haematology and oncology' => 9, // Haematology
+                    'Infectious diseases' => 19,
+                    'Neurology and Ophthalmology with Psychiatry' => 23, // Neurology 17 + Medical ophthalmology 3 + Psychiatry 3
+                    'Palliative medicine and end of life care with oncology' => 9, // Oncology 6 + Palliative medicine 3 (owner's choice)
+                    'Nephrology' => 19, // Renal medicine
+                    'Respiratory' => 19, // Respiratory medicine
+                    'Rheumatology' => 9,
+                ],
+            ],
+        ],
     ],
 ];

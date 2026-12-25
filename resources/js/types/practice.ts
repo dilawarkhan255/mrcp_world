@@ -106,6 +106,42 @@ export interface MockSession {
     expires_at: string | null;
     duration_seconds: number | null;
 }
+/** The full exam a mock paper belongs to (Paper 1 + Paper 2). */
+export interface MockFullExamRef {
+    id: number;
+    paper: number;
+    papers: number;
+}
+export interface FullExamOffer {
+    papers: number;
+    questions: number;
+    minutes: number;
+    /** Paper 1 id of the student's full exam that is not finished yet. */
+    unfinished: number | null;
+}
+export interface FullExamPaper {
+    id: number;
+    paper: number;
+    status: 'waiting' | 'running' | 'closed';
+    total_questions: number;
+    answered_count: number;
+    correct_count: number | null;
+    percent: number | null;
+    minutes_used: number | null;
+    minutes_allowed: number;
+}
+export interface FullExamResult {
+    id: number;
+    started_at: string | null;
+    papers: FullExamPaper[];
+    finished: boolean;
+    total: number;
+    correct: number;
+    percent: number | null;
+    minutes: number;
+    subjects: { name: string; total: number; correct: number; percent: number }[];
+    wrong_count: number;
+}
 export interface NavigatorItem {
     position: number;
     answered: boolean;

@@ -76,6 +76,9 @@ class PracticeService
             }
             if ($questionIds !== null) {
                 $questions = $this->pick($base, $limit);
+            } elseif ($mode === PracticeSession::MODE_MOCK) {
+                // Mocks: spread over the subjects, in shuffled order (normal practice keeps pick()).
+                $questions = $this->questionsInOrder($this->spreadIds($base, $user, $limit));
             } else {
                 // MCQs the student has not answered before come first; answered ones only fill the rest.
                 $answered = $this->answeredQuestionIds($user);
@@ -119,9 +122,9 @@ class PracticeService
      * Create the session row and its items (with snapshots), in the order given.
      *
      * @param  EloquentCollection<int, Question>  $questions
-     * @param  array{category_id: int|null, past_paper_id: int|null, source: string|null, mode: string, duration_seconds: int|null}  $attributes
+     * @param  array{category_id: int|null, past_paper_id: int|null, source: string|null, mode: string, duration_seconds: int|null, full_exam_id?: int|null, paper?: int|null}  $attributes
      */
-    private function store(User $user, Exam $exam, EloquentCollection $questions, array $attributes): PracticeSession
+    public function store(User $user, Exam $exam, EloquentCollection $questions, array $attributes): PracticeSession
     {
         $startedAt = now();
         $durationSeconds = $attributes['duration_seconds'];
@@ -167,6 +170,107 @@ class PracticeService
         }
 
         return $questions;
+    }
+
+    /**
+     * Mock questions spread over the subjects. Each subject gives its share: $quotas (category id =>
+     * questions, scaled to $limit; a full exam's blueprint) or, without quotas, its share of the MCQs
+     * in the query. Within a subject the MCQs the student has not answered come first, at random. A
+     * subject short of MCQs (or missing from the quotas) is filled from the others, unanswered first.
+     * The ids come back in shuffled order. They are shuffled in PHP, never with ORDER BY RAND().
+     *
+     * @param  Builder<Question>  $query
+     * @param  array<int, int>  $quotas
+     * @return list<int>
+     */
+    public function spreadIds(Builder $query, User $user, int $limit, array $quotas = []): array
+    {
+        $rows = (clone $query)->toBase()->get(['id', 'category_id']);
+        $limit = min($limit, $rows->count());
+        if ($limit < 1) {
+            return [];
+        }
+        $answered = array_flip($this->answeredQuestionIds($user)->pluck('question_id')->map(fn ($id): int => (int) $id)->all());
+        $groups = [];
+        foreach ($rows as $row) {
+            $groups[(int) ($row->category_id ?? 0)][] = (int) $row->id;
+        }
+        foreach ($groups as $key => $ids) {
+            $new = array_values(array_filter($ids, fn (int $id): bool => ! isset($answered[$id])));
+            $old = array_values(array_filter($ids, fn (int $id): bool => isset($answered[$id])));
+            shuffle($new);
+            shuffle($old);
+            $groups[$key] = [...$new, ...$old];
+        }
+        $take = self::apportion($quotas !== [] ? $quotas : array_map('count', $groups), $limit);
+
+        $chosen = [];
+        $new = [];
+        $old = [];
+        foreach ($groups as $key => $ids) {
+            $count = min($take[$key] ?? 0, count($ids));
+            array_push($chosen, ...array_slice($ids, 0, $count));
+            foreach (array_slice($ids, $count) as $id) {
+                if (isset($answered[$id])) {
+                    $old[] = $id;
+                } else {
+                    $new[] = $id;
+                }
+            }
+        }
+        if (count($chosen) < $limit) {
+            shuffle($new);
+            shuffle($old);
+            array_push($chosen, ...array_slice([...$new, ...$old], 0, $limit - count($chosen)));
+        }
+        shuffle($chosen);
+
+        return $chosen;
+    }
+
+    /**
+     * Split $total between the keys in proportion to their weights (largest remainder; ties at random).
+     *
+     * @param  array<int, int>  $weights
+     * @return array<int, int>
+     */
+    public static function apportion(array $weights, int $total): array
+    {
+        $sum = array_sum($weights);
+        if ($sum <= 0 || $total <= 0) {
+            return array_map(fn (): int => 0, $weights);
+        }
+        $result = [];
+        $remainders = [];
+        foreach ($weights as $key => $weight) {
+            $exact = $weight * $total / $sum;
+            $result[$key] = (int) floor($exact);
+            $remainders[] = ['key' => $key, 'rest' => $exact - $result[$key]];
+        }
+        shuffle($remainders);
+        usort($remainders, fn (array $a, array $b): int => $b['rest'] <=> $a['rest']);
+        $left = $total - array_sum($result);
+        foreach ($remainders as $remainder) {
+            if ($left-- <= 0) {
+                break;
+            }
+            $result[$remainder['key']]++;
+        }
+
+        return $result;
+    }
+
+    /**
+     * Published questions by id, in the order of the ids (with their subject, for the snapshot).
+     *
+     * @param  list<int>  $ids
+     * @return EloquentCollection<int, Question>
+     */
+    public function questionsInOrder(array $ids): EloquentCollection
+    {
+        $questions = Question::published()->whereIn('id', $ids)->with('category:id,name')->get()->keyBy('id');
+
+        return new EloquentCollection(array_values(array_filter(array_map(fn (int $id) => $questions->get($id), $ids))));
     }
 
     /** The ids of every question this student has answered, in any session. */
@@ -303,6 +407,10 @@ class PracticeService
     {
         DB::transaction(function () use ($session, $position, $option, $seconds) {
             $locked = PracticeSession::whereKey($session->id)->lockForUpdate()->firstOrFail();
+            if ($locked->mode === PracticeSession::MODE_MOCK && $locked->started_at === null) {
+                // Paper 2 of a full exam waits until the student starts it (its timer starts then).
+                throw ValidationException::withMessages(['option' => 'Start this paper first.']);
+            }
             if ($locked->expires_at !== null && $locked->expires_at->isPast()) {
                 throw ValidationException::withMessages(['option' => 'Time is up for this mock. Unanswered questions stay unanswered.']);
             }

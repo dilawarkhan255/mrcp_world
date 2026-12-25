@@ -34,13 +34,17 @@ class StudentTableController extends Controller
         $query = PracticeSession::query()
             ->where('user_id', (int) $request->user()?->id)
             ->where('exam_id', CurrentExam::content($request)->id)
-            ->select(['id', 'mode', 'total_questions', 'answered_count', 'correct_count', 'completed_at', 'created_at', 'started_at', 'duration_seconds']);
+            ->select(['id', 'mode', 'total_questions', 'answered_count', 'correct_count', 'completed_at', 'created_at', 'started_at', 'duration_seconds', 'paper']);
         $scope($query);
 
         return DataTables::eloquent($query)
             ->addColumn('accuracy', fn (PracticeSession $session): ?int => $session->answered_count > 0 ? (int) round($session->correct_count / $session->answered_count * 100) : null)
             ->addColumn('score', fn (PracticeSession $session): int => $session->total_questions > 0 ? (int) round($session->correct_count / $session->total_questions * 100) : 0)
-            ->addColumn('status', fn (PracticeSession $session): string => $session->completed_at !== null ? 'Completed' : 'In progress')
+            ->addColumn('status', fn (PracticeSession $session): string => match (true) {
+                $session->completed_at !== null => 'Completed',
+                $session->paper !== null && $session->started_at === null => 'Not started',
+                default => 'In progress',
+            })
             ->addColumn('kind', fn (PracticeSession $session): string => match ($session->mode) {
                 PracticeSession::MODE_REVIEW => 'Review', PracticeSession::MODE_MOCK => 'Mock', default => 'Practice',
             })
@@ -66,7 +70,7 @@ class StudentTableController extends Controller
                 }
             })
             ->orderColumns(['id', 'created_at', 'total_questions', 'answered_count', 'correct_count'], ':column $1')
-            ->only(['id', 'kind', 'total_questions', 'answered_count', 'correct_count', 'accuracy', 'score', 'status', 'minutes', 'created_at', 'completed_at'])
+            ->only(['id', 'kind', 'total_questions', 'answered_count', 'correct_count', 'accuracy', 'score', 'status', 'minutes', 'created_at', 'completed_at', 'paper'])
             ->toJson();
     }
 }

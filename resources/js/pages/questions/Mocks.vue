@@ -4,14 +4,19 @@ import { Button } from '@/components/ui/button';
 import YajraTable, { type YajraColumn } from '@/components/YajraTable.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { escapeHtml, openAction, progressColumn, startedColumn, statusColumn } from '@/lib/session-table';
-import type { MockLimits, MockPreset } from '@/types/practice';
-import { Head, useForm } from '@inertiajs/vue3';
+import type { FullExamOffer, MockLimits, MockPreset } from '@/types/practice';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 defineProps<{
     exam: { id: number; name: string };
     presets: MockPreset[];
     availableQuestions: number;
     limits: MockLimits;
+    fullExam: FullExamOffer;
 }>();
+const fullForm = useForm<{ count?: number }>({});
+function startFull() {
+    fullForm.post('/questions/mocks/full');
+}
 const form = useForm<{ count: number; minutes: number }>({ count: 20, minutes: 30 });
 function start(count: number, minutes: number) {
     form.count = count;
@@ -24,9 +29,9 @@ const attemptColumns: YajraColumn[] = [
         title: 'Mock',
         orderable: true,
         render: (value, row) =>
-            '#' +
-            escapeHtml(value) +
+            (row.paper ? 'Full exam · Paper ' + escapeHtml(row.paper) : '#' + escapeHtml(value)) +
             '<span class="mt-1 block text-xs text-muted-foreground">' +
+            (row.paper ? '#' + escapeHtml(value) + ' · ' : '') +
             escapeHtml(row.total_questions) +
             ' questions</span>',
     },
@@ -61,6 +66,25 @@ const attemptActions = [openAction(() => '/questions/mocks/')];
                     the mock is closed.
                 </p>
             </div>
+            <section class="mw-logo-left flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5">
+                <div class="max-w-2xl">
+                    <h2 class="font-semibold">Full exam</h2>
+                    <p class="mt-2 text-sm text-muted-foreground">
+                        Paper 1 and Paper 2, like the real written exam: {{ fullExam.questions }} questions and {{ fullExam.minutes / 60 }} hours
+                        each. Questions follow the official subject mix, none repeats between the papers, and you can take a break before Paper 2.
+                    </p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <Link
+                        v-if="fullExam.unfinished"
+                        :href="'/questions/mocks/full/' + fullExam.unfinished"
+                        class="mw-gradient-border rounded-lg px-4 py-2 text-sm"
+                        ><span class="font-medium text-primary">Continue full exam</span></Link
+                    >
+                    <Button :disabled="fullForm.processing || !availableQuestions" @click="startFull">Start full exam</Button>
+                </div>
+                <InputError class="w-full" :message="fullForm.errors.count" />
+            </section>
             <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <article
                     v-for="preset in presets"

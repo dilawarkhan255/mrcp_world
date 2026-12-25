@@ -20,7 +20,10 @@ class PracticeSession extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['completed_at' => 'datetime', 'started_at' => 'datetime', 'expires_at' => 'datetime'];
+        return [
+            'completed_at' => 'datetime', 'started_at' => 'datetime', 'expires_at' => 'datetime',
+            'full_exam_id' => 'integer', 'paper' => 'integer',
+        ];
     }
 
     /** @return BelongsTo<Exam, $this> */
@@ -45,6 +48,12 @@ class PracticeSession extends Model
     public function items(): HasMany
     {
         return $this->hasMany(PracticeItem::class);
+    }
+
+    /** Part of a full exam (Paper 1 + Paper 2): full_exam_id is the id of its Paper 1. */
+    public function isFullExamPaper(): bool
+    {
+        return $this->full_exam_id !== null;
     }
 
     public function isMock(): bool

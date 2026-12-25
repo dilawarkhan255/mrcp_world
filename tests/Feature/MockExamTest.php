@@ -3,8 +3,10 @@
 use App\Models\Category;
 use App\Models\Exam;
 use App\Models\PracticeSession;
+use App\Models\Qbank;
 use App\Models\Question;
 use App\Models\User;
+use App\Services\MockExams;
 use App\Services\PracticeService;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -101,4 +103,177 @@ it('prevents students from opening or answering another student mock', function 
     $this->get('/questions/mocks/'.$session->id)->assertForbidden();
     $this->post('/questions/mocks/'.$session->id.'/answer/1', ['option' => 'A'])->assertForbidden();
     $this->post('/questions/mocks/'.$session->id.'/finish')->assertForbidden();
+});
+
+it('spreads a mock over the subjects instead of taking consecutive questions', function () {
+    $subjects = [$this->category];
+    foreach (['b', 'c', 'd'] as $slug) {
+        $subjects[] = Category::factory()->create(['exam_id' => $this->exam->id, 'slug' => $slug]);
+    }
+    // Uploaded subject by subject: consecutive ids belong to one subject.
+    foreach ($subjects as $subject) {
+        foreach (range(1, 10) as $i) {
+            mockQuestion($this->exam, $subject);
+        }
+    }
+    foreach (range(1, 5) as $attempt) {
+        $session = app(PracticeService::class)->start($this->user, $this->exam, 20, null, null, PracticeSession::MODE_MOCK, 1200);
+        $perSubject = Question::whereIn('id', $session->items()->pluck('question_id'))->get()->countBy('category_id');
+        expect($perSubject->count())->toBe(4)->and($perSubject->values()->all())->each->toBe(5);
+    }
+});
+
+it('takes the questions a student has not answered first within each subject', function () {
+    $other = Category::factory()->create(['exam_id' => $this->exam->id, 'slug' => 'other']);
+    $seen = [mockQuestion($this->exam, $this->category), mockQuestion($this->exam, $this->category)];
+    $fresh = [mockQuestion($this->exam, $this->category)->id, mockQuestion($this->exam, $this->category)->id];
+    foreach (range(1, 4) as $i) {
+        mockQuestion($this->exam, $other);
+    }
+    $practice = app(PracticeService::class);
+    $old = $practice->startFromQuestions($this->user, $this->exam, array_map(fn ($question) => $question->id, $seen));
+    $practice->answer($old, 1, 'A');
+    $practice->answer($old, 2, 'A');
+
+    $mock = $practice->start($this->user, $this->exam, 4, null, null, PracticeSession::MODE_MOCK, 600);
+    $ids = $mock->items()->pluck('question_id');
+    expect($ids->intersect($fresh)->count())->toBe(2)
+        ->and($ids->intersect(array_map(fn ($question) => $question->id, $seen))->count())->toBe(0);
+});
+
+it('keeps normal practice sessions on the indexed random starting point', function () {
+    foreach (range(1, 6) as $i) {
+        mockQuestion($this->exam, $this->category);
+    }
+    $session = app(PracticeService::class)->start($this->user, $this->exam, 3, null, null);
+    $ids = $session->items()->orderBy('position')->pluck('question_id')->all();
+    $sorted = $ids;
+    sort($sorted);
+    // Consecutive ids from a random point (wrapping round), in id order.
+    expect($session->mode)->toBe(PracticeSession::MODE_PRACTICE)->and(count($ids))->toBe(3);
+    expect($ids === $sorted || $ids[0] > $ids[2])->toBeTrue();
+});
+
+it('splits a full exam into two papers from the blueprint with no question repeated', function () {
+    $qbank = Qbank::create(['name' => 'MRCP Part 1', 'slug' => 'qbank-1', 'is_active' => true]);
+    $this->exam->update(['qbank_id' => $qbank->id]);
+    grantAccess($this->user, $qbank);
+    $cardiology = Category::factory()->create(['exam_id' => $this->exam->id, 'name' => 'Cardiology', 'slug' => 'cardiology']);
+    $renal = Category::factory()->create(['exam_id' => $this->exam->id, 'name' => 'Nephrology', 'slug' => 'nephrology']);
+    foreach (range(1, 12) as $i) {
+        mockQuestion($this->exam, $cardiology);
+        mockQuestion($this->exam, $renal);
+        mockQuestion($this->exam, $this->category); // A subject outside the blueprint.
+    }
+    config([
+        'student.mocks.full_exam.questions_per_paper' => 5,
+        'student.mocks.full_exam.minutes_per_paper' => 60,
+        'student.mocks.full_exam.blueprints.qbank-1' => ['Cardiology' => 6, 'Nephrology' => 4],
+    ]);
+    Carbon::setTestNow('2026-12-26 09:00:00');
+
+    $this->actingAs($this->user)->withSession(['exam_id' => $this->exam->id])
+        ->post('/questions/mocks/full')->assertRedirect();
+    $papers = PracticeSession::orderBy('paper')->get();
+    expect($papers)->toHaveCount(2)
+        ->and($papers[0]->full_exam_id)->toBe($papers[0]->id)->and($papers[1]->full_exam_id)->toBe($papers[0]->id)
+        ->and($papers[0]->expires_at?->toDateTimeString())->toBe('2026-12-26 10:00:00')
+        ->and($papers[1]->started_at)->toBeNull()->and($papers[1]->expires_at)->toBeNull();
+
+    $first = $papers[0]->items()->pluck('question_id');
+    $second = $papers[1]->items()->pluck('question_id');
+    expect($first)->toHaveCount(5)->and($second)->toHaveCount(5)->and($first->intersect($second))->toBeEmpty();
+    foreach ([$first, $second] as $ids) {
+        $bySubject = Question::whereIn('id', $ids)->get()->countBy('category_id');
+        expect($bySubject[$cardiology->id] ?? 0)->toBe(3)->and($bySubject[$renal->id] ?? 0)->toBe(2);
+    }
+});
+
+it('keeps paper 2 closed until paper 1 is finished and then starts its own timer', function () {
+    foreach (range(1, 6) as $i) {
+        mockQuestion($this->exam, $this->category);
+    }
+    config(['student.mocks.full_exam.questions_per_paper' => 3, 'student.mocks.full_exam.minutes_per_paper' => 60]);
+    Carbon::setTestNow('2026-12-26 09:00:00');
+    $this->actingAs($this->user)->withSession(['exam_id' => $this->exam->id])->post('/questions/mocks/full');
+    [$one, $two] = PracticeSession::orderBy('paper')->get()->all();
+    $full = '/questions/mocks/full/'.$one->id;
+
+    // Paper 2 is hidden and cannot be answered or started while paper 1 runs.
+    $this->get('/questions/mocks/'.$two->id)->assertRedirect($full);
+    $this->post('/questions/mocks/'.$two->id.'/answer/1', ['option' => 'A'])->assertSessionHasErrors('option');
+    $this->post($full.'/start/2')->assertSessionHasErrors('paper');
+    expect($two->fresh()->started_at)->toBeNull();
+    $rows = collect($this->getJson('/questions/mocks/data?draw=1&start=0&length=10')->assertOk()->json('data'))->keyBy('id');
+    expect($rows[$two->id]['paper'])->toBe(2)->and($rows[$two->id]['status'])->toBe('Not started')
+        ->and($rows[$one->id]['status'])->toBe('In progress');
+
+    // Paper 1 runs out; after a break the student starts paper 2.
+    $this->post('/questions/mocks/'.$one->id.'/answer/1', ['option' => 'A'])->assertRedirect();
+    Carbon::setTestNow('2026-12-26 10:01:00');
+    $this->get($full)->assertInertia(fn (Assert $page) => $page->component('questions/FullExam')
+        ->where('fullExam.papers.0.status', 'closed')->where('fullExam.papers.1.status', 'waiting')
+        ->where('fullExam.correct', 1)->where('fullExam.total', 3)->where('fullExam.percent', 33)
+        ->where('fullExam.papers.0.minutes_used', 60));
+    Carbon::setTestNow('2026-12-26 10:30:00');
+    $this->post($full.'/start/2')->assertRedirect('/questions/mocks/'.$two->id);
+    $two->refresh();
+    expect($two->started_at?->toDateTimeString())->toBe('2026-12-26 10:30:00')
+        ->and($two->expires_at?->toDateTimeString())->toBe('2026-12-26 11:30:00');
+    $this->get('/questions/mocks/'.$two->id)->assertInertia(fn (Assert $page) => $page->component('questions/Mock')
+        ->where('fullExam.paper', 2)->missing('question.result'));
+});
+
+it('shows the full exam result per paper and subject and reviews the wrong answers', function () {
+    foreach (range(1, 4) as $i) {
+        mockQuestion($this->exam, $this->category);
+    }
+    config(['student.mocks.full_exam.questions_per_paper' => 2]);
+    $this->actingAs($this->user)->withSession(['exam_id' => $this->exam->id])->post('/questions/mocks/full');
+    [$one, $two] = PracticeSession::orderBy('paper')->get()->all();
+    $full = '/questions/mocks/full/'.$one->id;
+    $this->post('/questions/mocks/'.$one->id.'/answer/1', ['option' => 'A']);
+    $this->post('/questions/mocks/'.$one->id.'/answer/2', ['option' => 'B']);
+    $this->post($full.'/start/2');
+    $this->post('/questions/mocks/'.$two->id.'/answer/1', ['option' => 'B']);
+    $this->post('/questions/mocks/'.$two->id.'/finish')->assertRedirect($full);
+
+    $this->get($full)->assertInertia(fn (Assert $page) => $page
+        ->where('fullExam.finished', true)->where('fullExam.correct', 1)->where('fullExam.total', 4)->where('fullExam.percent', 25)
+        ->where('fullExam.papers.0.percent', 50)->where('fullExam.papers.1.percent', 0)
+        ->where('fullExam.subjects.0.total', 4)->where('fullExam.subjects.0.correct', 1)
+        ->where('fullExam.wrong_count', 2)->missing('fullExam.wrong_ids'));
+
+    $this->post($full.'/review')->assertRedirect();
+    $review = PracticeSession::where('mode', PracticeSession::MODE_REVIEW)->firstOrFail();
+    expect($review->total_questions)->toBe(2);
+});
+
+it('keeps another student out of a full exam', function () {
+    foreach (range(1, 4) as $i) {
+        mockQuestion($this->exam, $this->category);
+    }
+    config(['student.mocks.full_exam.questions_per_paper' => 2]);
+    $first = app(MockExams::class)->start($this->user, $this->exam);
+    $this->actingAs(User::factory()->create());
+    $this->get('/questions/mocks/full/'.$first->id)->assertForbidden();
+    $this->post('/questions/mocks/full/'.$first->id.'/start/2')->assertForbidden();
+    $this->post('/questions/mocks/full/'.$first->id.'/review')->assertForbidden();
+});
+
+it('needs a subscription to the Qbank for mocks and the full exam', function () {
+    $qbank = Qbank::create(['name' => 'MRCP Part 1', 'slug' => 'qbank-1', 'is_active' => true]);
+    $this->exam->update(['qbank_id' => $qbank->id]);
+    mockQuestion($this->exam, $this->category);
+    mockQuestion($this->exam, $this->category);
+    $this->actingAs($this->user)->withSession(['exam_id' => $this->exam->id]);
+    $this->get('/questions/mocks')->assertRedirect('/subscription');
+    $this->post('/questions/mocks/full')->assertRedirect('/subscription');
+    expect(PracticeSession::count())->toBe(0);
+
+    grantAccess($this->user, $qbank);
+    $this->get('/questions/mocks')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('presets.2.title', 'Half-day mock')->where('fullExam.questions', 100)->where('fullExam.minutes', 180));
+    $this->post('/questions/mocks/full')->assertRedirect();
+    expect(PracticeSession::count())->toBe(2);
 });

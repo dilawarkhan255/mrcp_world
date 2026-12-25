@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Exam;
 use App\Models\PracticeSession;
 use App\Services\CommentService;
+use App\Services\MockExams;
 use App\Services\PracticeService;
 use App\Support\CurrentExam;
 use Illuminate\Http\RedirectResponse;
@@ -28,6 +29,15 @@ class MockExamController extends Controller
             'exam' => CurrentExam::props($request),
             'presets' => config('student.mocks.presets'),
             'availableQuestions' => $practice->questions($exam->id)->count(),
+            'fullExam' => [
+                'papers' => MockExams::papers(),
+                'questions' => MockExams::questionsPerPaper(),
+                'minutes' => MockExams::minutesPerPaper(),
+                // The student's latest full exam with a paper still open or waiting, to continue it.
+                'unfinished' => PracticeSession::where('user_id', $request->user()?->id)->where('exam_id', $exam->id)
+                    ->where('mode', PracticeSession::MODE_MOCK)->whereNotNull('full_exam_id')->whereNull('completed_at')
+                    ->max('full_exam_id'),
+            ],
             'limits' => [
                 'maxQuestions' => (int) config('student.mocks.max_questions'),
                 'maxMinutes' => (int) config('student.mocks.max_minutes'),
@@ -55,10 +65,65 @@ class MockExamController extends Controller
         return redirect()->route('mocks.show', $session);
     }
 
-    public function show(Request $request, PracticeSession $session, PracticeService $practice, CommentService $comments): Response
+    public function storeFull(Request $request, MockExams $mocks): RedirectResponse
+    {
+        $first = $mocks->start($request->user(), $this->exam($request));
+
+        return redirect()->route('mocks.show', $first);
+    }
+
+    /** The full exam's page: its papers (start the next one after a break) and, as papers close, the result. */
+    public function showFull(Request $request, PracticeSession $session, MockExams $mocks): Response
+    {
+        $this->authorizeFull($request, $session);
+
+        $result = $mocks->result($session);
+        $result['wrong_count'] = count($result['wrong_ids']);
+        unset($result['wrong_ids']);
+
+        return Inertia::render('questions/FullExam', [
+            'exam' => CurrentExam::props($request),
+            'fullExam' => ['id' => $session->id, 'started_at' => $session->started_at?->toIso8601String(), ...$result],
+        ]);
+    }
+
+    public function startPaper(Request $request, PracticeSession $session, int $paper, MockExams $mocks): RedirectResponse
+    {
+        $this->authorizeFull($request, $session);
+        $target = PracticeSession::where('full_exam_id', $session->id)->where('user_id', $session->user_id)->where('paper', $paper)->firstOrFail();
+        $mocks->startPaper($target);
+
+        return redirect()->route('mocks.show', $target);
+    }
+
+    /** A review session of the MCQs answered wrongly in the closed papers. */
+    public function reviewWrong(Request $request, PracticeSession $session, MockExams $mocks, PracticeService $practice): RedirectResponse
+    {
+        $this->authorizeFull($request, $session);
+        $ids = $mocks->result($session)['wrong_ids'];
+        if ($ids === []) {
+            return back()->with('success', 'No wrong answers to review.');
+        }
+        $review = $practice->startFromQuestions($request->user(), Exam::findOrFail($session->exam_id), $ids, PracticeSession::MODE_REVIEW);
+
+        return redirect()->route('practice.show', $review);
+    }
+
+    /** Only the student's own full exam, addressed by its Paper 1. */
+    private function authorizeFull(Request $request, PracticeSession $session): void
+    {
+        abort_unless($session->user_id === $request->user()?->id, 403);
+        abort_unless($session->mode === PracticeSession::MODE_MOCK && $session->full_exam_id === $session->id, 404);
+    }
+
+    public function show(Request $request, PracticeSession $session, PracticeService $practice, CommentService $comments): Response|RedirectResponse
     {
         abort_unless($session->user_id === $request->user()?->id, 403);
         abort_unless($session->mode === PracticeSession::MODE_MOCK, 404);
+        if ($session->started_at === null && $session->full_exam_id !== null) {
+            // A paper of a full exam not started yet: its questions stay hidden until the student starts it.
+            return redirect()->route('mocks.full.show', $session->full_exam_id);
+        }
 
         if ($session->completed_at === null && $session->isExpired()) {
             $practice->close($session);
@@ -77,6 +142,9 @@ class MockExamController extends Controller
                 'started_at' => $session->started_at?->toIso8601String(),
                 'expires_at' => $session->expires_at?->toIso8601String(),
                 'duration_seconds' => $session->duration_seconds,
+            ],
+            'fullExam' => $session->full_exam_id === null ? null : [
+                'id' => (int) $session->full_exam_id, 'paper' => (int) $session->paper, 'papers' => MockExams::papers(),
             ],
             'question' => $question = $practice->question($session, $position, $request->user()),
             ...PracticeController::discussion($question, $request, $comments),
@@ -104,7 +172,13 @@ class MockExamController extends Controller
     {
         abort_unless($session->user_id === $request->user()?->id, 403);
         abort_unless($session->mode === PracticeSession::MODE_MOCK, 404);
+        if ($session->started_at === null) {
+            return redirect()->route('mocks.full.show', (int) $session->full_exam_id);
+        }
         $practice->close($session);
+        if ($session->full_exam_id !== null) {
+            return redirect()->route('mocks.full.show', $session->full_exam_id);
+        }
 
         return redirect()->route('mocks.show', $session);
     }

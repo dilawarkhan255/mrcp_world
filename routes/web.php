@@ -156,6 +156,11 @@ Route::middleware(['auth', 'verified', 'subscribed', 'device'])->group(function 
     Route::post('/questions/sessions/{session}/flag/{position}', [PracticeController::class, 'flag'])->middleware('throttle:120,1')->whereNumber('position')->name('practice.flag');
     Route::get('/questions/mocks', [MockExamController::class, 'index'])->middleware('qbank')->name('mocks.index');
     Route::post('/questions/mocks', [MockExamController::class, 'store'])->middleware('throttle:10,1')->middleware('qbank')->name('mocks.store');
+    // The full exam (Paper 1 + Paper 2): {session} is Paper 1. Before /questions/mocks/{session}.
+    Route::post('/questions/mocks/full', [MockExamController::class, 'storeFull'])->middleware(['throttle:10,1', 'qbank'])->name('mocks.full.store');
+    Route::get('/questions/mocks/full/{session}', [MockExamController::class, 'showFull'])->middleware('qbank')->name('mocks.full.show');
+    Route::post('/questions/mocks/full/{session}/start/{paper}', [MockExamController::class, 'startPaper'])->middleware('qbank')->whereNumber('paper')->name('mocks.full.start');
+    Route::post('/questions/mocks/full/{session}/review', [MockExamController::class, 'reviewWrong'])->middleware(['throttle:10,1', 'qbank'])->name('mocks.full.review');
     Route::get('/questions/mocks/{session}', [MockExamController::class, 'show'])->middleware(['qbank', 'throttle:content', 'content.guard'])->name('mocks.show');
     Route::post('/questions/mocks/{session}/answer/{position}', [MockExamController::class, 'answer'])->middleware('throttle:120,1')->whereNumber('position')->middleware('qbank')->name('mocks.answer');
     Route::post('/questions/mocks/{session}/finish', [MockExamController::class, 'finish'])->middleware('qbank')->name('mocks.finish');

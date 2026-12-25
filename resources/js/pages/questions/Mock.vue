@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { SharedData } from '@/types';
-import type { CommentThread, MockSession, NavigatorItem, PracticeQuestion } from '@/types/practice';
+import type { CommentThread, MockFullExamRef, MockSession, NavigatorItem, PracticeQuestion } from '@/types/practice';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { Flag, Keyboard, ListOrdered } from 'lucide-vue-next';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -27,7 +27,13 @@ const props = defineProps<{
     /** Null until the mock is closed. */
     comments?: CommentThread[] | null;
     canModerate?: boolean;
+    /** Set when this mock is a paper of a full exam. */
+    fullExam?: MockFullExamRef | null;
 }>();
+const title = computed(() =>
+    props.fullExam ? 'Full exam · Paper ' + props.fullExam.paper + ' of ' + props.fullExam.papers : 'Mock exam #' + props.session.id,
+);
+const leaveUrl = computed(() => (props.fullExam ? '/questions/mocks/full/' + props.fullExam.id : '/questions/mocks'));
 const form = useForm({ option: props.question.selected_option || '', seconds: 0 });
 /** When the current question was shown, to send the time spent with the answer. */
 let shownAt = Date.now();
@@ -142,7 +148,7 @@ function toggleBookmark() {
 }
 </script>
 <template>
-    <Head :title="'Mock exam #' + session.id" />
+    <Head :title="title" />
     <AppLayout
         :breadcrumbs="[
             { title: 'Mock exams', href: '/questions/mocks' },
@@ -152,7 +158,7 @@ function toggleBookmark() {
         <div class="mx-auto w-full max-w-6xl space-y-6 p-6 md:p-10">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h1 class="text-xl font-semibold">Mock exam #{{ session.id }}</h1>
+                    <h1 class="text-xl font-semibold">{{ title }}</h1>
                     <p class="mt-1 text-sm text-muted-foreground">{{ answered }} of {{ session.total_questions }} answered</p>
                 </div>
                 <div class="flex items-center gap-3">
@@ -207,7 +213,7 @@ function toggleBookmark() {
                         @click="toggleBookmark"
                         >{{ question.is_bookmarked ? 'Bookmarked' : 'Bookmark' }}</Button
                     >
-                    <Link href="/questions/mocks" class="mw-gradient-border rounded-lg px-4 py-2 text-sm"
+                    <Link :href="leaveUrl" class="mw-gradient-border rounded-lg px-4 py-2 text-sm"
                         ><span class="font-medium text-primary">Leave</span></Link
                     >
                 </div>
@@ -244,6 +250,16 @@ function toggleBookmark() {
                     {{ session.correct_count }} of {{ session.total_questions }} correct ({{ scorePercentage }}%). You answered {{ answered }} of
                     {{ session.total_questions }} questions. Use the navigator to review every question.
                 </p>
+                <Link
+                    v-if="fullExam"
+                    :href="leaveUrl"
+                    class="mt-3 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline"
+                    >{{
+                        fullExam.paper < fullExam.papers
+                            ? 'Take a break, then start Paper ' + (fullExam.paper + 1) + ' →'
+                            : 'See your full exam result →'
+                    }}</Link
+                >
             </section>
             <div class="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
                 <form class="space-y-6 rounded-xl border bg-card p-6 md:p-8" @submit.prevent="save">
