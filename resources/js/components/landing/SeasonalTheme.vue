@@ -280,9 +280,9 @@ function close() {
                 >
             </template>
 
-            <!-- Christmas: a lit tree in the corner and Santa's sleigh crossing now and then. -->
+            <!-- Christmas: a lit tree in the corner (only from 1440px, where the page has a free side margin; narrower it covered the stats text) and Santa's sleigh crossing now and then. -->
             <template v-if="theme === 'christmas'">
-                <svg class="mw-tree absolute bottom-24 left-3 w-[84px] max-md:hidden" viewBox="0 0 100 130">
+                <svg class="mw-tree absolute bottom-24 left-3 hidden w-[84px] min-[1440px]:block" viewBox="0 0 100 130">
                     <polygon class="mw-tree-star" points="50,2 54,12 65,12 56,18 60,29 50,22 40,29 44,18 35,12 46,12" fill="#facc15" />
                     <polygon points="50,18 24,56 76,56" fill="#15803d" />
                     <polygon points="50,36 14,82 86,82" fill="#166534" />
