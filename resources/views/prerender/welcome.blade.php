@@ -29,7 +29,7 @@
                 @if (! empty($exam['description']))
                     <p>{{ $exam['description'] }}</p>
                 @endif
-                <p>{{ number_format((int) $exam['question_count']) }} MCQs in {{ (int) $exam['subject_count'] }} subjects{{ $exam['paper_count'] ? ', '.(int) $exam['paper_count'].' dated past '.((int) $exam['paper_count'] === 1 ? 'paper' : 'papers') : '' }}{{ ($exam['set_count'] ?? 0) ? ', '.(int) $exam['set_count'].' subject sets' : '' }}.</p>
+                <p>{{ number_format((int) $exam['question_count']) }} MCQs in {{ (int) $exam['subject_count'] }} subjects{{ $exam['paper_count'] ? ', '.(int) $exam['paper_count'].' dated past '.((int) $exam['paper_count'] === 1 ? 'paper' : 'papers') : '' }}.</p>
                 @if (! empty($exam['subjects']))
                     <p>Subjects: {{ implode(', ', $exam['subjects']) }}.</p>
                 @endif

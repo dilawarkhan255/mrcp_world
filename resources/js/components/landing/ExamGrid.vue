@@ -31,7 +31,6 @@ function figures(exam: LandingExam): { icon: typeof Layers; value: number; label
     return [
         { icon: Layers, value: exam.question_count, label: copy.mcqs },
         { icon: FileText, value: exam.paper_count ?? 0, label: copy.papers },
-        { icon: FileText, value: exam.set_count ?? 0, label: copy.sets },
         { icon: BookOpen, value: exam.subject_count ?? 0, label: copy.subjects },
     ].filter((figure) => figure.value > 0);
 }
