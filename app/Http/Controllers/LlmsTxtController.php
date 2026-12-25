@@ -53,7 +53,8 @@ class LlmsTxtController extends Controller
         $lines[] = '- '.PastPaper::where('is_published', true)->whereIn('exam_id', $contentIds)->count().' past papers of MCQs';
         $lines[] = '- '.TextbookChapter::published()->whereIn('exam_id', $contentIds)->count().' extended textbook chapters, by subject';
         $lines[] = '- '.number_format(AtlasImage::published()->count()).' clinical pictures in the Image Atlas';
-        $lines[] = '- Timed mock exams, progress by subject, a review queue, flashcards (Knowledge Tutor) and an AI tutor';
+        $lines[] = '- Timed mock exams, including a full exam of two 100-MCQ, 3-hour papers with the official subject mix';
+        $lines[] = '- Progress by subject, a review queue, flashcards (Knowledge Tutor) and an AI tutor';
         $lines[] = '- Works in any up-to-date browser on a phone, tablet or computer';
         $lines[] = '';
 
@@ -72,7 +73,7 @@ class LlmsTxtController extends Controller
                 $lines[] = '';
             }
             $lines[] = '- '.number_format($count).' MCQs'.($subjects !== [] ? ' in '.count($subjects).' subjects: '.implode(', ', $subjects) : '');
-            $lines[] = '- [Free '.$exam->name.' demo questions]('.route('landing.demo', $exam->slug).'): real questions with answers and explanations, no account needed';
+            $lines[] = '- [Free '.$exam->name.' demo]('.route('landing.demo', $exam->slug).'): a few questions in the real practice screen, with answers and explanations, no account needed';
             $lines[] = '';
         }
 
@@ -81,14 +82,20 @@ class LlmsTxtController extends Controller
         $plans = Plan::where('is_active', true)->with('qbank:id,name,is_active')->orderBy('sort_order')->orderBy('duration_days')->get()
             ->filter(fn (Plan $plan): bool => $plan->qbank === null || $plan->qbank->is_active);
         foreach ($plans->groupBy(fn (Plan $plan): string => $plan->qbank->name ?? $plan->name) as $qbank => $group) {
-            $lines[] = '- '.$qbank.': '.$group->map(fn (Plan $plan): string => $plan->durationLabel().' '.$plan->priceLabel())->implode(', ').'. Each Qbank is bought separately; payment by card.';
+            $lines[] = '- '.$qbank.': '.$group->map(fn (Plan $plan): string => $plan->durationLabel().' '.$plan->priceLabel())->implode(', ').'. Each Qbank is bought separately; payment by card. Access opens after the payment, once the email address is confirmed.';
         }
         $lines[] = '';
 
         $lines[] = '## Pages';
         $lines[] = '';
         $lines[] = '- [Home]('.$url.'/): features, exams, plans and FAQ';
+        $lines[] = '- [How to subscribe]('.route('how-to-subscribe').'): the four steps';
+        $lines[] = '- [Paying safely]('.route('secure-payment').'): how card payment by Stripe works';
+        $lines[] = '- [About us]('.route('about').'): who runs the site and how MCQs are checked';
         foreach (array_keys(ExamPage::PAGES) as $page) {
+            if (($exam = ExamPage::data($page)) !== null) {
+                $lines[] = '- ['.$exam['name'].' Question Bank]('.route('exam-page', $page).'): subjects, format, plans and FAQ';
+            }
             if (($sample = SampleQuestions::data($page)) !== null) {
                 $lines[] = '- ['.$sample['name'].' sample questions]('.route('sample-questions', $page).'): '.count($sample['questions']).' free MCQs with answers and explanations';
             }

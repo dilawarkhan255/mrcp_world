@@ -43,7 +43,7 @@ it('answers a visitor from the site facts, keeps the conversation and sends its 
 
     $system = $this->ai->calls[0]['system'];
     expect($system)->toBeArray()->and($system[1]['cacheControl'])->toBe(['type' => 'ephemeral'])
-        ->and($system[1]['text'])->toContain('help@example.test')->toContain('How to buy')
+        ->and($system[1]['text'])->toContain('help@example.test')->toContain('How to subscribe')->toContain('opens as soon as your email is confirmed')
         ->and($system[0]['text'])->toContain('Never invent');
 
     $this->postJson('/help-chat', ['message' => 'And the price?', 'token' => $token])->assertOk()->assertJson(['token' => $token]);

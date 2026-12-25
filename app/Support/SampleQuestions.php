@@ -5,12 +5,14 @@ namespace App\Support;
 use App\Models\Exam;
 use App\Models\Qbank;
 use App\Models\Question;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The free sample questions page of each exam (/mrcp-part-1/sample-questions, …), for the searches
- * "MRCP Part 1 sample questions" and "free MRCP questions": the exam's free demo MCQs (the ones an
- * admin marked "Free demo", whose answers the demo shows anyway), each with its answer, explanation,
- * key points and references in the page's first HTML. Admins grow the page by adding MCQs to the demo.
+ * "MRCP Part 1 sample questions" and "free MRCP questions": the exam's sample MCQs (marked "Free sample
+ * question" by an admin, a set separate from the free demo since 2026-12-26), each with its answer,
+ * explanation, key points and references in the page's first HTML. Until a Qbank has any sample MCQ
+ * the page shows its free demo MCQs, as before, so the page never disappears.
  */
 final class SampleQuestions
 {
@@ -33,6 +35,20 @@ final class SampleQuestions
         return $attributes->get($key);
     }
 
+    /**
+     * The public sample MCQs of these exams: those marked "Free sample question" or, while there is
+     * none, the free demo MCQs (shared with LandingController::sample()).
+     *
+     * @param  list<int>  $examIds
+     * @return Builder<Question>
+     */
+    public static function pool(array $examIds): Builder
+    {
+        $flag = Question::published()->whereIn('exam_id', $examIds)->where('is_sample', true)->exists() ? 'is_sample' : 'is_demo';
+
+        return Question::published()->whereIn('exam_id', $examIds)->where($flag, true);
+    }
+
     /** @return array<string, mixed>|null */
     private static function build(string $page): ?array
     {
@@ -47,8 +63,8 @@ final class SampleQuestions
         if ($exam === null) {
             return null;
         }
-        $questions = Question::published()->where('is_demo', true)
-            ->whereIn('exam_id', $exams->map(fn (Exam $exam): int => $exam->contentId())->unique()->values())
+        $contentIds = $exams->map(fn (Exam $exam): int => $exam->contentId())->unique()->values()->all();
+        $questions = self::pool($contentIds)
             ->whereNotNull('correct_option')->whereNotNull('explanation')
             ->with('category:id,name,sort_order')
             ->orderBy('id')->limit(self::LIMIT)

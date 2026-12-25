@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A product students subscribe to, for example "MRCPWorld 2 Qbank = MRCP 2".
+ * A product students subscribe to, for example "MRCP 2 Qbank" = MRCP Part 2.
  * Exams in a Qbank may share one question bank through Exam::content_exam_id.
  */
 class Qbank extends Model

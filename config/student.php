@@ -70,7 +70,7 @@ return [
     |--------------------------------------------------------------------------
     */
     'subscription' => [
-        'payment_instructions' => env('SUBSCRIPTION_PAYMENT_INSTRUCTIONS') ?: 'Pay the plan price through the payment method the MRCPWorld team gave you (ask in the WhatsApp group if you do not have it), then enter your payment reference below. Access opens once the team confirms the payment.',
+        'payment_instructions' => env('SUBSCRIPTION_PAYMENT_INSTRUCTIONS') ?: 'Pay the plan price through the payment method the MRCP World team gave you (ask in the WhatsApp group if you do not have it), then enter your payment reference below. Access opens once the team confirms the payment.',
     ],
 
     /*

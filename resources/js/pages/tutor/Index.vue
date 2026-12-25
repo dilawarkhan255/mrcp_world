@@ -248,7 +248,7 @@ const RATING_HELP = 'A++ facts come up again and again in the exam; C facts are 
                 <BookOpenCheck class="mx-auto size-10 text-primary" aria-hidden="true" />
                 <h2 class="mw-card-title mt-3">Facts are on their way</h2>
                 <p class="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-                    The MRCPWorld team is adding the facts for {{ exam.name }}. Meanwhile the AI Tutor can teach you any topic.
+                    The MRCP World team is adding the facts for {{ exam.name }}. Meanwhile the AI Tutor can teach you any topic.
                 </p>
                 <Link href="/tutor/ai" class="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
                     >Open the AI Tutor <ArrowRight class="size-4" aria-hidden="true"

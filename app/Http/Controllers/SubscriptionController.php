@@ -124,6 +124,6 @@ class SubscriptionController extends Controller
         $user = $request->user();
         $subscriptions->request($user, $plan->qbank, $plan, $data['payment_reference'], $data['note'] ?? null);
 
-        return back()->with('status', 'Thank you. Your request for '.$plan->qbank->name.' was sent. Access opens as soon as the team confirms your payment.');
+        return back()->with('status', 'Thank you. Your request for '.$plan->qbank->name.' was sent. Access opens once the team confirms your payment (and you confirm your email, if you have not yet).');
     }
 }

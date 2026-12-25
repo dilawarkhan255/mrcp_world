@@ -103,24 +103,29 @@ class LandingController extends Controller
 
     /**
      * One real MCQ with its answer and the start of its explanation, to show the quality of the
-     * explanations. Only a free-demo MCQ is used (its answer is public in the demo anyway); the
-     * best one cites NICE or WHO, explains why the other options are wrong and has no picture.
-     * With a Qbank, only that Qbank's exams (the MRCP Part 1 / Part 2 pages).
+     * explanations. Only a public sample MCQ is used (SampleQuestions::pool: "Free sample question",
+     * else the free demo); the best one cites NICE or WHO, explains why the other options are wrong
+     * and has no picture. With a Qbank, only that Qbank's exams (the MRCP Part 1 / Part 2 pages), and
+     * never the home page's MCQ, so the exam page shows another one when it can.
      *
-     * @return array{id: int, exam: string, slug: string, subject: string|null, body_html: string|null, options: array<string, string>, correct_option: string, explanation_html: string|null, more: bool, references: list<array{source: string, title: string, url: string|null, year: string|null}>}|null
+     * @return array{id: int, exam: string, slug: string, subject: string|null, body_html: string|null, options: array<string, string>, correct_option: string, explanation_html: string|null, more: bool, samples: string|null, references: list<array{source: string, title: string, url: string|null, year: string|null}>}|null
      */
     public function sample(?int $qbankId = null): ?array
     {
-        return PublicCache::remember('sample:'.($qbankId ?? 'all'), fn (): ?array => $this->pickSample($qbankId));
+        return PublicCache::remember('sample:'.($qbankId ?? 'all'), function () use ($qbankId): ?array {
+            $homeId = $qbankId === null ? null : $this->sample()['id'] ?? null;
+
+            return $this->pickSample($qbankId, $homeId) ?? $this->pickSample($qbankId, null);
+        });
     }
 
-    /** @return array{id: int, exam: string, slug: string, subject: string|null, body_html: string|null, options: array<string, string>, correct_option: string, explanation_html: string|null, more: bool, references: list<array{source: string, title: string, url: string|null, year: string|null}>}|null */
-    private function pickSample(?int $qbankId): ?array
+    /** @return array{id: int, exam: string, slug: string, subject: string|null, body_html: string|null, options: array<string, string>, correct_option: string, explanation_html: string|null, more: bool, samples: string|null, references: list<array{source: string, title: string, url: string|null, year: string|null}>}|null */
+    private function pickSample(?int $qbankId, ?int $exceptId): ?array
     {
         $exams = Exam::where('is_active', true)->when($qbankId !== null, fn ($query) => $query->where('qbank_id', $qbankId))
-            ->orderBy('sort_order')->orderBy('id')->get(['id', 'content_exam_id', 'name', 'slug']);
+            ->with('qbank:id,slug')->orderBy('sort_order')->orderBy('id')->get(['id', 'qbank_id', 'content_exam_id', 'name', 'slug']);
         $byContent = $exams->keyBy(fn (Exam $exam): int => $exam->contentId());
-        $candidates = Question::published()->where('is_demo', true)->whereIn('exam_id', $byContent->keys())
+        $candidates = SampleQuestions::pool($byContent->keys()->all())->when($exceptId !== null, fn ($query) => $query->whereKeyNot($exceptId))
             ->whereNotNull('explanation')->whereNotNull('correct_option')
             ->with('category:id,name')->orderBy('id')->limit(100)
             ->get(['id', 'exam_id', 'category_id', 'body', 'options', 'correct_option', 'explanation', 'references']);
@@ -144,6 +149,7 @@ class LandingController extends Controller
             'correct_option' => $best->correct_option,
             'explanation_html' => QuestionContent::explanationHtml($excerpt),
             'more' => $more,
+            'samples' => self::samplesUrl(ExamPage::urlFor($exam->qbank?->slug)),
             'references' => QuestionContent::cleanReferences($best->references) ?? [],
         ];
     }

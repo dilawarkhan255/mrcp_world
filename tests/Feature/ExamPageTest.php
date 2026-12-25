@@ -43,8 +43,10 @@ it('shows the MRCP Part 1 page with its own real totals, subjects, plans and ans
             ->has('plans', 2)
             ->where('sample.exam', $exam->name)
             ->where('faq.0.q', 'How many MRCP Part 1 questions are there?')
-            ->where('faq.1.a', 'Yes. The free demo has 1 questions with answers and explanations, and you do not need an account.')
-            ->where('faq.2.a', fn (string $answer) => str_contains($answer, '3 months for £8') && str_contains($answer, 'no automatic renewal'))
+            ->where('faq.1.q', 'What is the MRCP Part 1 exam format?')
+            ->where('faq.1.a', fn (string $answer) => str_contains($answer, 'Two papers of 100 best-of-five MCQs, three hours each'))
+            ->where('faq.2.a', 'Yes. The free demo has 1 questions with answers and explanations, and you do not need an account.')
+            ->where('faq.3.a', fn (string $answer) => str_contains($answer, '3 months for £8') && str_contains($answer, 'no automatic renewal'))
             ->where('other.url', '/mrcp-part-2'));
 
     $html = $this->get('/mrcp-part-1')->getContent();

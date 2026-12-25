@@ -4,6 +4,7 @@ use App\Models\Category;
 use App\Models\Exam;
 use App\Models\Qbank;
 use App\Models\Question;
+use App\Support\PublicCache;
 use Database\Seeders\ExamSeeder;
 use Database\Seeders\PlanSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -92,4 +93,31 @@ it('links the home page to the sample questions and shows the why and study tool
         ->toContain('Why students choose MRCP World')
         ->toContain('Everything you need to pass, in one place')
         ->toContain('Mistake Coach');
+});
+
+it('uses the sample MCQs chosen by admins, apart from the free demo, and falls back to the demo until there are some', function () {
+    $exam = sampleExam('qbank-1');
+    $cardiology = Category::create(['exam_id' => $exam->contentId(), 'name' => 'Cardiology', 'slug' => 'cardiology']);
+    sampleQuestion($exam, $cardiology, 'DEMO-ONE');
+
+    // No sample MCQ yet: the page keeps showing the demo MCQs, so it never disappears.
+    $this->get('/mrcp-part-1/sample-questions')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('questions', 1)->where('questions.0.body_html', fn (string $html) => str_contains($html, 'DEMO-ONE')));
+
+    // Once admins choose sample MCQs, only those are shown: the demo keeps its own set.
+    $one = sampleQuestion($exam, $cardiology, 'SAMPLE-ONE', demo: false);
+    $two = sampleQuestion($exam, $cardiology, 'SAMPLE-TWO', demo: false);
+    Question::whereKey([$one->id, $two->id])->update(['is_sample' => true]);
+    PublicCache::flush();
+    $this->get('/mrcp-part-1/sample-questions')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('questions', 2)
+            ->where('questions', fn ($questions) => collect($questions)->every(fn ($question) => ! str_contains($question['body_html'], 'DEMO-ONE'))));
+    $this->get('/exams/'.$exam->slug.'/demo')->assertInertia(fn (Assert $page) => $page->where('questions', fn ($questions) => count($questions) === 1));
+
+    // The home page and the exam page each show a different sample MCQ, linking to the sample page.
+    $home = $this->get('/')->viewData('page')['props']['sample'];
+    $examPage = $this->get('/mrcp-part-1')->viewData('page')['props']['sample'];
+    expect($home['id'])->not->toBe($examPage['id'])
+        ->and([$home['id'], $examPage['id']])->each->toBeIn([$one->id, $two->id])
+        ->and($home['samples'])->toBe('/mrcp-part-1/sample-questions');
 });

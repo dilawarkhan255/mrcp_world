@@ -6,7 +6,7 @@
         "body": "Practise exam-style MCQs by subject or past paper, with detailed explanations that cite NICE and WHO guidance where it applies. Sit timed mock exams and see exactly which subjects still need work.",
         "primary": "Find your exam",
         "secondary": "Try a free demo",
-        "trust": ["Secure card payment by Stripe", "Access opens as soon as you pay", "Works on phone, tablet and computer"]
+        "trust": ["Secure card payment by Stripe", "Access opens once you pay and confirm your email", "Works on phone, tablet and computer"]
     },
     "stats": {
         "questions": "MCQs with full explanations",
@@ -96,7 +96,7 @@
             },
             {
                 "q": "Is it safe to pay by card?",
-                "a": "Yes. Payments are handled by Stripe, a global payment company; your card details go to Stripe only and we never see them. If a card does not work, a few minutes in your bank app usually fixes it.",
+                "a": "Yes. Stripe takes the payment and we never see your card details.",
                 "link": {
                     "label": "See how payment works",
                     "href": "/secure-payment"
@@ -124,11 +124,15 @@
         "heading": "Simple plans",
         "intro": "Each Qbank is sold separately. You pay once and nothing renews on its own."
     },
+    "subscribe": {
+        "line": "Choose your Qbank, pay by card, confirm your email and start revising: about two minutes.",
+        "link": "How to subscribe →"
+    },
     "cta": {
         "heading": "Start revising today"
     },
     "demo": {
         "title": "Free demo questions",
-        "intro": "Answer each sample question to see the explanation, as in the full question bank."
+        "intro": "Answer each demo question to see the explanation, as in the full question bank."
     }
 }

@@ -20,11 +20,11 @@ const planLine = computed(() => (cheapest.value ? `${cheapest.value.duration} ·
 const steps = [
     {
         title: 'Choose your Qbank and sign up',
-        body: 'Pick MRCP 1 or MRCP 2 and a 3 or 5 month plan, then enter your name, email and a password. Tick the box to start your access straight away.',
+        body: 'Pick MRCP 1 or MRCP 2 and a 3 or 5 month plan, then enter your name, email and a password. Tick the box that lets your access start as soon as it opens.',
     },
     {
         title: 'Pay securely',
-        body: 'You go to Stripe, our payment partner, and pay with a Visa or Mastercard card, Apple Pay or Google Pay. We never see your card details.',
+        body: 'You pay on Stripe by card, Apple Pay or Google Pay. We never see your card details.',
     },
     {
         title: 'Confirm your email',
@@ -32,7 +32,7 @@ const steps = [
     },
     {
         title: 'Start revising',
-        body: 'Your Qbank opens at once. A welcome window shows where to start, and a welcome email confirms your plan and end date.',
+        body: 'Your Qbank opens as soon as your email is confirmed. A welcome window shows where to start, and a welcome email confirms your plan and end date.',
     },
 ];
 </script>

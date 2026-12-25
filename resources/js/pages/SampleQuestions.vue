@@ -6,7 +6,7 @@ import { ArrowRight, CheckCircle2, PlayCircle } from 'lucide-vue-next';
 import { computed, reactive } from 'vue';
 
 /**
- * Free sample questions of one exam (/mrcp-part-1/sample-questions), from its free demo MCQs
+ * Free sample questions of one exam (/mrcp-part-1/sample-questions), from its sample MCQs (the demo's until admins choose them)
  * (App\Support\SampleQuestions). Choose an option or press Show answer to see the answer and
  * the explanation; the answers are in the page for search engines too.
  */
@@ -42,7 +42,7 @@ const more = computed(() => (props.total >= 100 ? (Math.floor(props.total / 50) 
                 </nav>
                 <p class="mt-5 text-xs font-semibold uppercase tracking-widest text-dark-teal">Free · answers and explanations included</p>
                 <h1 class="mx-auto mt-3 max-w-3xl text-4xl font-bold leading-tight tracking-tight text-ink sm:text-5xl">
-                    {{ name }} sample questions
+                    {{ name }} sample questions with answers
                 </h1>
                 <p class="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-muted-strong sm:text-lg">
                     {{ questions.length }} exam-style MRCP {{ part }} MCQs. Choose an answer to see if you are right, then read the full explanation,
@@ -84,7 +84,7 @@ const more = computed(() => (props.total >= 100 ? (Math.floor(props.total / 50) 
                     <a :href="signUpHref" class="mw-btn mw-btn-primary gap-2"
                         >Get the full {{ name }} bank<ArrowRight class="size-4" aria-hidden="true"
                     /></a>
-                    <a :href="demoHref" class="mw-btn mw-btn-secondary gap-2"><PlayCircle class="size-4" aria-hidden="true" />Try the timed demo</a>
+                    <a :href="demoHref" class="mw-btn mw-btn-secondary gap-2"><PlayCircle class="size-4" aria-hidden="true" />Try the free demo</a>
                 </div>
             </section>
         </main>

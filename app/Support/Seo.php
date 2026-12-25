@@ -71,9 +71,9 @@ final class Seo
             'exam-page' => self::examPage($request, $name),
             'sample-questions' => self::sampleQuestions($request, $name),
             'mcq-of-the-day' => self::mcqOfTheDay($request, $name),
-            'how-to-subscribe' => ['How to subscribe - '.$name, 'How to buy a '.$name.' Qbank in four steps: choose your Qbank and sign up, pay by card, confirm your email and start revising.'],
+            'how-to-subscribe' => ['How to subscribe - '.$name, 'How to subscribe to a '.$name.' Qbank in four steps: choose your Qbank and sign up, pay by card, confirm your email and start revising.'],
             'secure-payment' => ['Paying safely with Stripe - '.$name, 'How card payment works on '.$name.': your card details go to Stripe only, how to recognise the real Stripe page, and what to do when a card does not work.'],
-            'about' => ['About us - '.$name, $name.' is an online question bank for the MRCP Part 1 and MRCP Part 2 written exams: exam-style MCQs with detailed explanations, past papers and timed mocks.'],
+            'about' => ['About us - '.$name, 'Who runs '.$name.', the MRCP Part 1 and Part 2 question bank, how its MCQs are written and checked, and how to contact the team.'],
             'contact' => ['Contact - '.$name, 'Contact the '.$name.' team about subscriptions, payments or the MRCP question bank.'],
             'register' => ['Create your account - '.$name, 'Choose your MRCP Qbank and create your '.$name.' account.'],
             'cookie-settings' => ['Cookie settings - '.$name, 'The cookies '.$name.' uses and how to manage them.'],
@@ -91,7 +91,8 @@ final class Seo
         $part = collect(ExamPage::PAGES)->firstWhere('qbank', $exam?->qbank?->slug)['part'] ?? null;
         $label = $part !== null ? 'MRCP '.$part : (trim((string) preg_replace('/\s*qbank\s*/i', ' ', (string) $exam?->name)) ?: 'MRCP');
 
-        return ['Free '.$label.' practice questions with answers - '.$name, 'Try free '.$label.' sample questions: exam-style MCQs with answers and detailed explanations citing NICE and WHO guidance, from the '.$name.' question bank.'];
+        // "Demo" here, "sample questions" on the sample questions page: each page its own title.
+        return ['Free '.$label.' demo - practise in the real app | '.$name, 'Try the free '.$label.' demo: exam-style MCQs in the real practice screen of the '.$name.' question bank, with the answer and a detailed explanation after each one.'];
     }
 
     /**
@@ -193,7 +194,7 @@ final class Seo
 
         return [
             $page['name'].' Question Bank - '.$count.'Practice Questions | '.$name,
-            $page['name'].' question bank: '.$count.'exam-style MCQs with detailed explanations citing NICE and WHO guidance, past papers and timed mocks. Try free '.$page['name'].' sample questions.',
+            $page['name'].' question bank: '.$count.'exam-style MCQs with detailed explanations citing NICE and WHO guidance, past papers and a full mock exam of two 100-question papers.',
         ];
     }
 

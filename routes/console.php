@@ -7,6 +7,7 @@ use App\Services\DeviceGuard;
 use App\Services\KnowledgeTutorService;
 use App\Services\PaymentReminders;
 use App\Services\SubscriptionService;
+use App\Support\DuplicateQuestions;
 use App\Support\QuestionDiagram;
 use App\Support\SubjectNames;
 use Illuminate\Foundation\Inspiring;
@@ -56,6 +57,33 @@ Artisan::command('subjects:tidy {--apply : Save the changes; without it the comm
     ], $changes));
     $this->info($this->option('apply') ? count($changes).' subjects updated.' : count($changes).' subjects would change. Run again with --apply to save.');
 })->purpose('Tidy subject names: remove list numbers (kept as the order) and fix common misspellings');
+
+Artisan::command('mcqs:duplicates {--exam= : Only this exam id} {--threshold=0.85 : Near duplicates from this similarity (0-1)} {--with-archived : Include archived MCQs} {--output= : CSV path (default storage/app/private/reports/…)}', function () {
+    // Report only: reads the MCQs and writes a CSV; no MCQ is changed or deleted.
+    $threshold = max(0.5, min(1.0, (float) $this->option('threshold')));
+    $exam = $this->option('exam') !== null ? (int) $this->option('exam') : null;
+    $pairs = DuplicateQuestions::find($exam, $threshold, (bool) $this->option('with-archived'));
+    $path = (string) ($this->option('output') ?: storage_path('app/private/reports/mcq-duplicates-'.now()->format('Ymd-His').'.csv'));
+    if (! is_dir(dirname($path))) {
+        mkdir(dirname($path), 0775, true);
+    }
+    $file = fopen($path, 'w');
+    fputcsv($file, ['Kind', 'Similarity', 'Exam', 'ID A', 'ID B', 'Code A', 'Code B', 'Subject A', 'Subject B', 'Source A', 'Source B', 'Status A', 'Status B', 'Answers differ', 'Answer A', 'Answer B']);
+    // A cell starting = + - @ is kept as text, so a spreadsheet never runs it as a formula.
+    $cell = fn (string $value): string => preg_match('/^[=+\-@]/', $value) === 1 ? "'".$value : $value;
+    foreach ($pairs as $pair) {
+        fputcsv($file, array_map(fn ($value): string => $cell((string) $value), [
+            $pair['kind'], number_format($pair['similarity'], 3), $pair['a']['exam'], $pair['a']['id'], $pair['b']['id'],
+            $pair['a']['code'], $pair['b']['code'], $pair['a']['subject'], $pair['b']['subject'], $pair['a']['source'], $pair['b']['source'],
+            $pair['a']['status'], $pair['b']['status'], $pair['answers_differ'] ? 'yes' : 'no', $pair['a']['answer'], $pair['b']['answer'],
+        ]));
+    }
+    fclose($file);
+    $exact = count(array_filter($pairs, fn (array $pair): bool => $pair['kind'] === 'exact'));
+    $differ = count(array_filter($pairs, fn (array $pair): bool => $pair['answers_differ']));
+    $this->info(count($pairs).' pairs ('.$exact.' exact, '.(count($pairs) - $exact).' near; '.$differ.' with different answers). Nothing was changed.');
+    $this->line($path);
+})->purpose('Report exact and near duplicate MCQs as a CSV (read only)');
 
 Artisan::command('diagrams:refresh {--dry-run : Only count the diagrams that would change}', function () {
     $result = QuestionDiagram::refreshAll((bool) $this->option('dry-run'));

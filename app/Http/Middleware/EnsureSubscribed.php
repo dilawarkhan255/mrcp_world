@@ -24,7 +24,7 @@ class EnsureSubscribed
         if ($this->subscriptions->hasAnyAccess($request->user()) || CurrentExam::hasAccess($request)) {
             return $next($request);
         }
-        $message = 'Choose a package to start. Your account opens as soon as the payment is confirmed.';
+        $message = 'Choose a package to start. Your Qbank opens after the payment, once you confirm your email.';
         if ($request->expectsJson()) {
             return response()->json(['message' => $message], 403);
         }

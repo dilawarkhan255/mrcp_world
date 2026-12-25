@@ -18,6 +18,9 @@ return [
     // The person who owns the site (owner's instruction, 2026-12-18): named in the Terms, the
     // Privacy notice ("Who is responsible"), the Refund policy and the About page. Empty: not shown.
     'owner_person' => env('LEGAL_OWNER_PERSON', 'Dr. Tanveer Ahmed'),
+    // The doctors who write and check the MCQs, shown on the About page: ['name' => '…', 'role' => '…'].
+    // TODO (owner): add real names and qualifications, each with the person's permission. Empty: not shown.
+    'content_team' => [],
     'address' => env('LEGAL_ADDRESS') ?: '[POSTAL ADDRESS]',
     'email' => env('LEGAL_CONTACT_EMAIL') ?: '[CONTACT EMAIL]',
     // Shown on the Contact page for direct contact (empty: the phone card is hidden).

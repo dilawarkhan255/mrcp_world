@@ -3,7 +3,7 @@
 <main>
     <p><a href="{{ url('/') }}">Home</a> / {{ $props['name'] }} Question Bank</p>
     <h1>{{ $props['name'] }} Question Bank</h1>
-    <p>@if (($stats['questions'] ?? 0) > 0){{ number_format((int) $stats['questions']) }} exam-style @else Exam-style @endif MCQs for the MRCP {{ $props['part'] }} written exam, with detailed explanations that cite NICE and WHO guidance where it applies. Practise by subject or past paper, and sit timed mock exams.</p>
+    <p>@if (($stats['questions'] ?? 0) > 0){{ number_format((int) $stats['questions']) }} exam-style @else Exam-style @endif MCQs for the MRCP {{ $props['part'] }} written exam, with detailed explanations that cite NICE and WHO guidance where it applies. Practise by subject or past paper, and sit a full mock exam of two 100-question papers with the official subject mix.</p>
     <ul>
         @foreach (['questions' => 'MCQs with full explanations', 'papers' => 'past paper sets', 'subjects' => 'subjects', 'chapters' => 'textbook chapters'] as $key => $label)
             @if (($stats[$key] ?? 0) > 0)

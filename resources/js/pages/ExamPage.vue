@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import ExplanationSample from '@/components/landing/ExplanationSample.vue';
-import AcceptedCards from '@/components/payment/AcceptedCards.vue';
 import SeoHead from '@/components/SeoHead.vue';
 import PublicLayout from '@/layouts/PublicLayout.vue';
 import type { LandingSample } from '@/types/landing';
-import { ArrowRight, BookOpen, CheckCircle2, ChevronDown, ClipboardList, FileText, PlayCircle, Smartphone, Timer } from 'lucide-vue-next';
+import { ArrowRight, ChevronDown, PlayCircle } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 /**
- * The public page of one exam (/mrcp-part-1, /mrcp-part-2): real totals, its subjects,
- * a real explanation, plans and answers to the usual questions (App\Support\ExamPage).
+ * The public page of one exam (/mrcp-part-1, /mrcp-part-2): what is specific to that exam (its
+ * totals, subjects, format, an explanation other than the home page's, plans and questions),
+ * not the general text of the home page (App\Support\ExamPage).
  */
 const props = defineProps<{
     appName: string;
@@ -41,17 +41,6 @@ const figures = computed(() =>
 );
 const demoHref = computed(() => '/exams/' + props.exam.slug + '/demo');
 const signUpHref = computed(() => '/register?exam=' + props.exam.slug);
-
-const features = computed(() => [
-    {
-        icon: ClipboardList,
-        title: 'Practise by subject',
-        body: 'New MCQs come first and your place is saved, so you always carry on where you stopped.',
-    },
-    { icon: FileText, title: 'Past paper MCQs', body: `Exam-style sets for MRCP ${props.part}, kept apart from the main bank.` },
-    { icon: Timer, title: 'Timed mock exams', body: 'Sit a mock against the clock and see your score and weakest subjects.' },
-    { icon: BookOpen, title: 'Textbook and Image Atlas', body: 'Read the theory by chapter and study clinical pictures next to the questions.' },
-]);
 </script>
 
 <template>
@@ -69,7 +58,7 @@ const features = computed(() => [
                 <p class="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-muted-strong sm:text-lg">
                     <template v-if="stats.questions">{{ rounded(stats.questions) }} exam-style</template><template v-else>Exam-style</template> MCQs
                     for the MRCP {{ part }} written exam, with detailed explanations that cite NICE and WHO guidance where it applies. Practise by
-                    subject or past paper, and sit timed mock exams.
+                    subject or past paper, and sit a full mock exam of two 100-question papers with the official subject mix.
                 </p>
                 <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
                     <a :href="demoHref" class="mw-btn mw-btn-primary mw-btn-lg gap-2"
@@ -129,24 +118,6 @@ const features = computed(() => [
             </div>
         </section>
 
-        <!-- What you get -->
-        <section class="bg-surface py-12 md:py-16">
-            <div class="mx-auto w-full max-w-5xl px-5 md:px-8">
-                <h2 class="text-center text-3xl font-bold tracking-tight text-ink">What you get with the {{ name }} Qbank</h2>
-                <div class="mt-8 grid gap-4 sm:grid-cols-2">
-                    <article v-for="feature in features" :key="feature.title" class="flex gap-4 rounded-card border bg-white p-5 shadow-sm">
-                        <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-light-teal text-dark-teal">
-                            <component :is="feature.icon" class="size-5" aria-hidden="true" />
-                        </span>
-                        <div>
-                            <h3 class="font-heading text-lg font-semibold text-ink">{{ feature.title }}</h3>
-                            <p class="mt-1 text-sm leading-relaxed text-muted-strong">{{ feature.body }}</p>
-                        </div>
-                    </article>
-                </div>
-            </div>
-        </section>
-
         <!-- A real explanation of this exam -->
         <ExplanationSample v-if="sample" :sample="sample" />
 
@@ -171,8 +142,7 @@ const features = computed(() => [
                 <p v-else class="mt-8 rounded-xl border border-dashed bg-white p-6 text-center text-muted-soft">
                     Plans are being set up. Check back shortly.
                 </p>
-                <AcceptedCards class="mt-6" />
-                <p class="mt-3 text-center text-sm">
+                <p class="mt-6 text-center text-sm">
                     <a href="/how-to-subscribe" class="font-semibold text-teal hover:underline">How to subscribe in 4 steps →</a>
                 </p>
             </div>
@@ -201,14 +171,6 @@ const features = computed(() => [
                 >
                     <div>
                         <h2 class="text-2xl font-bold text-white sm:text-3xl">Start your {{ name }} revision today</h2>
-                        <p class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-white/85">
-                            <span class="inline-flex items-center gap-1.5"
-                                ><CheckCircle2 class="size-4" aria-hidden="true" />Access opens as soon as you pay</span
-                            >
-                            <span class="inline-flex items-center gap-1.5"
-                                ><Smartphone class="size-4" aria-hidden="true" />Phone, tablet and computer</span
-                            >
-                        </p>
                     </div>
                     <div class="flex flex-wrap gap-3">
                         <a

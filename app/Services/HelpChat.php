@@ -30,11 +30,11 @@ class HelpChat
     public function facts(): string
     {
         $url = rtrim((string) config('app.url'), '/');
-        $lines = [LlmsTxtController::text(), '## How to buy', ''];
+        $lines = [LlmsTxtController::text(), '## How to subscribe', ''];
         $lines[] = '1. Choose a Qbank and a plan, and create an account ('.route('register').').';
         $lines[] = '2. Pay securely by card (Visa, Mastercard, Apple Pay or Google Pay) on Stripe\'s payment page.';
         $lines[] = '3. Once the payment is confirmed, we email a link to confirm your email address.';
-        $lines[] = '4. Your Qbank opens straight away. Step by step with pictures: '.$url.'/how-to-subscribe';
+        $lines[] = '4. Click that link: your Qbank opens as soon as your email is confirmed. Step by step with pictures: '.$url.'/how-to-subscribe';
         $lines[] = '5. Is payment safe, or does a card not work? Card details go to Stripe only, never to us; a failed payment is not charged; many banks (for example in Pakistan) keep online and international payments off until turned on in the bank app. Explained with pictures: '.$url.'/secure-payment';
         $lines[] = '';
         $lines[] = '## Contact';

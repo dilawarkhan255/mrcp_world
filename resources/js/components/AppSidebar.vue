@@ -72,18 +72,18 @@ watch(
             <Link
                 href="/dashboard"
                 class="mw-sidebar-logo flex h-full items-center group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
-                aria-label="MRCPWorld dashboard"
+                aria-label="MRCP World dashboard"
             >
                 <!-- Full logo when expanded; the small mark alone when the sidebar is icon-only. -->
                 <img
                     src="/brand/mrcp-world-logo.trim.png"
-                    alt="MRCPWorld MCQ Bank"
+                    alt="MRCP World MCQ Bank"
                     class="h-16 w-auto object-contain group-data-[collapsible=icon]:hidden dark:hidden"
                 />
                 <!-- Dark mode: the same logo with the word "World" in a light colour. -->
                 <img
                     src="/brand/mrcp-world-logo.dark.png"
-                    alt="MRCPWorld MCQ Bank"
+                    alt="MRCP World MCQ Bank"
                     class="hidden h-16 w-auto object-contain group-data-[collapsible=icon]:!hidden dark:block"
                 />
                 <img src="/brand/mrcp-world-mark.trim.png" alt="" class="hidden size-9 object-contain group-data-[collapsible=icon]:block" />

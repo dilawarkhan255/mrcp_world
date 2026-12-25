@@ -68,7 +68,7 @@ class AppServiceProvider extends ServiceProvider
         }
         // An MCQ only when something students see in those lists changes (re-uploading the same MCQs does not).
         Question::saved(function (Question $question): void {
-            if ($question->wasRecentlyCreated || $question->wasChanged(['is_published', 'category_id', 'past_paper_id', 'exam_id', 'is_demo', 'deleted_at', 'body', 'options', 'correct_option', 'explanation', 'references'])) {
+            if ($question->wasRecentlyCreated || $question->wasChanged(['is_published', 'category_id', 'past_paper_id', 'exam_id', 'is_demo', 'is_sample', 'deleted_at', 'body', 'options', 'correct_option', 'explanation', 'references'])) {
                 PublicCache::flush();
             }
         });

@@ -109,7 +109,7 @@ class RegisteredUserController extends Controller
         }
 
         return redirect()->route('subscription.index')
-            ->with('status', 'Your account is ready and your request for '.$plan->qbank->name.' was sent. Access opens once the team confirms your payment.');
+            ->with('status', 'Your account is ready and your request for '.$plan->qbank->name.' was sent. Access opens once the team confirms your payment and you confirm your email.');
     }
 
     /**

@@ -112,7 +112,7 @@ it('writes search and preview tags into the first HTML and keeps private pages o
 
     expect($this->get('/terms')->getContent())->toContain('<title inertia>Terms of use - MRCP World</title>')->toContain('index, follow')
         ->not->toContain('application/ld+json');
-    expect($this->get('/exams/mrcp-part-1/demo')->getContent())->toContain('<title inertia>Free MRCP Part 1 practice questions with answers - MRCP World</title>');
+    expect($this->get('/exams/mrcp-part-1/demo')->getContent())->toContain('<title inertia>Free MRCP Part 1 demo - practise in the real app | MRCP World</title>');
     expect($this->get('/login')->getContent())->toContain('<meta name="robots" content="noindex, nofollow">');
     expect(file_get_contents(public_path('robots.txt')))->toContain('Sitemap: https://mrcpworld.com/sitemap.xml')->toContain('Disallow: /admin');
 });
@@ -333,7 +333,7 @@ it('describes each Qbank on sale as a product with its real plans', function () 
 it('writes the text of the demo, legal and contact pages into the first HTML', function () {
     Question::create(['exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'code' => 'SEO-D', 'options' => ['A' => 'One', 'B' => 'Two'], 'correct_option' => 'A', 'is_published' => true, 'is_demo' => true, 'body' => 'A **demo** stem about asthma']);
 
-    expect($this->get('/exams/mrcp-part-1/demo')->getContent())->toContain('<h1>Free MRCP Part 1 practice questions</h1>')->toContain('A demo stem about asthma')
+    expect($this->get('/exams/mrcp-part-1/demo')->getContent())->toContain('<h1>Free MRCP Part 1 demo</h1>')->toContain('A demo stem about asthma')
         ->and($this->get('/terms')->getContent())->toContain('<h1>Terms of use</h1>')
         ->and($this->get('/contact')->getContent())->toContain('<h1>Contact '.config('app.name').'</h1>');
     // App pages keep the plain Inertia element.
@@ -396,7 +396,7 @@ it('keeps the search title and description after Vue starts, and keeps forms out
     $this->get('/terms')->assertInertia(fn (Assert $page) => $page->where('seo.title', 'Terms of use - MRCP World')
         ->where('seo.description', fn (string $text) => str_contains($text, 'terms that apply')));
     $this->get('/exams/mrcp-part-1/demo')->assertInertia(fn (Assert $page) => $page
-        ->where('seo.title', 'Free MRCP Part 1 practice questions with answers - MRCP World'));
+        ->where('seo.title', 'Free MRCP Part 1 demo - practise in the real app | MRCP World'));
     foreach (['pages/Welcome.vue', 'pages/ExamPage.vue', 'pages/ExamDemo.vue', 'pages/Legal/About.vue', 'pages/Legal/Contact.vue', 'pages/Legal/HowToSubscribe.vue', 'components/legal/LegalDocument.vue'] as $file) {
         expect(file_get_contents(resource_path('js/'.$file)))->toContain('<SeoHead')->not->toContain('<Head');
     }

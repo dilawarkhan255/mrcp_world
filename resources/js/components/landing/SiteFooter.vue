@@ -177,8 +177,9 @@ const columns = [
             </nav>
         </div>
         <div class="border-t">
+            <!-- Room at the bottom (pb-36) so the corner buttons ("Ask us", WhatsApp, Back to top) never sit on the last line. -->
             <div
-                class="mx-auto flex w-full max-w-[1280px] flex-col gap-2 px-5 py-5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between md:px-8"
+                class="mx-auto flex w-full max-w-[1280px] flex-col gap-2 px-5 pb-36 pt-5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between md:px-8"
             >
                 <p>© {{ year }} {{ props.appName }}. {{ landingCopy.footer.rights }}</p>
                 <!-- The ways to pay that are on in Stripe (hidden while card payment is off). -->

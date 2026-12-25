@@ -1,6 +1,6 @@
 @include('prerender._nav')
 <main>
-    <h1>Paying safely with Stripe</h1>
+    <h1>Your payment is safe with Stripe</h1>
     <p>Card payments on {{ config('app.name') }} are handled by Stripe, a global payment company. Your card details go to Stripe only; we never see or store them.</p>
     <h2>Where your card details go</h2>
     <ol>

@@ -6,7 +6,7 @@ This is our last reminder. Your {{ config('app.name') }} account is ready: choos
 @else
 # Hi {{ $name }}, one step left 👋
 
-Thanks for signing up to {{ config('app.name') }}. Your account is ready: choose your Qbank and you can start revising straight away.
+Thanks for signing up to {{ config('app.name') }}. Your account is ready: choose your Qbank, pay and confirm your email, and you can start revising.
 @endif
 
 @if ($prices)
@@ -14,7 +14,7 @@ Thanks for signing up to {{ config('app.name') }}. Your account is ready: choose
 @foreach ($prices as $price)
 **{{ $price }}**<br>
 @endforeach
-One payment, no automatic renewal. Access opens as soon as you pay.
+One payment, no automatic renewal. Access opens once you pay and confirm your email.
 </x-mail::panel>
 @endif
 

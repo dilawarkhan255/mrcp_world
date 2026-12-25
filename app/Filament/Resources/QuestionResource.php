@@ -196,6 +196,8 @@ class QuestionResource extends Resource
                 Forms\Components\Toggle::make('is_published')->label('Published — visible to students')->default(false),
                 Forms\Components\TextInput::make('review_note')->label('What needs checking')->maxLength(500)->columnSpanFull()->visible(fn (Get $get): bool => (bool) $get('needs_review')),
                 Forms\Components\Toggle::make('is_demo')->label('Free demo question on the landing page')->default(false),
+                Forms\Components\Toggle::make('is_sample')->label('Free sample question (sample questions page, home and exam pages)')
+                    ->helperText('Its answer and explanation are public. Use other MCQs than the free demo.')->default(false),
             ]),
         ]);
     }
@@ -214,6 +216,7 @@ class QuestionResource extends Resource
                 Infolists\Components\TextEntry::make('pastPaper.title')->label('Past paper')->placeholder('Main bank only'),
                 Infolists\Components\IconEntry::make('is_published')->label('Published')->boolean(),
                 Infolists\Components\IconEntry::make('is_demo')->label('Free demo')->boolean(),
+                Infolists\Components\IconEntry::make('is_sample')->label('Free sample question')->boolean(),
                 Infolists\Components\TextEntry::make('needs_review')->label('Review')->badge()
                     ->formatStateUsing(fn ($state): string => $state ? 'Needs review' : 'Checked')
                     ->color(fn ($state): string => $state ? 'warning' : 'success'),
@@ -325,6 +328,7 @@ class QuestionResource extends Resource
             Tables\Filters\TernaryFilter::make('is_published')->label('Published'),
             Tables\Filters\TernaryFilter::make('needs_review')->label('Flagged for review'),
             Tables\Filters\TernaryFilter::make('is_demo')->label('Free demo question'),
+            Tables\Filters\TernaryFilter::make('is_sample')->label('Free sample question'),
             // Archived MCQs: show them to restore or delete them for good.
             Tables\Filters\TrashedFilter::make()->label('Archived'),
         ])->actions([
@@ -378,6 +382,24 @@ class QuestionResource extends Resource
                     $count = Question::whereKey($records->modelKeys())->update(['is_demo' => false]);
                     PublicCache::flush();
                     Notification::make()->success()->title($count.' MCQs removed from the free demo')->send();
+                })->deselectRecordsAfterCompletion(),
+            // Sample controls: the public sample questions pages and the explanation shown on the home
+            // and exam pages (App\Support\SampleQuestions), separate from the free demo.
+            Tables\Actions\BulkAction::make('makeSample')->label('Add to the sample questions')->icon('heroicon-o-document-text')->color('success')
+                ->authorize(fn (): bool => auth()->user()?->can('update', new Question) ?? false)
+                ->requiresConfirmation()->modalDescription('Their answers and explanations are shown to everyone on the free sample questions page of their exam, and one of them on the home and exam pages. Only published MCQs with an explanation are shown. Choose other MCQs than the free demo.')
+                ->action(function (Collection $records): void {
+                    $count = Question::whereKey($records->modelKeys())->update(['is_sample' => true]);
+                    PublicCache::flush();
+                    Notification::make()->success()->title($count.' MCQs added to the sample questions')->send();
+                })->deselectRecordsAfterCompletion(),
+            Tables\Actions\BulkAction::make('removeSample')->label('Remove from the sample questions')->icon('heroicon-o-x-mark')->color('gray')
+                ->authorize(fn (): bool => auth()->user()?->can('update', new Question) ?? false)
+                ->requiresConfirmation()
+                ->action(function (Collection $records): void {
+                    $count = Question::whereKey($records->modelKeys())->update(['is_sample' => false]);
+                    PublicCache::flush();
+                    Notification::make()->success()->title($count.' MCQs removed from the sample questions')->send();
                 })->deselectRecordsAfterCompletion(),
             CrudActions::bulkDelete(label: 'Archive selected', done: 'archived'),
             Tables\Actions\RestoreBulkAction::make()->label('Restore selected'),

@@ -62,7 +62,7 @@ const copy = landingCopy.sample;
                     >
                         <RichText :html="sample.explanation_html" variant="reading" />
                     </div>
-                    <p v-if="sample.more" class="mt-2 text-xs italic text-muted-soft">{{ copy.continued }}</p>
+                    <p v-if="sample.more && sample.samples" class="mt-2 text-xs italic text-muted-soft">{{ copy.continued }}</p>
 
                     <div v-if="sample.references.length" class="mt-5">
                         <p class="text-xs font-semibold uppercase tracking-widest text-muted-soft">{{ copy.references }}</p>
@@ -80,8 +80,8 @@ const copy = landingCopy.sample;
                         </ul>
                     </div>
 
-                    <a :href="'/exams/' + sample.slug + '/demo'" class="mw-btn mw-btn-primary mt-6 gap-2 self-start">
-                        {{ copy.cta }}
+                    <a :href="sample.samples ?? '/exams/' + sample.slug + '/demo'" class="mw-btn mw-btn-primary mt-6 gap-2 self-start">
+                        {{ sample.samples ? copy.cta : copy.ctaDemo }}
                         <ArrowRight class="size-4" aria-hidden="true" />
                     </a>
                 </div>

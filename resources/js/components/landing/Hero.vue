@@ -11,7 +11,7 @@ import { computed } from 'vue';
  */
 const props = defineProps<{ demoSlug: string | null; stats?: LandingStats | null; samplesHref?: string | null }>();
 const copy = landingCopy.hero;
-/** One icon per promise, in the order of landing-copy.json (Stripe, instant access, any device, NICE/WHO). */
+/** One icon per promise, in the order of landing-copy.json (Stripe, when access opens, any device). */
 const trustIcons = [Lock, Zap, Smartphone];
 
 /** Real totals, shown only once there is something to show (no invented numbers). */

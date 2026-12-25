@@ -56,5 +56,7 @@ export interface LandingSample {
     explanation_html: string | null;
     /** True when the explanation goes on beyond the excerpt. */
     more: boolean;
+    /** The free sample questions page this MCQ is on. */
+    samples?: string | null;
     references: { source: string; title: string; url: string | null; year: string | null }[];
 }

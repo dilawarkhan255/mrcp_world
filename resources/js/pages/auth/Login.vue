@@ -130,7 +130,7 @@ const submit = () => {
                 <ShoppingCart class="size-4 text-primary" aria-hidden="true" /><span class="text-primary">Choose a package and sign up</span>
             </Link>
             <p class="-mt-2 text-center text-xs text-muted-foreground">
-                Buy a 3 or 5-month package first. Your account opens as soon as the payment is confirmed.
+                Buy a 3 or 5-month package first. Your Qbank opens after the payment, once you confirm your email.
             </p>
         </form>
     </AuthBase>

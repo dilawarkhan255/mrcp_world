@@ -1,7 +1,7 @@
 @php($exam = (array) ($props['exam'] ?? []))
 @include('prerender._nav')
 <main>
-    <h1>Free {{ $exam['name'] ?? 'MRCP' }} practice questions</h1>
+    <h1>Free {{ $exam['name'] ?? 'MRCP' }} demo</h1>
     @if (! empty($exam['description']))
         <p>{{ $exam['description'] }}</p>
     @endif

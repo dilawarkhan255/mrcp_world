@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import SubscribeSteps from '@/components/landing/SubscribeSteps.vue';
-import AcceptedCards from '@/components/payment/AcceptedCards.vue';
-import JourneySkeleton from '@/components/payment/JourneySkeleton.vue';
 import SeoHead from '@/components/SeoHead.vue';
 import PublicLayout from '@/layouts/PublicLayout.vue';
 import type { LandingPlanGroup } from '@/types/landing';
-import { ArrowRight, PlayCircle } from 'lucide-vue-next';
+import { ArrowRight, LogIn, PlayCircle, RotateCcw } from 'lucide-vue-next';
 
-/** How to subscribe: the four real steps with drawings, then help for members and doubts. */
+/** How to subscribe: the four real steps with drawings, then short help for an existing account and a payment that did not go through. */
 defineProps<{ appName: string; plans: LandingPlanGroup[]; demoSlug: string | null; card: boolean }>();
 </script>
 
@@ -17,8 +15,7 @@ defineProps<{ appName: string; plans: LandingPlanGroup[]; demoSlug: string | nul
         <section class="bg-gradient-to-b from-light-teal via-surface to-surface">
             <div class="mx-auto w-full max-w-[1280px] px-5 pb-12 pt-14 md:px-8 md:pt-20">
                 <div class="mx-auto max-w-2xl text-center">
-                    <p class="text-xs font-semibold uppercase tracking-widest text-dark-teal">How to subscribe</p>
-                    <h1 class="mt-4 text-4xl font-bold leading-tight tracking-tight text-ink sm:text-5xl">Get your Qbank in 4 easy steps</h1>
+                    <h1 class="text-4xl font-bold leading-tight tracking-tight text-ink sm:text-5xl">How to subscribe in 4 easy steps</h1>
                     <p class="mt-5 text-base leading-relaxed text-muted-strong sm:text-lg">
                         It takes about two minutes. You only need an email address and a bank card.
                     </p>
@@ -35,8 +32,7 @@ defineProps<{ appName: string; plans: LandingPlanGroup[]; demoSlug: string | nul
                 <div class="mt-10">
                     <SubscribeSteps :plans="plans" />
                 </div>
-                <AcceptedCards class="mt-6" />
-                <p v-if="card" class="mt-3 text-center text-sm">
+                <p v-if="card" class="mt-6 text-center text-sm">
                     <a href="/secure-payment" class="font-semibold text-teal hover:underline">Is it safe? See how payment works →</a>
                 </p>
 
@@ -55,15 +51,26 @@ defineProps<{ appName: string; plans: LandingPlanGroup[]; demoSlug: string | nul
             </div>
         </section>
 
-        <!-- The whole way at a glance, as skeletons of the real screens. -->
-        <section class="bg-white pt-12 md:pt-16">
-            <div class="mx-auto w-full max-w-[1280px] px-5 md:px-8">
-                <div class="mx-auto max-w-2xl text-center">
-                    <h2 class="text-3xl font-bold tracking-tight text-ink">The whole journey at a glance</h2>
-                    <p class="mt-3 text-muted-strong">From the home page to your first question, and what to do if something goes wrong.</p>
+        <!-- Help for the two side roads (the steps above are the main road). -->
+        <section class="bg-white py-12 md:py-16">
+            <div class="mx-auto grid w-full max-w-[1280px] gap-4 px-5 md:grid-cols-2 md:px-8">
+                <div class="rounded-xl border bg-surface p-5">
+                    <h2 class="flex items-center gap-2 font-semibold text-ink">
+                        <LogIn class="size-4 text-teal" aria-hidden="true" />Already have an account?
+                    </h2>
+                    <p class="mt-2 text-sm text-muted-strong">
+                        <a href="/login" class="font-semibold text-teal hover:underline">Log in</a>, open the Subscription page and press Continue to
+                        secure payment. Renewing works the same way.
+                    </p>
                 </div>
-                <div class="mt-8">
-                    <JourneySkeleton />
+                <div class="rounded-xl border bg-surface p-5">
+                    <h2 class="flex items-center gap-2 font-semibold text-ink">
+                        <RotateCcw class="size-4 text-[#d9620b]" aria-hidden="true" />Payment cancelled or declined?
+                    </h2>
+                    <p class="mt-2 text-sm text-muted-strong">
+                        You are not charged. Stripe sends you back to the Subscription page: try again or use another card. Still stuck?
+                        <a href="/contact" class="font-semibold text-teal hover:underline">Contact us</a>.
+                    </p>
                 </div>
             </div>
         </section>

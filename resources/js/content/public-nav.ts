@@ -15,7 +15,7 @@ export const sectionLinks: PublicLink[] = [
     { label: 'Features', href: '/#features' },
     { label: 'Subjects', href: '/#subjects' },
     { label: 'Pricing', href: '/#pricing' },
-    { label: 'How to buy', href: '/how-to-subscribe' },
+    { label: 'How to subscribe', href: '/how-to-subscribe' },
     { label: 'About', href: '/about' },
 ];
 

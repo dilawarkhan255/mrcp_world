@@ -67,6 +67,10 @@
         @endforeach
     </section>
 
+    <section id="how-to-subscribe">
+        <p>{{ data_get($copy, 'subscribe.line') }} <a href="{{ url('/how-to-subscribe') }}">{{ data_get($copy, 'subscribe.link') }}</a></p>
+    </section>
+
     <section id="pricing">
         <h2>{{ data_get($copy, 'pricing.heading') }}</h2>
         <p>{{ data_get($copy, 'pricing.intro') }}</p>

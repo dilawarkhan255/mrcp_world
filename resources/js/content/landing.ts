@@ -33,11 +33,14 @@ export const landingCopy = {
         answer: 'Correct answer',
         explanation: 'Explanation',
         references: 'References',
-        continued: 'The full explanation goes on in the free demo.',
-        cta: 'Try this question in the free demo',
+        continued: 'The full explanation is on the free sample questions page.',
+        cta: 'Read more free sample questions',
+        ctaDemo: 'Try the free demo',
     },
     /** Why MRCP World (three true differences) and the study tools grid. */
     why: shared.why,
+    /** One line on the home page; the steps are on /how-to-subscribe. */
+    subscribe: shared.subscribe,
     tools: shared.tools,
     /**
      * Real reviews only, added by the site owner with the student's permission. While the list is

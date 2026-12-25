@@ -27,8 +27,8 @@ function submit() {
                 <p class="text-sm font-semibold text-primary">{{ exam.name }}</p>
                 <h1 class="mw-page-title mt-2">Feedback</h1>
                 <p class="mt-3 text-sm text-muted-foreground">
-                    Tell the MRCPWorld team about a suggestion, a problem with a question or explanation, or a bug. Include the question code when you
-                    can.
+                    Tell the MRCP World team about a suggestion, a problem with a question or explanation, or a bug. Include the question code when
+                    you can.
                 </p>
             </div>
 

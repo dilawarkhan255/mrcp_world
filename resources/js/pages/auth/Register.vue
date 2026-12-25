@@ -209,7 +209,7 @@ const submit = () => {
                     {{ card ? 'Create account and pay by card' : 'Subscribe and create account' }}
                 </Button>
                 <p v-if="!card" class="text-center text-xs text-muted-foreground">
-                    You can log in straight away. Your Qbank opens once the team confirms the payment.
+                    You can log in straight away. Your Qbank opens once the team confirms the payment and you confirm your email.
                 </p>
                 <p class="text-center text-sm text-muted-foreground">
                     Already have an account?

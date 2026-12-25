@@ -35,7 +35,7 @@ const field =
     <SeoHead fallback="Contact" />
     <PublicLayout :app-name="appName">
         <div class="mx-auto w-full max-w-5xl px-5 py-16 md:px-8 md:py-24">
-            <h1 class="mw-page-title text-ink">Contact</h1>
+            <h1 class="mw-page-title text-ink">Contact {{ appName }}</h1>
             <p class="mt-4 max-w-2xl text-base leading-relaxed text-muted-strong">
                 Questions about your account, a subscription or an MCQ? Send us a message, email or call, and we will reply as soon as we can.
             </p>

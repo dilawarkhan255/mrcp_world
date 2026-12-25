@@ -125,12 +125,14 @@ final class ExamPage
             $faq[] = ['q' => "How many MRCP {$part} questions are there?", 'a' => $number($stats['questions'])." exam-style MCQs with full explanations, across {$stats['subjects']} subjects"
                 .($stats['papers'] > 0 ? ', including '.$number($stats['papers']).' past paper sets' : '').'.'];
         }
+        // The official format (thefederation.uk, read 2026-12-26), the same for Part 1 and Part 2.
+        $faq[] = ['q' => "What is the MRCP {$part} exam format?", 'a' => 'Two papers of 100 best-of-five MCQs, three hours each. Our full mock exam is built the same way, with the official subject mix.'];
         if ($demo > 0) {
             $faq[] = ['q' => "Can I try MRCP {$part} questions for free?", 'a' => "Yes. The free demo has {$demo} questions with answers and explanations, and you do not need an account."];
         }
         if ($plans !== []) {
             $prices = collect($plans)->map(fn (array $plan): string => $plan['duration'].' for '.$plan['price'])->join(', ', ' or ');
-            $faq[] = ['q' => "How much does the MRCP {$part} question bank cost?", 'a' => ucfirst($prices).'. You pay once by card, Apple Pay or Google Pay; there is no automatic renewal.'];
+            $faq[] = ['q' => "How much does the MRCP {$part} question bank cost?", 'a' => ucfirst($prices).'. You pay once; there is no automatic renewal.'];
         }
 
         return $faq;
