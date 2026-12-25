@@ -12,7 +12,7 @@ const props = defineProps<{ exams: LandingExam[]; plans?: LandingPlanGroup[] }>(
 const copy = landingCopy.exams;
 const tints = ['teal', 'amber', 'indigo', 'plum'];
 /** How many subject names a card shows before "+N more". */
-const SUBJECTS_SHOWN = 6;
+const SUBJECTS_SHOWN = 4;
 
 function tileStyle(index: number): Record<string, string> {
     const tint = tints[index % tints.length];
@@ -108,7 +108,7 @@ function cheapest(exam: LandingExam): LandingPlan | null {
 
                         <div v-if="exam.subjects?.length" class="mt-5 flex-1">
                             <p class="text-xs font-semibold uppercase tracking-wide text-muted-soft">{{ copy.includes }}</p>
-                            <ul class="mt-2 flex flex-wrap gap-2">
+                            <ul class="mt-2 flex min-h-[4.25rem] flex-wrap content-start gap-2">
                                 <li
                                     v-for="subject in exam.subjects.slice(0, SUBJECTS_SHOWN)"
                                     :key="subject"
@@ -139,7 +139,8 @@ function cheapest(exam: LandingExam): LandingPlan | null {
                                 <ArrowRight class="size-4 transition group-hover:translate-x-0.5" aria-hidden="true" />
                             </a>
                         </div>
-                        <p v-if="exam.page || exam.samples" class="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm font-semibold">
+                        <!-- Each link on its own line, so every card ends the same way. -->
+                        <p class="mt-4 flex min-h-[3rem] flex-col items-center justify-start gap-1 text-sm font-semibold">
                             <a v-if="exam.samples" :href="exam.samples" class="text-teal hover:underline">Free sample questions</a>
                             <a v-if="exam.page" :href="exam.page" class="text-teal hover:underline"
                                 >More about the {{ badge(exam) }} question bank →</a
