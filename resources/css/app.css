@@ -618,10 +618,12 @@
         @apply text-xs text-muted-foreground;
     }
     .yajra-table .dt-paging .dt-paging-button {
-        @apply !rounded-md !border !border-transparent !bg-transparent !px-3 !py-1 !text-foreground;
+        @apply !rounded-md !px-3 !py-1;
     }
-    .yajra-table .dt-paging .dt-paging-button.current,
-    .yajra-table .dt-paging .dt-paging-button:hover:not(.disabled) {
+    .yajra-table .dt-paging .dt-paging-button:not(.current) {
+        @apply !border !border-transparent !bg-transparent !text-foreground;
+    }
+    .yajra-table .dt-paging .dt-paging-button:hover:not(.disabled):not(.current) {
         @apply !border-border !bg-secondary !text-secondary-foreground;
     }
     .yajra-table .dt-paging .dt-paging-button.disabled {
@@ -660,28 +662,48 @@
 .dark .lucide.text-primary {
     stroke: url(#mw-logo-stroke-dark);
 }
-/* Primary buttons and badges (shadcn Button, and the hand-made ones). */
+/* Primary buttons and badges (shadcn Button, and the hand-made ones): a white face with a
+   logo-gradient border and dark text (owner's choice 2026-12-26: the filled gradient turned
+   muddy green in the middle and hid small labels). */
 .bg-primary.text-primary-foreground,
 .mw-btn-primary,
-.mw-nav-item[data-active='true'] {
-    background-image: var(--logo-gradient-strong);
-    background-size: 140% 100%;
-    background-position: 0 0;
-    color: #fff !important;
-    transition:
-        background-position 0.3s ease,
-        filter 0.2s ease;
+.mw-nav-item[data-active='true'],
+.yajra-table .dt-paging .dt-paging-button.current {
+    --mw-btn-face: #ffffff;
+    border: 2px solid transparent !important;
+    background:
+        linear-gradient(var(--mw-btn-face), var(--mw-btn-face)) padding-box,
+        var(--logo-gradient-strong) border-box !important;
+    color: #0f1b3d !important;
+    transition: background 0.2s ease;
 }
 .bg-primary.text-primary-foreground:hover,
 .mw-btn-primary:hover,
-.mw-nav-item[data-active='true']:hover {
-    background-position: 100% 0;
-    filter: brightness(1.05);
+.mw-nav-item[data-active='true']:hover,
+.yajra-table .dt-paging .dt-paging-button.current:hover {
+    --mw-btn-face: #f1f5fb;
 }
-/* Icons on a gradient button or the active item stay white. */
-.bg-primary.text-primary-foreground .lucide,
-.mw-nav-item[data-active='true'] .mw-nav-icon,
-.mw-nav-item[data-active='true'] .lucide {
+.dark
+    :is(
+        .bg-primary.text-primary-foreground,
+        .mw-btn-primary,
+        .mw-nav-item[data-active='true'],
+        .yajra-table .dt-paging .dt-paging-button.current
+    ):not(.force-light *) {
+    --mw-btn-face: #111a2e;
+    color: #e6eaf2 !important;
+}
+.dark
+    :is(
+        .bg-primary.text-primary-foreground,
+        .mw-btn-primary,
+        .mw-nav-item[data-active='true'],
+        .yajra-table .dt-paging .dt-paging-button.current
+    ):not(.force-light *):hover {
+    --mw-btn-face: #1a2540;
+}
+/* Icons on a primary button keep its text colour. */
+.bg-primary.text-primary-foreground .lucide {
     stroke: currentColor;
 }
 /* Floating corner buttons of the public pages ("Ask us", Back to top): a plain face with a
@@ -784,12 +806,6 @@
 }
 .dark .yajra-action svg {
     stroke: url(#mw-logo-stroke-dark);
-}
-/* The current page of the student tables. */
-.yajra-table .dt-paging .dt-paging-button.current {
-    background-image: var(--logo-gradient-strong) !important;
-    color: #fff !important;
-    border-color: transparent !important;
 }
 
 /* ---- Login, register and the other account pages (layouts/auth/AuthSimpleLayout.vue) ---- */
