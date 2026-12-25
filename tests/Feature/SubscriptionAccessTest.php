@@ -50,11 +50,11 @@ it('sells every Qbank for 3 months at £8 and 5 months at £12', function () {
     }
     $this->get('/')->assertInertia(fn (Assert $page) => $page
         ->has('plans', 2)
-        ->where('plans.0.qbank', 'MRCPWorld 1 Qbank')
+        ->where('plans.0.qbank', 'MRCP 1 Qbank')
         ->where('plans.0.exams', ['MRCP 1'])
         ->where('plans.0.plans.0.duration', '3 months')->where('plans.0.plans.0.price', '£8')
         ->where('plans.0.plans.1.duration', '5 months')->where('plans.0.plans.1.price', '£12')
-        ->where('plans.1.qbank', 'MRCPWorld 2 Qbank')
+        ->where('plans.1.qbank', 'MRCP 2 Qbank')
         ->where('plans.1.exams', ['MRCP 2']));
     $this->actingAs($this->student)->get('/subscription')->assertInertia(fn (Assert $page) => $page
         ->where('qbanks.0.plans.0.duration', '3 months')->where('qbanks.0.plans.1.duration', '5 months')
@@ -76,7 +76,7 @@ it('never shows a student who paid for the other Qbank the questions of this one
     $this->actingAs($this->student)->withSession(['exam_id' => $this->mrcp1->id]);
     $this->get('/questions/bank')->assertInertia(fn (Assert $page) => $page
         ->where('demoOnly', false)->where('availableQuestions', 0)
-        ->where('access.has_access', true)->where('access.qbank', 'MRCPWorld 2 Qbank'));
+        ->where('access.has_access', true)->where('access.qbank', 'MRCP 2 Qbank'));
 
     $this->post('/questions/sessions', ['count' => 5]);
     expect(PracticeSession::where('user_id', $this->student->id)->where('exam_id', $this->mrcp1->id)->exists())->toBeFalse();
@@ -210,7 +210,7 @@ it('lets editors write textbook chapters but not on a shared-content exam', func
 it('switches the old 6-month plans off and keeps them for requests that wait for activation', function () {
     // An existing site: the old £8 / 6 months plan, with a request made before the price change.
     Plan::where('qbank_id', $this->qbank1->id)->whereIn('duration_days', [90, 150])->delete();
-    $old = Plan::create(['qbank_id' => $this->qbank1->id, 'name' => 'MRCPWorld 1 Qbank', 'duration_days' => 180, 'price' => 8, 'currency' => 'GBP', 'is_active' => true]);
+    $old = Plan::create(['qbank_id' => $this->qbank1->id, 'name' => 'MRCP 1 Qbank', 'duration_days' => 180, 'price' => 8, 'currency' => 'GBP', 'is_active' => true]);
     $waiting = Subscription::create(['user_id' => $this->student->id, 'qbank_id' => $this->qbank1->id, 'plan_id' => $old->id, 'status' => Subscription::STATUS_PENDING]);
 
     (require database_path('migrations/2026_11_10_100000_set_three_and_five_month_plans.php'))->up();
@@ -255,7 +255,7 @@ it('emails the student a welcome when the subscription is activated, once', func
 
     Mail::assertQueued(SubscriptionActivated::class, 1);
     Mail::assertQueued(SubscriptionActivated::class, fn ($mail): bool => $mail->hasTo($this->student->email)
-        && str_contains($mail->envelope()->subject, 'MRCPWorld 1 Qbank'));
+        && str_contains($mail->envelope()->subject, 'MRCP 1 Qbank'));
     $html = (new SubscriptionActivated($active))->render();
     // Read as text: a name such as O'Hara is written with a plain apostrophe, not &#039;.
     expect(html_entity_decode($html, ENT_QUOTES | ENT_HTML5))->toContain('Welcome to '.config('app.name').', '.$this->student->name)

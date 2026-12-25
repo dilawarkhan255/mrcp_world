@@ -20,7 +20,7 @@ beforeEach(function () {
 it('seeds the two Qbanks and their two exams idempotently', function () {
     $this->seed(ExamSeeder::class);
     expect(Exam::orderBy('sort_order')->pluck('name')->all())->toBe(['MRCP 1', 'MRCP 2'])
-        ->and(Qbank::orderBy('sort_order')->pluck('name')->all())->toBe(['MRCPWorld 1 Qbank', 'MRCPWorld 2 Qbank']);
+        ->and(Qbank::orderBy('sort_order')->pluck('name')->all())->toBe(['MRCP 1 Qbank', 'MRCP 2 Qbank']);
     $qbank2 = Qbank::where('slug', 'qbank-2')->value('id');
     expect(Exam::whereNotNull('content_exam_id')->count())->toBe(0)
         ->and(Exam::where('slug', 'mrcp-part-2-written')->value('qbank_id'))->toBe($qbank2)
@@ -34,7 +34,7 @@ it('shares database exams and persists the selected exam', function () {
     grantAccess($student, Qbank::where('slug', 'qbank-2')->firstOrFail());
     $this->actingAs($student);
     $exams = Exam::whereNull('content_exam_id')->orderBy('id')->get();
-    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->component('Dashboard')->has('exams', 2)->where('exams.1.qbank', 'MRCPWorld 2 Qbank')->where('currentExam.id', $exams[0]->id));
+    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->component('Dashboard')->has('exams', 2)->where('exams.1.qbank', 'MRCP 2 Qbank')->where('currentExam.id', $exams[0]->id));
     $this->post('/exam', ['exam_id' => $exams[1]->id])->assertSessionHas('exam_id', $exams[1]->id);
     $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('currentExam.id', $exams[1]->id));
     $exams[1]->update(['is_active' => false]);

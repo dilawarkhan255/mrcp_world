@@ -85,7 +85,7 @@ it('lets content staff manage Qbanks and exams from the admin panel', function (
 
     $this->get('/admin/qbanks')->assertOk();
     $this->get('/admin/exams')->assertOk();
-    expect(yajraHtml(ManageQbanks::class))->toContain('MRCPWorld 1 Qbank')
+    expect(yajraHtml(ManageQbanks::class))->toContain('MRCP 1 Qbank')
         ->and(yajraHtml(ManageExams::class))->toContain('MRCP 2');
     Livewire::test(ManageQbanks::class)
         ->callAction('create', data: ['name' => 'PACES', 'slug' => 'paces', 'sort_order' => 3, 'is_active' => false])

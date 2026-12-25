@@ -31,9 +31,9 @@ class RegistrationTest extends TestCase
             ->component('auth/Register')
             ->has('plans', 4)
             // One Qbank after the other: 3 months (£8), then 5 months (£12).
-            ->where('plans.0.qbank', 'MRCPWorld 1 Qbank')->where('plans.0.duration', '3 months')->where('plans.0.price', '£8')
-            ->where('plans.1.qbank', 'MRCPWorld 1 Qbank')->where('plans.1.duration', '5 months')->where('plans.1.price', '£12')
-            ->where('plans.2.qbank', 'MRCPWorld 2 Qbank')->where('plans.2.duration', '3 months')
+            ->where('plans.0.qbank', 'MRCP 1 Qbank')->where('plans.0.duration', '3 months')->where('plans.0.price', '£8')
+            ->where('plans.1.qbank', 'MRCP 1 Qbank')->where('plans.1.duration', '5 months')->where('plans.1.price', '£12')
+            ->where('plans.2.qbank', 'MRCP 2 Qbank')->where('plans.2.duration', '3 months')
             // Each Qbank card shows the price a month, and its cheapest a month as the best value.
             ->where('plans.0.per_month', '£2.67 a month')->where('plans.0.best_value', false)
             ->where('plans.1.per_month', '£2.40 a month')->where('plans.1.best_value', true)

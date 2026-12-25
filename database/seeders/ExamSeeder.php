@@ -7,8 +7,8 @@ use App\Models\Qbank;
 use Illuminate\Database\Seeder;
 
 /**
- * The two Qbanks of the product and their exams: MRCPWorld 1 Qbank (MRCP 1)
- * and MRCPWorld 2 Qbank (MRCP 2). Each exam has its own
+ * The two Qbanks of the product and their exams: MRCP 1 Qbank (MRCP 1)
+ * and MRCP 2 Qbank (MRCP 2). Each exam has its own
  * subjects and questions. Existing rows are left untouched.
  */
 class ExamSeeder extends Seeder
@@ -17,7 +17,7 @@ class ExamSeeder extends Seeder
     {
         $banks = [
             'qbank-1' => [
-                'name' => 'MRCPWorld 1 Qbank',
+                'name' => 'MRCP 1 Qbank',
                 'description' => 'MRCP 1',
                 'sort_order' => 1,
                 'exams' => [
@@ -30,7 +30,7 @@ class ExamSeeder extends Seeder
                 ],
             ],
             'qbank-2' => [
-                'name' => 'MRCPWorld 2 Qbank',
+                'name' => 'MRCP 2 Qbank',
                 'description' => 'MRCP 2',
                 'sort_order' => 2,
                 'exams' => [

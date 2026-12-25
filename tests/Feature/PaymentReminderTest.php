@@ -74,7 +74,7 @@ it('writes the email with real prices, help for a card that did not work and a l
     $html = $mail->render();
     expect($mail->envelope()->subject)->toContain('one step left')
         ->and($html)->toContain('Hi Sara, one step left')
-        ->toContain('MRCPWorld 1 Qbank: from £8 for 3 months')
+        ->toContain('MRCP 1 Qbank: from £8 for 3 months')
         ->toContain(url('/subscription'))
         ->toContain(url('/secure-payment'))
         ->toContain('Stop these reminders')

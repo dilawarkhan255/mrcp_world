@@ -57,7 +57,7 @@ it('shows past papers, chapters, users and atlas images on their own pages', fun
     $this->actingAs($this->admin);
     $this->get(PastPaperResource::getUrl('view', ['record' => $paper]))->assertOk()->assertSee('Sept paper')->assertSee('The September sitting')->assertSee('Cardiology (1)');
     $this->get(TextbookChapterResource::getUrl('view', ['record' => $chapter]))->assertOk()->assertSee('Heart failure')->assertSee('<strong>text</strong>', false);
-    $this->get(UserResource::getUrl('view', ['record' => $student]))->assertOk()->assertSee('Student One')->assertSee('MRCPWorld 1');
+    $this->get(UserResource::getUrl('view', ['record' => $student]))->assertOk()->assertSee('Student One')->assertSee('MRCP 1 Qbank');
     $this->get(AtlasImageResource::getUrl('view', ['record' => $image]))->assertOk()->assertSee('Janeway lesions')->assertSee('Endocarditis');
 });
 

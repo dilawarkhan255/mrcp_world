@@ -85,7 +85,7 @@ These accounts are created only when APP_ENV=local. They are preverified. Existi
 | Editor | editor@example.test | LocalOnly!2026 |
 | Student | student@example.test | LocalOnly!2026 |
 
-Seeded exams: MRCP 1 (MRCPWorld 1 Qbank) and MRCP 2 (MRCPWorld 2 Qbank), each with its own subjects and questions. Locally, `DemoContentSeeder` adds sample MCQs (codes `SAMPLE-…`), textbook chapters, flashcards made from the sample MCQs and demo student activity, so the app is not empty; remove them before going live.
+Seeded exams: MRCP 1 (MRCP 1 Qbank) and MRCP 2 (MRCP 2 Qbank), each with its own subjects and questions. Locally, `DemoContentSeeder` adds sample MCQs (codes `SAMPLE-…`), textbook chapters, flashcards made from the sample MCQs and demo student activity, so the app is not empty; remove them before going live.
 
 New registrations get the student role on the server and must verify their email before using the student app. Login locks out an email/IP after five failed attempts for 60 seconds. Panel access is any user with at least one permission; model policies enforce resource access.
 

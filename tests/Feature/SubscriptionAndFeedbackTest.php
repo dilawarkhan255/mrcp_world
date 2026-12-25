@@ -29,7 +29,7 @@ it('lists each Qbank with its active plans', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->component('Subscription')
             ->has('qbanks', 2)
-            ->where('qbanks.0.name', 'MRCPWorld 1 Qbank')
+            ->where('qbanks.0.name', 'MRCP 1 Qbank')
             ->where('qbanks.0.exams', ['MRCP 1'])
             ->where('qbanks.0.is_selected', true)
             ->where('qbanks.0.has_access', false)

@@ -8,8 +8,8 @@ A **Qbank** is the product a student subscribes to. Each Qbank groups exams:
 
 | Qbank | Exams | Question bank |
 | --- | --- | --- |
-| MRCPWorld 1 Qbank | MRCP 1 | Its own bank |
-| MRCPWorld 2 Qbank | MRCP 2 | Its own bank |
+| MRCP 1 Qbank | MRCP 1 | Its own bank |
+| MRCP 2 Qbank | MRCP 2 | Its own bank |
 
 ## Subscriptions
 
@@ -164,7 +164,7 @@ Admins log in at `/login` (or `/admin/login`) and land in the admin panel. Under
 
 ## Demo content (local only)
 
-`php artisan db:seed --class=DemoContentSeeder` fills a local site so it does not look empty: subjects for MRCP 1 and MRCP 2, 36 sample MCQs (main bank and a "Sample paper A (demo content)"), three textbook chapters, ten demo students with subscriptions, two weeks of practice history, leaderboard entries, comments and candidate statistics. The local student account gets an MRCPWorld 1 Qbank subscription so both the subscribed and the demo-only states can be tried. `php artisan db:seed` runs it automatically in the local environment.
+`php artisan db:seed --class=DemoContentSeeder` fills a local site so it does not look empty: subjects for MRCP 1 and MRCP 2, 36 sample MCQs (main bank and a "Sample paper A (demo content)"), three textbook chapters, ten demo students with subscriptions, two weeks of practice history, leaderboard entries, comments and candidate statistics. The local student account gets an MRCP 1 Qbank subscription so both the subscribed and the demo-only states can be tried. `php artisan db:seed` runs it automatically in the local environment.
 
 - It runs only in the `local` and `testing` environments and refuses to run in production.
 - Every sample MCQ is coded `SAMPLE-MP1-…` / `SAMPLE-MP2-…`, marked as sample and **flagged for review**: a clinician must check the facts and citations before real students rely on them. Only well-established NICE guideline numbers are cited; no citation was invented.

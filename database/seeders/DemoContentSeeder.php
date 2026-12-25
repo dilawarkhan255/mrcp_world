@@ -171,7 +171,7 @@ class DemoContentSeeder extends Seeder
 
         $local = User::where('email', 'student@example.test')->first();
         if ($local !== null && ! Subscription::where('user_id', $local->id)->exists()) {
-            // The local student gets MRCPWorld 1 Qbank, so both the subscribed and the demo-only states can be tried.
+            // The local student gets MRCP 1 Qbank, so both the subscribed and the demo-only states can be tried.
             Subscription::create([
                 'user_id' => $local->id, 'qbank_id' => $qbanks->first()->id, 'plan_id' => $qbanks->first()->plans()->value('id'),
                 'status' => Subscription::STATUS_ACTIVE, 'amount' => 8, 'currency' => 'GBP', 'payment_reference' => 'DEMO-LOCAL',

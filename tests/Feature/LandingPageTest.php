@@ -417,7 +417,7 @@ it('says each thing once on the home page', function () {
     expect($html)->not->toContain('From your first free question to exam day')
         ->not->toContain('A textbook that follows the syllabus')
         ->not->toContain('How long does a subscription last?')
-        ->not->toContain('MRCP 1 is in the MRCPWorld 1 Qbank')
+        ->not->toContain('MRCP 1 is in the MRCP 1 Qbank')
         ->and(substr_count($html, 'NICE and WHO'))->toBeLessThanOrEqual(2);
 });
 

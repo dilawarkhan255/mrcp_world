@@ -131,7 +131,7 @@ it('creates the account and sends a new student straight to Stripe Checkout', fu
         ->and($params['client_reference_id'])->toBe((string) $subscription->id)
         ->and($params['line_items'][0]['price_data']['currency'])->toBe('gbp')
         ->and($params['line_items'][0]['price_data']['unit_amount'])->toBe(800)
-        ->and($params['line_items'][0]['price_data']['product_data']['name'])->toBe('MRCPWorld 1 Qbank — 3 months')
+        ->and($params['line_items'][0]['price_data']['product_data']['name'])->toBe('MRCP 1 Qbank — 3 months')
         ->and($params['success_url'])->toContain('/subscription/checkout/success?session_id={CHECKOUT_SESSION_ID}');
 });
 
