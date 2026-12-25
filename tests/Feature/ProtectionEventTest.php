@@ -41,3 +41,13 @@ it('shows the log to admins, read only', function () {
     $html = Livewire::test(ListProtectionEvents::class)->instance()->yajraRows(['draw' => 1, 'start' => 0, 'length' => 25]);
     expect(json_encode($html))->toContain('leaker@example.test')->toContain('Screenshot shortcut');
 });
+
+it('no longer guesses open developer tools from the window size, and never tells anyone a visit was recorded', function () {
+    // The size check gave false alarms with browser side panels and page zoom (removed 2026-12-26);
+    // the F12 / Ctrl+Shift+I/J/C blocking and the copy protection stay.
+    $source = (string) file_get_contents(resource_path('js/composables/useContentProtection.ts'));
+
+    expect($source)->not->toContain('outerWidth')->not->toContain('outerHeight')
+        ->not->toContain('mw-devtools-notice')->not->toContain('recorded')
+        ->toContain("event.key === 'F12'")->toContain('blockClipboard');
+});

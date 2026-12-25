@@ -20,6 +20,7 @@ const figures = computed(() =>
         ? [
               { value: props.stats.questions, label: landingCopy.stats.questions },
               { value: props.stats.papers, label: landingCopy.stats.papers },
+              { value: props.stats.sets ?? 0, label: landingCopy.stats.sets },
               { value: props.stats.chapters, label: landingCopy.stats.chapters },
               { value: props.stats.images, label: landingCopy.stats.images },
           ].filter((figure) => figure.value > 0)
@@ -72,7 +73,7 @@ function rounded(value: number): string {
             <!-- The brand's blue gradient (as on the closing banner), white figures, in light and dark mode. -->
             <dl
                 class="mw-stats-band grid overflow-hidden rounded-2xl text-white shadow-lg"
-                :class="figures.length === 1 ? 'grid-cols-1' : figures.length === 3 ? 'grid-cols-3' : 'grid-cols-2 md:grid-cols-4'"
+                :class="['grid-cols-1', 'grid-cols-2', 'grid-cols-3', 'grid-cols-2 md:grid-cols-4', 'grid-cols-2 md:grid-cols-5'][figures.length - 1]"
             >
                 <div
                     v-for="(figure, index) in figures"

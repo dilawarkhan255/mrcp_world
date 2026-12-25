@@ -11,11 +11,13 @@
     "stats": {
         "questions": "MCQs with full explanations",
         "papers": "Past papers",
+        "sets": "Subject sets",
         "chapters": "Textbook chapters",
         "images": "Image Atlas pictures"
     },
     "sample": {
         "eyebrow": "A real question from the free demo",
+        "eyebrowSample": "A real question from our free sample questions",
         "heading": "See how every answer is explained"
     },
     "exams": {

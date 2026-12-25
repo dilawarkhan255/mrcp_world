@@ -134,5 +134,5 @@ export interface PurchaseWelcomeData {
     qbank: string;
     plan: string | null;
     ends_at: string | null;
-    stats: { questions: number; papers: number; chapters: number; images: number };
+    stats: { questions: number; papers: number; sets?: number; chapters: number; images: number };
 }

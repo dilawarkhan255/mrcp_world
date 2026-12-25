@@ -460,7 +460,7 @@ it('welcomes the student once after paying, with the Qbank, the end date and its
 
     $this->get('/subscription/checkout/success?session_id=cs_test_1')->assertRedirect('/dashboard')
         ->assertSessionHas(PurchaseWelcome::SESSION_KEY, fn (array $welcome): bool => $welcome['qbank'] === $this->qbank1->name && $welcome['plan'] === '3 months'
-            && $welcome['ends_at'] === Subscription::firstOrFail()->ends_at->toFormattedDateString() && array_keys($welcome['stats']) === ['questions', 'papers', 'chapters', 'images']);
+            && $welcome['ends_at'] === Subscription::firstOrFail()->ends_at->toFormattedDateString() && array_keys($welcome['stats']) === ['questions', 'papers', 'sets', 'chapters', 'images']);
 
     $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('flash.welcome.qbank', $this->qbank1->name));
     $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('flash.welcome', null));

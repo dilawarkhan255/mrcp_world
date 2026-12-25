@@ -31,6 +31,7 @@ function figures(exam: LandingExam): { icon: typeof Layers; value: number; label
     return [
         { icon: Layers, value: exam.question_count, label: copy.mcqs },
         { icon: FileText, value: exam.paper_count ?? 0, label: copy.papers },
+        { icon: FileText, value: exam.set_count ?? 0, label: copy.sets },
         { icon: BookOpen, value: exam.subject_count ?? 0, label: copy.subjects },
     ].filter((figure) => figure.value > 0);
 }
@@ -91,9 +92,13 @@ function cheapest(exam: LandingExam): LandingPlan | null {
                         <dl
                             v-if="figures(exam).length"
                             class="mt-6 grid gap-2 rounded-xl bg-surface p-3"
-                            :class="['grid-cols-1', 'grid-cols-2', 'grid-cols-3'][figures(exam).length - 1]"
+                            :class="['grid-cols-1', 'grid-cols-2', 'grid-cols-3', 'grid-cols-2 sm:grid-cols-4'][figures(exam).length - 1]"
                         >
-                            <div v-for="figure in figures(exam)" :key="figure.label" class="flex flex-col-reverse items-center px-1 text-center">
+                            <div
+                                v-for="figure in figures(exam)"
+                                :key="figure.label"
+                                class="flex flex-col-reverse items-center justify-end px-1 text-center"
+                            >
                                 <dt class="mt-0.5 text-[11px] font-medium uppercase tracking-wide text-muted-soft sm:text-xs">{{ figure.label }}</dt>
                                 <dd class="inline-flex items-center gap-1.5 font-heading text-lg font-bold tabular-nums text-ink sm:text-xl">
                                     <component :is="figure.icon" class="hidden size-4 text-teal sm:block" aria-hidden="true" />

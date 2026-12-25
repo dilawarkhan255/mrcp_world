@@ -42,12 +42,14 @@ final class PurchaseWelcome
         return is_array($welcome) ? $welcome : null;
     }
 
-    /** @return array{qbank: string, plan: string|null, ends_at: string|null, stats: array{questions: int, papers: int, chapters: int, images: int}} */
+    /** @return array{qbank: string, plan: string|null, ends_at: string|null, stats: array{questions: int, papers: int, sets: int, chapters: int, images: int}} */
     public static function props(Subscription $subscription): array
     {
         $qbank = $subscription->qbank;
         $exams = $qbank === null ? collect() : $qbank->exams()->where('is_active', true)->get(['id', 'content_exam_id'])
             ->map(fn (Exam $exam): int => $exam->contentId())->unique()->values();
+
+        $papers = PastPaper::counts($exams);
 
         return [
             'qbank' => $qbank->name ?? 'your Qbank',
@@ -55,7 +57,8 @@ final class PurchaseWelcome
             'ends_at' => $subscription->ends_at?->toFormattedDateString(),
             'stats' => [
                 'questions' => Question::published()->whereIn('exam_id', $exams)->count(),
-                'papers' => PastPaper::where('is_published', true)->whereIn('exam_id', $exams)->count(),
+                'papers' => $papers['papers'],
+                'sets' => $papers['sets'],
                 'chapters' => TextbookChapter::published()->whereIn('exam_id', $exams)->count(),
                 'images' => AtlasImage::published()->where(fn ($query) => $query->whereNull('qbank_id')->orWhere('qbank_id', $subscription->qbank_id))->count(),
             ],

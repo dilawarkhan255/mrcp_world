@@ -18,7 +18,7 @@ const props = defineProps<{
     exam: { name: string; slug: string };
     qbank: string;
     page: string;
-    stats: { questions: number; papers: number; subjects: number; chapters: number; images: number };
+    stats: { questions: number; papers: number; sets?: number; subjects: number; chapters: number; images: number };
     demo: number;
     subjects: { name: string; questions: number }[];
     plans: { duration: string; price: string }[];
@@ -34,7 +34,8 @@ function rounded(value: number): string {
 const figures = computed(() =>
     [
         { value: props.stats.questions, label: 'MCQs with full explanations' },
-        { value: props.stats.papers, label: 'Past paper sets' },
+        { value: props.stats.papers, label: props.stats.papers === 1 ? 'Dated past paper' : 'Dated past papers' },
+        { value: props.stats.sets ?? 0, label: 'Subject sets' },
         { value: props.stats.subjects, label: 'Subjects' },
         { value: props.stats.chapters, label: 'Textbook chapters' },
     ].filter((figure) => figure.value > 0),
@@ -81,7 +82,9 @@ const signUpHref = computed(() => '/register?exam=' + props.exam.slug);
             <div v-if="figures.length" class="mx-auto w-full max-w-5xl px-5 pb-12 md:px-8">
                 <dl
                     class="mw-stats-band grid overflow-hidden rounded-2xl text-white shadow-lg"
-                    :class="['grid-cols-1', 'grid-cols-2', 'grid-cols-3', 'grid-cols-2 md:grid-cols-4'][figures.length - 1]"
+                    :class="
+                        ['grid-cols-1', 'grid-cols-2', 'grid-cols-3', 'grid-cols-2 md:grid-cols-4', 'grid-cols-2 md:grid-cols-5'][figures.length - 1]
+                    "
                 >
                     <div
                         v-for="(figure, index) in figures"

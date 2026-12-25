@@ -5,9 +5,10 @@ export interface LandingExam {
     description: string | null;
     code: string;
     question_count: number;
-    /** Subjects with published MCQs, and published past papers, of the exam's bank. */
+    /** Subjects with published MCQs, real dated past papers and subject-wise sets of the exam's bank. */
     subject_count?: number;
     paper_count?: number;
+    set_count?: number;
     /** Names of the subjects students can open, in the students' order. */
     subjects?: string[];
     /** The exam's own public page (/mrcp-part-1, /mrcp-part-2), when it has one. */
@@ -19,7 +20,9 @@ export interface LandingExam {
 /** Real totals shown on the landing page. */
 export interface LandingStats {
     questions: number;
+    /** Real dated past papers; subject-wise sets are counted apart. */
     papers: number;
+    sets?: number;
     chapters: number;
     images: number;
 }
@@ -58,5 +61,7 @@ export interface LandingSample {
     more: boolean;
     /** The free sample questions page this MCQ is on. */
     samples?: string | null;
+    /** Where it comes from: the sample questions set, or the free demo (the fallback). */
+    source?: 'sample' | 'demo';
     references: { source: string; title: string; url: string | null; year: string | null }[];
 }

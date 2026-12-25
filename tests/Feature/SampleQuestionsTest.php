@@ -121,3 +121,20 @@ it('uses the sample MCQs chosen by admins, apart from the free demo, and falls b
         ->and([$home['id'], $examPage['id']])->each->toBeIn([$one->id, $two->id])
         ->and($home['samples'])->toBe('/mrcp-part-1/sample-questions');
 });
+
+it('labels the home explanation sample by where it comes from: the sample questions or the free demo', function () {
+    $exam = sampleExam('qbank-1');
+    $cardiology = Category::create(['exam_id' => $exam->contentId(), 'name' => 'Cardiology', 'slug' => 'cardiology']);
+    sampleQuestion($exam, $cardiology, 'DEMO1');
+    PublicCache::flush();
+
+    $this->get('/')->assertOk()->assertInertia(fn (Assert $page) => $page->where('sample.source', 'demo'))
+        ->assertSee('A real question from the free demo');
+
+    sampleQuestion($exam, $cardiology, 'SAMPLE1', demo: false)->update(['is_sample' => true]);
+    PublicCache::flush();
+
+    $this->get('/')->assertOk()->assertInertia(fn (Assert $page) => $page->where('sample.source', 'sample'))
+        ->assertSee('A real question from our free sample questions')
+        ->assertDontSee('A real question from the free demo');
+});

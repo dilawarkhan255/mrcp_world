@@ -58,7 +58,7 @@ function label(item: NavigatorItem): string {
         <nav
             ref="list"
             aria-label="Question navigator"
-            class="mw-sidebar-scroll relative grid grid-cols-6 content-start gap-1.5 overflow-y-auto overscroll-contain pr-1 sm:grid-cols-8 lg:grid-cols-6"
+            class="mw-sidebar-scroll relative grid grid-cols-[repeat(auto-fill,minmax(2rem,1fr))] content-start gap-1.5 overflow-y-auto overscroll-contain pr-1"
             :class="tall ? 'max-h-[calc(100vh-14rem)]' : 'max-h-[15rem]'"
         >
             <Link

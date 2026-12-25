@@ -5,7 +5,7 @@ import type { LandingSample } from '@/types/landing';
 import { ArrowRight, BookMarked, Check } from 'lucide-vue-next';
 
 /**
- * A real free-demo MCQ with its correct answer and the start of its explanation
+ * A real sample (or, as a fallback, free-demo) MCQ with its correct answer and the start of its explanation
  * (LandingController::sample), so a visitor sees the quality before signing up.
  */
 defineProps<{ sample: LandingSample }>();
@@ -15,7 +15,9 @@ const copy = landingCopy.sample;
     <section id="sample" class="scroll-mt-24 border-y border-border/60 bg-white py-12 md:py-16">
         <div class="mx-auto w-full max-w-[1280px] px-5 md:px-8">
             <div class="mx-auto max-w-2xl text-center">
-                <p class="text-xs font-semibold uppercase tracking-widest text-dark-teal">{{ copy.eyebrow }}</p>
+                <p class="text-xs font-semibold uppercase tracking-widest text-dark-teal">
+                    {{ sample.source === 'sample' ? copy.eyebrowSample : copy.eyebrow }}
+                </p>
                 <h2 class="mt-3 text-3xl font-bold tracking-tight text-ink sm:text-4xl">{{ copy.heading }}</h2>
             </div>
 

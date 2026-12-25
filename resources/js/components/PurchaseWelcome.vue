@@ -36,6 +36,7 @@ const stats = computed(() =>
         ? [
               { label: 'MCQs', value: welcome.value.stats.questions, icon: ClipboardList },
               { label: 'Past papers', value: welcome.value.stats.papers, icon: FileText },
+              { label: 'Subject sets', value: welcome.value.stats.sets ?? 0, icon: FileText },
               { label: 'Chapters', value: welcome.value.stats.chapters, icon: BookOpen },
               { label: 'Atlas images', value: welcome.value.stats.images, icon: Images },
           ].filter((stat) => stat.value > 0)
@@ -83,7 +84,7 @@ const starts = [
                 <dl
                     v-if="stats.length"
                     class="grid divide-x rounded-xl border"
-                    :class="['grid-cols-1', 'grid-cols-2', 'grid-cols-3', 'grid-cols-4'][stats.length - 1]"
+                    :class="['grid-cols-1', 'grid-cols-2', 'grid-cols-3', 'grid-cols-4', 'grid-cols-3 sm:grid-cols-5'][stats.length - 1]"
                 >
                     <div v-for="stat in stats" :key="stat.label" class="flex flex-col-reverse items-center px-1 py-2.5 text-center">
                         <dt class="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{{ stat.label }}</dt>

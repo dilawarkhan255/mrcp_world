@@ -12,7 +12,7 @@
         </ul>
         @php($stats = (array) ($props['stats'] ?? []))
         <ul>
-            @foreach (['questions', 'papers', 'chapters', 'images'] as $key)
+            @foreach (['questions', 'papers', 'sets', 'chapters', 'images'] as $key)
                 @if (($stats[$key] ?? 0) > 0)
                     <li>{{ number_format((int) $stats[$key]) }} {{ data_get($copy, 'stats.'.$key) }}</li>
                 @endif
@@ -29,7 +29,7 @@
                 @if (! empty($exam['description']))
                     <p>{{ $exam['description'] }}</p>
                 @endif
-                <p>{{ number_format((int) $exam['question_count']) }} MCQs in {{ (int) $exam['subject_count'] }} subjects{{ $exam['paper_count'] ? ', '.(int) $exam['paper_count'].' past papers' : '' }}.</p>
+                <p>{{ number_format((int) $exam['question_count']) }} MCQs in {{ (int) $exam['subject_count'] }} subjects{{ $exam['paper_count'] ? ', '.(int) $exam['paper_count'].' dated past '.((int) $exam['paper_count'] === 1 ? 'paper' : 'papers') : '' }}{{ ($exam['set_count'] ?? 0) ? ', '.(int) $exam['set_count'].' subject sets' : '' }}.</p>
                 @if (! empty($exam['subjects']))
                     <p>Subjects: {{ implode(', ', $exam['subjects']) }}.</p>
                 @endif
@@ -53,6 +53,7 @@
     @php($sample = $props['sample'] ?? null)
     @if (is_array($sample))
         <section id="sample">
+            <p>{{ ($sample['source'] ?? 'demo') === 'sample' ? data_get($copy, 'sample.eyebrowSample') : data_get($copy, 'sample.eyebrow') }}</p>
             <h2>{{ data_get($copy, 'sample.heading') }}</h2>
             @include('prerender._sample', ['sample' => $sample])
         </section>

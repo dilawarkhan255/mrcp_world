@@ -120,26 +120,10 @@ function onBeforePrint() {
 }
 
 /*
- * Developer tools: a docked panel makes the window's outer size much larger
- * than the page. The check is cheap (two subtractions every two seconds). It
- * shows a small notice and reports it; the page stays visible.
+ * Developer tools are not detected from the window size: browser side panels and page zoom
+ * change it too and gave false alarms (removed 2026-12-26). Only the F12 / Ctrl+Shift+I/J/C
+ * shortcuts are blocked (onKeyDown).
  */
-let devtoolsTimer: number | undefined;
-let devtoolsNotice: HTMLElement | null = null;
-function checkDevtools() {
-    const open = window.outerWidth - window.innerWidth > 160 || window.outerHeight - window.innerHeight > 200;
-    if (open && !devtoolsNotice) {
-        devtoolsNotice = document.createElement('div');
-        devtoolsNotice.setAttribute('role', 'status');
-        devtoolsNotice.className = 'mw-devtools-notice';
-        devtoolsNotice.textContent = 'Developer tools are not allowed on this site. This visit has been recorded.';
-        document.body.appendChild(devtoolsNotice);
-        report('devtools');
-    } else if (!open && devtoolsNotice) {
-        devtoolsNotice.remove();
-        devtoolsNotice = null;
-    }
-}
 
 /*
  * Watermark: a fixed layer over the page with the student's email, ID, date and
@@ -217,7 +201,6 @@ export function useContentProtection(enabled: Ref<boolean>, watermark: Ref<strin
         document.addEventListener('keyup', onKeyUp, true);
         window.addEventListener('blur', onBlur);
         window.addEventListener('beforeprint', onBeforePrint);
-        devtoolsTimer = window.setInterval(checkDevtools, 2000);
         document.documentElement.classList.add('content-protected');
         signedIn = !!watermark.value;
         startWatermark(watermark.value);
@@ -229,9 +212,6 @@ export function useContentProtection(enabled: Ref<boolean>, watermark: Ref<strin
         document.removeEventListener('keyup', onKeyUp, true);
         window.removeEventListener('blur', onBlur);
         window.removeEventListener('beforeprint', onBeforePrint);
-        window.clearInterval(devtoolsTimer);
-        devtoolsNotice?.remove();
-        devtoolsNotice = null;
         document.documentElement.classList.remove('content-protected');
         signedIn = false;
         stopWatermark();

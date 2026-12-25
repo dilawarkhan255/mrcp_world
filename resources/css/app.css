@@ -318,24 +318,6 @@
             font-size: 14pt;
         }
     }
-    /* A short notice while the developer tools are open (useContentProtection); the page stays visible. */
-    .mw-devtools-notice {
-        position: fixed;
-        top: 0.75rem;
-        left: 50%;
-        z-index: 2147483647;
-        transform: translateX(-50%);
-        max-width: calc(100vw - 2rem);
-        border-radius: 0.5rem;
-        padding: 0.5rem 1rem;
-        font:
-            500 13px/1.4 Inter,
-            system-ui,
-            sans-serif;
-        color: #fff;
-        background: #b91c1c;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-    }
 }
 
 @layer components {
@@ -1306,4 +1288,23 @@ select:disabled,
 /* The exam switcher's cap (a large menu button with no padding when closed): centred like the other icons. */
 .group[data-collapsible='icon'] [data-sidebar='menu-button'][data-size='lg'] {
     justify-content: center;
+}
+
+/* Exam readiness (ReadinessCard.vue): the ring beside its text, or above it when the card is narrow
+   (a container query, so it follows the card's width in the dashboard grid, not the window). */
+.mw-readiness {
+    container-type: inline-size;
+}
+.mw-readiness-head {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+}
+@container (max-width: 22rem) {
+    .mw-readiness-head {
+        flex-direction: column;
+        align-items: center;
+        gap: 0.75rem;
+        text-align: center;
+    }
 }

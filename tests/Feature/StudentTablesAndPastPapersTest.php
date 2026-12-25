@@ -1,10 +1,12 @@
 <?php
 
 use App\Filament\Resources\PastPaperResource\Pages\ManagePastPapers;
+use App\Models\Category;
 use App\Models\Exam;
 use App\Models\PastPaper;
 use App\Models\PracticeSession;
 use App\Models\Qbank;
+use App\Models\Question;
 use App\Models\User;
 use Database\Seeders\ExamSeeder;
 use Database\Seeders\PlanSeeder;
@@ -99,13 +101,17 @@ it('uploads a cover image and sitting for a past paper and shows them to student
     expect($paper->sitting)->toBe('January')->and($paper->image_path)->toStartWith(PastPaper::IMAGE_DIRECTORY.'/');
     Storage::disk('public')->assertExists((string) $paper->image_path);
 
+    // A paper is listed once it holds a published MCQ.
+    $category = Category::create(['exam_id' => $this->mrcp1->id, 'name' => 'Cardiology', 'slug' => 'cardiology-jan']);
+    Question::create(['exam_id' => $this->mrcp1->id, 'category_id' => $category->id, 'past_paper_id' => $paper->id, 'code' => 'JAN-1', 'is_published' => true,
+        'body' => 'Question text for an automated test', 'options' => ['A' => 'One', 'B' => 'Two'], 'correct_option' => 'A']);
     grantAccess($this->student, Qbank::where('slug', 'qbank-1')->firstOrFail());
     $this->actingAs($this->student)->withSession(['exam_id' => $this->mrcp1->id])
         ->get('/questions/past-papers')
         ->assertInertia(fn (Assert $page) => $page
-            ->where('papers.data.0.sitting', 'January')
-            ->where('papers.data.0.description', 'Recalled questions from the January diet.')
-            ->where('papers.data.0.image_url', $paper->imageUrl()));
+            ->where('papers.0.sitting', 'January')
+            ->where('papers.0.description', 'Recalled questions from the January diet.')
+            ->where('papers.0.image_url', $paper->imageUrl()));
 });
 
 it('refuses a past paper image path outside the cover folder', function () {

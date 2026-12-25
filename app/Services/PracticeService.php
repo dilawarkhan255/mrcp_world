@@ -311,7 +311,7 @@ class PracticeService
             ->when($examId !== null, fn ($query) => $query->where('exam_id', $examId))
             ->where('mode', PracticeSession::MODE_PRACTICE)->whereNull('completed_at')
             ->whereColumn('answered_count', '<', 'total_questions')
-            ->with(['category:id,name', 'pastPaper:id,title'])
+            ->with(['category:id,name', 'pastPaper:id,title,year'])
             ->latest('updated_at')->latest('id')->first();
     }
 
@@ -319,7 +319,7 @@ class PracticeService
     public function sessionTitle(PracticeSession $session): string
     {
         return match (true) {
-            $session->pastPaper !== null => $session->pastPaper->title,
+            $session->pastPaper !== null => $session->pastPaper->displayTitle(),
             $session->category !== null => $session->category->name.($session->source === self::SOURCE_PAST ? ' · past papers' : ''),
             default => 'Mixed practice',
         };

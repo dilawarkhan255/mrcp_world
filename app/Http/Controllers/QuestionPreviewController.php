@@ -21,7 +21,7 @@ class QuestionPreviewController extends Controller
 {
     public function __invoke(Request $request, int $question): Response
     {
-        $model = Question::withTrashed()->with(['category:id,name', 'pastPaper:id,title,is_published', 'exam:id,name'])->findOrFail($question);
+        $model = Question::withTrashed()->with(['category:id,name', 'pastPaper:id,title,year,is_published', 'exam:id,name'])->findOrFail($question);
         abort_unless($request->user()?->can('view', $model), 403);
 
         $snapshot = app(PracticeService::class)->snapshot($model);
@@ -44,7 +44,7 @@ class QuestionPreviewController extends Controller
                 'exam' => $model->exam?->name,
                 'published' => (bool) $model->is_published && ($model->pastPaper === null || $model->pastPaper->is_published),
                 'archived' => $model->trashed(),
-                'paper' => $model->pastPaper?->title,
+                'paper' => $model->pastPaper?->displayTitle(),
             ],
             'result' => [
                 'is_correct' => true,

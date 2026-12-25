@@ -15,6 +15,7 @@ use App\Services\PracticeService;
 use App\Services\SimilarQuestions;
 use App\Services\SubscriptionService;
 use App\Support\CurrentExam;
+use App\Support\SubjectNames;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -60,13 +61,36 @@ class PracticeController extends Controller
                 ->whereHas('questions', $pastPapers = fn ($query) => $query->published()->whereNotNull('past_paper_id'))
                 ->withCount(['questions' => $pastPapers])
                 ->orderBy('sort_order')->orderBy('name')->simplePaginate(60, ['*'], 'subjects')->withQueryString(),
-            'papers' => PastPaper::where('exam_id', $exam->id)->where('is_published', true)->withCount(['questions' => fn ($query) => $query->published()])->orderByDesc('year')->orderByDesc('id')
-                ->simplePaginate(60, ['id', 'title', 'year', 'sitting', 'description', 'image_path'])->withQueryString()
-                ->through(fn (PastPaper $paper): array => [
-                    'id' => $paper->id, 'title' => $paper->title, 'year' => $paper->year, 'sitting' => $paper->sitting,
-                    'description' => $paper->description, 'image_url' => $paper->imageUrl(), 'questions_count' => (int) $paper->getAttribute('questions_count'),
-                ]),
+            ...$this->paperLists($exam->id),
         ]);
+    }
+
+    /**
+     * The exam's published papers with a published MCQ, split into real dated papers (newest
+     * first) and subject-wise sets (in their list order). Placeholder years are never shown.
+     *
+     * @return array{papers: list<array<string, mixed>>, sets: list<array<string, mixed>>}
+     */
+    private function paperLists(int $examId): array
+    {
+        $papers = PastPaper::where('exam_id', $examId)->where('is_published', true)
+            ->withCount(['questions' => fn ($query) => $query->published()])
+            ->get(['id', 'title', 'year', 'sitting', 'description', 'image_path'])
+            ->filter(fn (PastPaper $paper): bool => (int) $paper->getAttribute('questions_count') > 0);
+        $row = fn (PastPaper $paper): array => [
+            'id' => $paper->id, 'title' => $paper->displayTitle(), 'year' => $paper->realYear(), 'sitting' => $paper->sitting,
+            'description' => $paper->description, 'image_url' => $paper->imageUrl(), 'questions_count' => (int) $paper->getAttribute('questions_count'),
+        ];
+        [$dated, $sets] = $papers->partition(fn (PastPaper $paper): bool => $paper->isDated());
+
+        return [
+            'papers' => $dated->sortBy([fn (PastPaper $a, PastPaper $b): int => $b->realYear() <=> $a->realYear(), fn (PastPaper $a, PastPaper $b): int => $b->id <=> $a->id])
+                ->map($row)->values()->all(),
+            'sets' => $sets->sortBy([
+                fn (PastPaper $a, PastPaper $b): int => (SubjectNames::tidy((string) $a->title)['number'] ?? PHP_INT_MAX) <=> (SubjectNames::tidy((string) $b->title)['number'] ?? PHP_INT_MAX),
+                fn (PastPaper $a, PastPaper $b): int => strcasecmp($a->displayTitle(), $b->displayTitle()),
+            ])->map($row)->values()->all(),
+        ];
     }
 
     public function store(Request $request, PracticeService $practice): RedirectResponse

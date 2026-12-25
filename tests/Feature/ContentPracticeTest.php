@@ -115,7 +115,7 @@ it('shows published content only and rejects cross-exam session filters', functi
     $paper = PastPaper::create(['exam_id' => $this->exam->id, 'title' => 'Hidden paper', 'slug' => 'hidden', 'year' => 2025]);
     contentQuestion($this->exam, $this->category, ['past_paper_id' => $paper->id]);
     $this->get('/questions/bank')->assertInertia(fn (Assert $page) => $page->where('availableQuestions', 1)->where('categories.data.0.questions_count', 1));
-    $this->get('/questions/past-papers')->assertInertia(fn (Assert $page) => $page->has('papers.data', 0));
+    $this->get('/questions/past-papers')->assertInertia(fn (Assert $page) => $page->has('papers', 0));
     $otherCategory = Category::factory()->create();
     $this->post('/questions/sessions', ['count' => 10, 'category_id' => $otherCategory->id])->assertSessionHasErrors('category_id');
     $this->post('/questions/sessions', ['count' => PracticeService::MAX_QUESTIONS + 1])->assertSessionHasErrors('count');

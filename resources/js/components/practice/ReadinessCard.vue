@@ -31,7 +31,7 @@ const progress = computed(() => Math.min(100, Math.round((props.readiness.answer
 </script>
 
 <template>
-    <section class="rounded-xl border bg-card p-5 shadow-sm" aria-labelledby="readiness-title">
+    <section class="mw-readiness rounded-xl border bg-card p-5 shadow-sm" aria-labelledby="readiness-title">
         <div class="flex items-center justify-between gap-3">
             <h2 id="readiness-title" class="flex items-center gap-2 text-sm font-semibold">
                 <Gauge class="size-4 text-primary" aria-hidden="true" />Exam readiness
@@ -40,7 +40,7 @@ const progress = computed(() => Math.min(100, Math.round((props.readiness.answer
         </div>
 
         <template v-if="readiness.ready">
-            <div class="mt-4 flex items-center gap-5">
+            <div class="mw-readiness-head mt-4">
                 <div class="relative size-28 shrink-0">
                     <svg viewBox="0 0 100 100" class="size-full -rotate-90" aria-hidden="true">
                         <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="9" class="text-muted" />

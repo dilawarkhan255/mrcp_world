@@ -55,7 +55,7 @@ it('counts past paper questions per subject on the past papers page', function (
             ->component('questions/Papers')
             ->where('subjects.data.0.slug', 'cardiology')
             ->where('subjects.data.0.questions_count', 2)
-            ->has('papers.data', 1)
+            ->has('papers', 1)
         );
 });
 

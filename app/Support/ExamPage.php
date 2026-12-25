@@ -80,9 +80,11 @@ final class ExamPage
             ->map(fn (Category $category): array => ['name' => $category->name, 'questions' => (int) $counts[$category->id]])
             ->values()->all();
 
+        $papers = PastPaper::counts($contentIds);
         $stats = [
             'questions' => Question::published()->whereIn('exam_id', $contentIds)->count(),
-            'papers' => PastPaper::where('is_published', true)->whereIn('exam_id', $contentIds)->count(),
+            'papers' => $papers['papers'],
+            'sets' => $papers['sets'],
             'subjects' => count($subjects),
             'chapters' => TextbookChapter::published()->whereIn('exam_id', $contentIds)->count(),
             'images' => AtlasImage::published()->where(fn ($query) => $query->whereNull('qbank_id')->orWhere('qbank_id', $qbank->id))->count(),
@@ -113,7 +115,7 @@ final class ExamPage
     /**
      * Questions people search for, answered from the real data only.
      *
-     * @param  array{questions: int, papers: int, subjects: int, chapters: int, images: int}  $stats
+     * @param  array{questions: int, papers: int, sets: int, subjects: int, chapters: int, images: int}  $stats
      * @param  list<array{duration: string, price: string}>  $plans
      * @return list<array{q: string, a: string}>
      */
@@ -123,7 +125,8 @@ final class ExamPage
         $faq = [];
         if ($stats['questions'] > 0) {
             $faq[] = ['q' => "How many MRCP {$part} questions are there?", 'a' => $number($stats['questions'])." exam-style MCQs with full explanations, across {$stats['subjects']} subjects"
-                .($stats['papers'] > 0 ? ', including '.$number($stats['papers']).' past paper sets' : '').'.'];
+                .($stats['papers'] > 0 ? ', including '.$number($stats['papers']).' dated past '.($stats['papers'] === 1 ? 'paper' : 'papers') : '')
+                .($stats['sets'] > 0 ? ($stats['papers'] > 0 ? ' and ' : ', including ').$number($stats['sets']).' subject sets of past paper MCQs' : '').'.'];
         }
         // The official format (thefederation.uk, read 2026-12-26), the same for Part 1 and Part 2.
         $faq[] = ['q' => "What is the MRCP {$part} exam format?", 'a' => 'Two papers of 100 best-of-five MCQs, three hours each. Our full mock exam is built the same way, with the official subject mix.'];
