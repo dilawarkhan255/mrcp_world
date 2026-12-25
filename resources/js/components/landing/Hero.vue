@@ -20,7 +20,6 @@ const figures = computed(() =>
         ? [
               { value: props.stats.questions, label: landingCopy.stats.questions },
               { value: props.stats.papers, label: landingCopy.stats.papers },
-              { value: props.stats.sets ?? 0, label: landingCopy.stats.sets },
               { value: props.stats.chapters, label: landingCopy.stats.chapters },
               { value: props.stats.images, label: landingCopy.stats.images },
           ].filter((figure) => figure.value > 0)

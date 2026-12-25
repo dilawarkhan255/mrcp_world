@@ -12,7 +12,7 @@
         </ul>
         @php($stats = (array) ($props['stats'] ?? []))
         <ul>
-            @foreach (['questions', 'papers', 'sets', 'chapters', 'images'] as $key)
+            @foreach (['questions', 'papers', 'chapters', 'images'] as $key)
                 @if (($stats[$key] ?? 0) > 0)
                     <li>{{ number_format((int) $stats[$key]) }} {{ data_get($copy, 'stats.'.$key) }}</li>
                 @endif
