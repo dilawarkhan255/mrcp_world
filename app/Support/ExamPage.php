@@ -82,7 +82,7 @@ final class ExamPage
 
         $stats = [
             'questions' => Question::published()->whereIn('exam_id', $contentIds)->count(),
-            'papers' => PastPaper::where('is_published', true)->whereIn('exam_id', $contentIds)->count(),
+            'papers' => PastPaper::listed()->whereIn('exam_id', $contentIds)->count(),
             'paper_questions' => array_sum(PastPaper::questionCounts($contentIds)),
             'subjects' => count($subjects),
             'chapters' => TextbookChapter::published()->whereIn('exam_id', $contentIds)->count(),

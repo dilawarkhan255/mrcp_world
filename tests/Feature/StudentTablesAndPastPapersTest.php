@@ -1,11 +1,14 @@
 <?php
 
 use App\Filament\Resources\PastPaperResource\Pages\ManagePastPapers;
+use App\Models\Category;
 use App\Models\Exam;
 use App\Models\PastPaper;
 use App\Models\PracticeSession;
 use App\Models\Qbank;
+use App\Models\Question;
 use App\Models\User;
+use App\Support\PublicCache;
 use Database\Seeders\ExamSeeder;
 use Database\Seeders\PlanSeeder;
 use Database\Seeders\RoleSeeder;
@@ -22,6 +25,14 @@ function tableSession(User $user, Exam $exam, array $overrides = []): PracticeSe
         'user_id' => $user->id, 'exam_id' => $exam->id, 'mode' => PracticeSession::MODE_PRACTICE,
         'total_questions' => 10, 'answered_count' => 4, 'correct_count' => 3,
     ], $overrides));
+}
+
+function paperQuestion(Exam $exam, PastPaper $paper, string $code, bool $published = true): Question
+{
+    $category = Category::firstOrCreate(['exam_id' => $exam->id, 'slug' => 'cardiology-papers'], ['name' => 'Cardiology']);
+
+    return Question::create(['exam_id' => $exam->id, 'category_id' => $category->id, 'past_paper_id' => $paper->id, 'code' => $code, 'is_published' => $published,
+        'body' => 'Question text for an automated test', 'options' => ['A' => 'One', 'B' => 'Two'], 'correct_option' => 'A']);
 }
 
 beforeEach(function () {
@@ -99,6 +110,8 @@ it('uploads a cover image and sitting for a past paper and shows them to student
     expect($paper->sitting)->toBe('January')->and($paper->image_path)->toStartWith(PastPaper::IMAGE_DIRECTORY.'/');
     Storage::disk('public')->assertExists((string) $paper->image_path);
 
+    // A paper is listed once it holds a published MCQ.
+    paperQuestion($this->mrcp1, $paper, 'JAN-1');
     grantAccess($this->student, Qbank::where('slug', 'qbank-1')->firstOrFail());
     $this->actingAs($this->student)->withSession(['exam_id' => $this->mrcp1->id])
         ->get('/questions/past-papers')
@@ -118,4 +131,22 @@ it('shows the sidebar toggle in the admin top bar on every screen size', functio
     $this->actingAs($this->admin)->get('/admin')->assertOk()
         ->assertSee('mw-topbar-toggle', false)
         ->assertSee('.mw-topbar-btn.mw-topbar-toggle', false);
+});
+
+it('hides a paper with no published MCQ from students and from the public counts', function () {
+    $full = PastPaper::create(['exam_id' => $this->mrcp1->id, 'title' => 'Full paper', 'slug' => 'full', 'year' => 2026, 'is_published' => true]);
+    $empty = PastPaper::create(['exam_id' => $this->mrcp1->id, 'title' => 'Empty paper', 'slug' => 'empty', 'year' => 2000, 'is_published' => true]);
+    $draftOnly = PastPaper::create(['exam_id' => $this->mrcp1->id, 'title' => 'Draft only', 'slug' => 'draft-only', 'year' => 2025, 'is_published' => true]);
+    paperQuestion($this->mrcp1, $full, 'FULL-1');
+    paperQuestion($this->mrcp1, $draftOnly, 'DRAFT-1', published: false);
+
+    grantAccess($this->student, $this->mrcp1->qbank_id);
+    $this->actingAs($this->student)->withSession(['exam_id' => $this->mrcp1->id])
+        ->get('/questions/past-papers')
+        ->assertInertia(fn (Assert $page) => $page->has('papers.data', 1)->where('papers.data.0.id', $full->id));
+
+    expect(PastPaper::listed()->pluck('id')->all())->toBe([$full->id]);
+    auth()->logout();
+    PublicCache::flush();
+    $this->get('/')->assertInertia(fn (Assert $page) => $page->where('stats.papers', 1));
 });

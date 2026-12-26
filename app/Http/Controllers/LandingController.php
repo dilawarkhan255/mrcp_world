@@ -60,7 +60,7 @@ class LandingController extends Controller
         // (an upload named after the paper) is not one students open in the bank.
         $subjects = Question::published()->whereIn('exam_id', $contentIds)->whereNotNull('category_id')->whereNull('past_paper_id')
             ->groupBy('exam_id')->selectRaw('exam_id, COUNT(DISTINCT category_id) AS total')->pluck('total', 'exam_id');
-        $papers = PastPaper::where('is_published', true)->whereIn('exam_id', $contentIds)
+        $papers = PastPaper::listed()->whereIn('exam_id', $contentIds)
             ->groupBy('exam_id')->selectRaw('exam_id, COUNT(*) AS total')->pluck('total', 'exam_id');
         $paperQuestions = PastPaper::questionCounts($contentIds);
         // An exam that shares another exam's bank shows that bank's count. One grouped query for every exam.
@@ -226,7 +226,7 @@ class LandingController extends Controller
 
         return [
             'questions' => Question::published()->whereIn('exam_id', $exams)->count(),
-            'papers' => PastPaper::where('is_published', true)->whereIn('exam_id', $exams)->count(),
+            'papers' => PastPaper::listed()->whereIn('exam_id', $exams)->count(),
             'paper_questions' => array_sum(PastPaper::questionCounts($exams)),
             'chapters' => TextbookChapter::published()->whereIn('exam_id', $exams)->count(),
             'images' => AtlasImage::published()->count(),

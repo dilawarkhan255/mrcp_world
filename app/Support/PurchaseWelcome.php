@@ -55,7 +55,7 @@ final class PurchaseWelcome
             'ends_at' => $subscription->ends_at?->toFormattedDateString(),
             'stats' => [
                 'questions' => Question::published()->whereIn('exam_id', $exams)->count(),
-                'papers' => PastPaper::where('is_published', true)->whereIn('exam_id', $exams)->count(),
+                'papers' => PastPaper::listed()->whereIn('exam_id', $exams)->count(),
                 'chapters' => TextbookChapter::published()->whereIn('exam_id', $exams)->count(),
                 'images' => AtlasImage::published()->where(fn ($query) => $query->whereNull('qbank_id')->orWhere('qbank_id', $subscription->qbank_id))->count(),
             ],

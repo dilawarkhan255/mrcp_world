@@ -50,7 +50,7 @@ class LlmsTxtController extends Controller
         ];
         $contentIds = $exams->map(fn (Exam $exam): int => $exam->contentId())->unique()->values();
         $lines[] = '- '.number_format(Question::published()->whereIn('exam_id', $contentIds)->count()).' exam-style MCQs with detailed explanations, key points and memory aids';
-        $lines[] = '- '.PastPaper::where('is_published', true)->whereIn('exam_id', $contentIds)->count().' past papers of MCQs';
+        $lines[] = '- '.PastPaper::listed()->whereIn('exam_id', $contentIds)->count().' past papers of MCQs';
         $lines[] = '- '.TextbookChapter::published()->whereIn('exam_id', $contentIds)->count().' extended textbook chapters, by subject';
         $lines[] = '- '.number_format(AtlasImage::published()->count()).' clinical pictures in the Image Atlas';
         $lines[] = '- Timed mock exams, including a full exam of two 100-MCQ, 3-hour papers with the official subject mix';

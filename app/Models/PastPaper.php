@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -16,6 +17,17 @@ class PastPaper extends Model
     public const IMAGE_DISK = 'public';
 
     public const IMAGE_DIRECTORY = 'past-papers';
+
+    /**
+     * Papers students see: published, with at least one published MCQ (an empty paper is hidden and not counted).
+     *
+     * @param  Builder<PastPaper>  $query
+     * @return Builder<PastPaper>
+     */
+    public function scopeListed(Builder $query): Builder
+    {
+        return $query->where('is_published', true)->whereHas('questions', fn ($questions) => $questions->published());
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

@@ -60,7 +60,7 @@ class PracticeController extends Controller
                 ->whereHas('questions', $pastPapers = fn ($query) => $query->published()->whereNotNull('past_paper_id'))
                 ->withCount(['questions' => $pastPapers])
                 ->orderBy('sort_order')->orderBy('name')->simplePaginate(60, ['*'], 'subjects')->withQueryString(),
-            'papers' => PastPaper::where('exam_id', $exam->id)->where('is_published', true)->withCount(['questions' => fn ($query) => $query->published()])->orderByDesc('year')->orderByDesc('id')
+            'papers' => PastPaper::listed()->where('exam_id', $exam->id)->withCount(['questions' => fn ($query) => $query->published()])->orderByDesc('year')->orderByDesc('id')
                 ->simplePaginate(60, ['id', 'title', 'year', 'sitting', 'description', 'image_path'])->withQueryString()
                 ->through(fn (PastPaper $paper): array => [
                     'id' => $paper->id, 'title' => $paper->title, 'year' => $paper->year, 'sitting' => $paper->sitting,
