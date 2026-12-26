@@ -18,7 +18,7 @@ const props = defineProps<{
     exam: { name: string; slug: string };
     qbank: string;
     page: string;
-    stats: { questions: number; papers: number; subjects: number; chapters: number; images: number };
+    stats: { questions: number; papers: number; paper_questions?: number; subjects: number; chapters: number; images: number };
     demo: number;
     subjects: { name: string; questions: number }[];
     plans: { duration: string; price: string }[];
@@ -34,7 +34,7 @@ function rounded(value: number): string {
 const figures = computed(() =>
     [
         { value: props.stats.questions, label: 'MCQs with full explanations' },
-        { value: props.stats.papers, label: 'Past paper sets' },
+        { value: props.stats.paper_questions ?? 0, label: 'Past paper MCQs' },
         { value: props.stats.subjects, label: 'Subjects' },
         { value: props.stats.chapters, label: 'Textbook chapters' },
     ].filter((figure) => figure.value > 0),

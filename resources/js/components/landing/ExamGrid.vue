@@ -5,7 +5,7 @@ import type { LandingExam, LandingPlan, LandingPlanGroup } from '@/types/landing
 import { ArrowRight, BookOpen, FileText, Layers, PlayCircle } from 'lucide-vue-next';
 
 /**
- * "Choose your exam": one card per exam with its real totals (MCQs, past papers, subjects),
+ * "Choose your exam": one card per exam with its real totals (MCQs, past paper MCQs, subjects),
  * a few of its subjects, the lowest real price of its Qbank, a demo and a sign-up button.
  */
 const props = defineProps<{ exams: LandingExam[]; plans?: LandingPlanGroup[] }>();
@@ -30,7 +30,7 @@ function art(exam: LandingExam): 'ecg' | 'film' {
 function figures(exam: LandingExam): { icon: typeof Layers; value: number; label: string }[] {
     return [
         { icon: Layers, value: exam.question_count, label: copy.mcqs },
-        { icon: FileText, value: exam.paper_count ?? 0, label: copy.papers },
+        { icon: FileText, value: exam.paper_question_count ?? 0, label: copy.papers },
         { icon: BookOpen, value: exam.subject_count ?? 0, label: copy.subjects },
     ].filter((figure) => figure.value > 0);
 }

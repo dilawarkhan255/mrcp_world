@@ -7,7 +7,7 @@ import { computed } from 'vue';
 
 /**
  * The centred hero of the original landing design: badge, title, one paragraph and
- * two buttons, four true promises, then a line of real totals (MCQs, past papers, chapters, pictures).
+ * two buttons, four true promises, then a line of real totals (MCQs, past paper MCQs, chapters, pictures).
  */
 const props = defineProps<{ demoSlug: string | null; stats?: LandingStats | null; samplesHref?: string | null }>();
 const copy = landingCopy.hero;
@@ -19,7 +19,7 @@ const figures = computed(() =>
     props.stats
         ? [
               { value: props.stats.questions, label: landingCopy.stats.questions },
-              { value: props.stats.papers, label: landingCopy.stats.papers },
+              { value: props.stats.paper_questions ?? 0, label: landingCopy.stats.papers },
               { value: props.stats.chapters, label: landingCopy.stats.chapters },
               { value: props.stats.images, label: landingCopy.stats.images },
           ].filter((figure) => figure.value > 0)

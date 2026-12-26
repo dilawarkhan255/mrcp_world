@@ -8,6 +8,8 @@ export interface LandingExam {
     /** Subjects with published MCQs, and published past papers, of the exam's bank. */
     subject_count?: number;
     paper_count?: number;
+    /** Published MCQs in published past papers. */
+    paper_question_count?: number;
     /** Names of the subjects students can open, in the students' order. */
     subjects?: string[];
     /** The exam's own public page (/mrcp-part-1, /mrcp-part-2), when it has one. */
@@ -20,6 +22,8 @@ export interface LandingExam {
 export interface LandingStats {
     questions: number;
     papers: number;
+    /** Published MCQs in published past papers. */
+    paper_questions?: number;
     chapters: number;
     images: number;
 }

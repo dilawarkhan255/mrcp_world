@@ -12,9 +12,9 @@
         </ul>
         @php($stats = (array) ($props['stats'] ?? []))
         <ul>
-            @foreach (['questions', 'papers', 'chapters', 'images'] as $key)
+            @foreach (['questions' => 'questions', 'paper_questions' => 'papers', 'chapters' => 'chapters', 'images' => 'images'] as $key => $copyKey)
                 @if (($stats[$key] ?? 0) > 0)
-                    <li>{{ number_format((int) $stats[$key]) }} {{ data_get($copy, 'stats.'.$key) }}</li>
+                    <li>{{ number_format((int) $stats[$key]) }} {{ data_get($copy, 'stats.'.$copyKey) }}</li>
                 @endif
             @endforeach
         </ul>
@@ -29,7 +29,7 @@
                 @if (! empty($exam['description']))
                     <p>{{ $exam['description'] }}</p>
                 @endif
-                <p>{{ number_format((int) $exam['question_count']) }} MCQs in {{ (int) $exam['subject_count'] }} subjects{{ $exam['paper_count'] ? ', '.(int) $exam['paper_count'].' past papers' : '' }}.</p>
+                <p>{{ number_format((int) $exam['question_count']) }} MCQs in {{ (int) $exam['subject_count'] }} subjects{{ ($exam['paper_question_count'] ?? 0) ? ', '.number_format((int) $exam['paper_question_count']).' past paper MCQs' : '' }}.</p>
                 @if (! empty($exam['subjects']))
                     <p>Subjects: {{ implode(', ', $exam['subjects']) }}.</p>
                 @endif

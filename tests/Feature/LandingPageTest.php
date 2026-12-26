@@ -8,6 +8,7 @@ use App\Models\Plan;
 use App\Models\Qbank;
 use App\Models\Question;
 use App\Models\User;
+use App\Support\PublicCache;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -268,9 +269,16 @@ it('shows real totals and per-exam numbers on the landing page', function () {
     $this->get('/')->assertInertia(fn (Assert $page) => $page
         ->where('stats.questions', 2)
         ->where('stats.papers', 1)
+        ->where('stats.paper_questions', 1)
         ->where('exams.0.question_count', 2)
         ->where('exams.0.subject_count', 1)
-        ->where('exams.0.paper_count', 1));
+        ->where('exams.0.paper_count', 1)
+        ->where('exams.0.paper_question_count', 1));
+
+    // An MCQ of an unpublished paper is not a past paper MCQ students can open.
+    $paper->update(['is_published' => false]);
+    PublicCache::flush();
+    $this->get('/')->assertInertia(fn (Assert $page) => $page->where('stats.paper_questions', 0)->where('exams.0.paper_question_count', 0));
 });
 
 it('builds the floating WhatsApp chat link from the configured number or the company phone', function () {

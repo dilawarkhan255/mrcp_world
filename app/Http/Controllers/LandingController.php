@@ -46,7 +46,7 @@ class LandingController extends Controller
     /**
      * Active exams in display order with their published question count.
      *
-     * @return list<array{id: int, name: string, slug: string, description: string|null, code: string, question_count: int, subject_count: int, paper_count: int, subjects: list<string>, page: string|null}>
+     * @return list<array{id: int, name: string, slug: string, description: string|null, code: string, question_count: int, subject_count: int, paper_count: int, paper_question_count: int, subjects: list<string>, page: string|null}>
      */
     private function exams(): array
     {
@@ -62,6 +62,7 @@ class LandingController extends Controller
             ->groupBy('exam_id')->selectRaw('exam_id, COUNT(DISTINCT category_id) AS total')->pluck('total', 'exam_id');
         $papers = PastPaper::where('is_published', true)->whereIn('exam_id', $contentIds)
             ->groupBy('exam_id')->selectRaw('exam_id, COUNT(*) AS total')->pluck('total', 'exam_id');
+        $paperQuestions = PastPaper::questionCounts($contentIds);
         // An exam that shares another exam's bank shows that bank's count. One grouped query for every exam.
         $counts = Question::published()
             ->whereIn('exam_id', $exams->map(fn (Exam $exam): int => $exam->contentId())->unique()->values())
@@ -86,6 +87,7 @@ class LandingController extends Controller
             'question_count' => (int) ($counts[$exam->contentId()] ?? 0),
             'subject_count' => (int) ($subjects[$exam->contentId()] ?? 0),
             'paper_count' => (int) ($papers[$exam->contentId()] ?? 0),
+            'paper_question_count' => $paperQuestions[$exam->contentId()] ?? 0,
             'subjects' => $subjectNames->get($exam->contentId(), collect())->pluck('name')->values()->all(),
             'page' => ExamPage::urlFor($exam->qbank?->slug),
             'samples' => self::samplesUrl(ExamPage::urlFor($exam->qbank?->slug)),
@@ -200,7 +202,7 @@ class LandingController extends Controller
     /**
      * Real totals for the landing page: what a subscriber gets today.
      *
-     * @return array{questions: int, papers: int, chapters: int, images: int}
+     * @return array{questions: int, papers: int, paper_questions: int, chapters: int, images: int}
      */
     private function stats(): array
     {
@@ -210,14 +212,14 @@ class LandingController extends Controller
     /**
      * The same real totals, for other public pages (About us).
      *
-     * @return array{questions: int, papers: int, chapters: int, images: int}
+     * @return array{questions: int, papers: int, paper_questions: int, chapters: int, images: int}
      */
     public static function totals(): array
     {
         return PublicCache::remember('totals', fn (): array => self::countTotals());
     }
 
-    /** @return array{questions: int, papers: int, chapters: int, images: int} */
+    /** @return array{questions: int, papers: int, paper_questions: int, chapters: int, images: int} */
     private static function countTotals(): array
     {
         $exams = Exam::where('is_active', true)->get(['id', 'content_exam_id'])->map(fn (Exam $exam): int => $exam->contentId())->unique()->values();
@@ -225,6 +227,7 @@ class LandingController extends Controller
         return [
             'questions' => Question::published()->whereIn('exam_id', $exams)->count(),
             'papers' => PastPaper::where('is_published', true)->whereIn('exam_id', $exams)->count(),
+            'paper_questions' => array_sum(PastPaper::questionCounts($exams)),
             'chapters' => TextbookChapter::published()->whereIn('exam_id', $exams)->count(),
             'images' => AtlasImage::published()->count(),
         ];

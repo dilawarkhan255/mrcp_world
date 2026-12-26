@@ -83,6 +83,7 @@ final class ExamPage
         $stats = [
             'questions' => Question::published()->whereIn('exam_id', $contentIds)->count(),
             'papers' => PastPaper::where('is_published', true)->whereIn('exam_id', $contentIds)->count(),
+            'paper_questions' => array_sum(PastPaper::questionCounts($contentIds)),
             'subjects' => count($subjects),
             'chapters' => TextbookChapter::published()->whereIn('exam_id', $contentIds)->count(),
             'images' => AtlasImage::published()->where(fn ($query) => $query->whereNull('qbank_id')->orWhere('qbank_id', $qbank->id))->count(),
@@ -113,7 +114,7 @@ final class ExamPage
     /**
      * Questions people search for, answered from the real data only.
      *
-     * @param  array{questions: int, papers: int, subjects: int, chapters: int, images: int}  $stats
+     * @param  array{questions: int, papers: int, paper_questions: int, subjects: int, chapters: int, images: int}  $stats
      * @param  list<array{duration: string, price: string}>  $plans
      * @return list<array{q: string, a: string}>
      */

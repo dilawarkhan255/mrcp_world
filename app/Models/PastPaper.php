@@ -57,4 +57,20 @@ class PastPaper extends Model
     {
         return $this->hasMany(Question::class);
     }
+
+    /**
+     * Published MCQs in published papers, per exam id: the "Past paper MCQs" figure of the public pages.
+     *
+     * @param  iterable<int>  $examIds
+     * @return array<int, int>
+     */
+    public static function questionCounts(iterable $examIds): array
+    {
+        $ids = collect($examIds)->values()->all();
+
+        return Question::published()->whereIn('exam_id', $ids)
+            ->whereHas('pastPaper', fn ($query) => $query->where('is_published', true))
+            ->groupBy('exam_id')->selectRaw('exam_id, COUNT(*) AS total')->pluck('total', 'exam_id')
+            ->map(fn ($total): int => (int) $total)->all();
+    }
 }

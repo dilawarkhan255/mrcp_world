@@ -21,7 +21,7 @@ export const landingCopy = {
         questions: (count: number): string => `${count}+ questions`,
         mcqs: 'MCQs',
         subjects: 'Subjects',
-        papers: 'Past papers',
+        papers: 'Past paper MCQs',
         from: 'From',
         includes: 'Subjects include',
         more: (count: number): string => `+${count} more`,
