@@ -105,3 +105,9 @@ it('shows only real https social links and lists them as sameAs', function () {
     $this->get('/')->assertInertia(fn (Assert $page) => $page->where('company.social', ['facebook' => 'https://facebook.com/mrcpworld']))
         ->assertSee('"sameAs":["https://facebook.com/mrcpworld"]', false);
 });
+
+it('links the Instagram icon to the owner page when no other link is set', function () {
+    expect(config('legal.social.instagram'))->toBe('https://www.instagram.com/mrcp.world/');
+
+    $this->get('/')->assertInertia(fn (Assert $page) => $page->where('company.social.instagram', 'https://www.instagram.com/mrcp.world/'));
+});
