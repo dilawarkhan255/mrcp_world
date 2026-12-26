@@ -78,13 +78,13 @@ class SubjectController extends Controller
         // The MCQs of this tab, 20 a page: the stem only. Never the topic (it often names the diagnosis),
         // the answer or the explanation: those stay hidden until the MCQ is answered.
         $list = $practice->questions($exam->id, $category->id, null, $source, $demoOnly)
-            ->with('pastPaper:id,title,year')
+            ->with('pastPaper:id,title')
             ->orderBy('code')->orderBy('id')
             ->simplePaginate(20, ['id', 'code', 'body', 'past_paper_id'])->withQueryString()
             ->through(fn (Question $question): array => [
                 'id' => $question->id,
                 'code' => $question->code,
-                'paper' => $question->pastPaper?->displayTitle(),
+                'paper' => $question->pastPaper?->title,
                 ...self::excerpt((string) $question->body),
             ]);
 

@@ -155,6 +155,8 @@ it('keeps normal practice sessions on the indexed random starting point', functi
 });
 
 it('splits a full exam into two papers from the blueprint with no question repeated', function () {
+    // The clock is set first, so the access granted below has already started at that time.
+    Carbon::setTestNow('2026-12-26 09:00:00');
     $qbank = Qbank::create(['name' => 'MRCP Part 1', 'slug' => 'qbank-1', 'is_active' => true]);
     $this->exam->update(['qbank_id' => $qbank->id]);
     grantAccess($this->user, $qbank);
@@ -170,7 +172,6 @@ it('splits a full exam into two papers from the blueprint with no question repea
         'student.mocks.full_exam.minutes_per_paper' => 60,
         'student.mocks.full_exam.blueprints.qbank-1' => ['Cardiology' => 6, 'Nephrology' => 4],
     ]);
-    Carbon::setTestNow('2026-12-26 09:00:00');
 
     $this->actingAs($this->user)->withSession(['exam_id' => $this->exam->id])
         ->post('/questions/mocks/full')->assertRedirect();
