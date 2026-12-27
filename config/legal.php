@@ -34,7 +34,8 @@ return [
     | full https:// addresses are used. Never put a made-up page here.
     */
     'social' => [
-        'facebook' => env('SOCIAL_FACEBOOK_URL'),
+        // The owner's page (given 2026-12-27); SOCIAL_FACEBOOK_URL replaces it.
+        'facebook' => env('SOCIAL_FACEBOOK_URL', 'https://www.facebook.com/profile.php?id=61598223686615'),
         // The owner's page (given 2026-12-26); SOCIAL_INSTAGRAM_URL replaces it.
         'instagram' => env('SOCIAL_INSTAGRAM_URL', 'https://www.instagram.com/mrcp.world/'),
         'linkedin' => env('SOCIAL_LINKEDIN_URL'),

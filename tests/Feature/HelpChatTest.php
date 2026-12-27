@@ -106,8 +106,10 @@ it('shows only real https social links and lists them as sameAs', function () {
         ->assertSee('"sameAs":["https://facebook.com/mrcpworld"]', false);
 });
 
-it('links the Instagram icon to the owner page when no other link is set', function () {
-    expect(config('legal.social.instagram'))->toBe('https://www.instagram.com/mrcp.world/');
+it('links the Facebook and Instagram icons to the owner pages when no other link is set', function () {
+    expect(config('legal.social.instagram'))->toBe('https://www.instagram.com/mrcp.world/')
+        ->and(config('legal.social.facebook'))->toBe('https://www.facebook.com/profile.php?id=61598223686615');
 
-    $this->get('/')->assertInertia(fn (Assert $page) => $page->where('company.social.instagram', 'https://www.instagram.com/mrcp.world/'));
+    $this->get('/')->assertInertia(fn (Assert $page) => $page->where('company.social.instagram', 'https://www.instagram.com/mrcp.world/')
+        ->where('company.social.facebook', 'https://www.facebook.com/profile.php?id=61598223686615'));
 });
