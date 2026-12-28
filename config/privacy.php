@@ -49,8 +49,8 @@ return [
             'body' => 'To see which countries and links bring visitors and subscribers, we record each visitor once a day: the country (worked out on our own server from your IP address, which we do not store or send to anyone), the website or link that brought you (for example Google or WhatsApp), the first page you opened and whether you use a phone, tablet or computer. The visitor is a code that changes every day, so these records cannot follow you from day to day or identify you. When you create an account, the country and source of that visit are kept with your account. Our staff see these only as totals. We keep visit records for 13 months, and no cookie is used for them.',
         ],
         [
-            'title' => 'Devices and sign-ins',
-            'body' => 'An account is for one person. To keep it that way, each browser you log in on gets a device cookie (we store only a coded version of it), and we keep a list of your devices: the browser and system (for example "Chrome on Windows"), the country (worked out on our own server from your IP address, which we do not store) and when it was last used. Each sign-in is recorded with the country only. You can see and remove your devices in Settings → Devices. If an account looks shared, for example sign-ins from several countries, our staff may look into it. We keep sign-in records and removed devices for 13 months.',
+            'title' => 'Signing in',
+            'body' => 'An account is for one person. You can be logged in on one device at a time: logging in on another device ends the session on the other one. If an account looks shared, our staff may look into it. Device and sign-in records kept from before 29 December 2026 are deleted after 13 months.',
         ],
         [
             'title' => 'Signing in with Google',

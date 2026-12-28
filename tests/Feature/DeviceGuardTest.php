@@ -127,3 +127,17 @@ it('names devices from the browser', function () {
         ->and(DeviceGuard::deviceName('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'))->toBe('Safari on iPhone')
         ->and(DeviceGuard::deviceName('Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36 Edg/131.0'))->toBe('Edge on Android');
 });
+
+it('lets a student log in on any device once the device limit is off, the default since 2026-12-29', function () {
+    expect(file_get_contents(config_path('student.php')))->toContain("env('DEVICE_LIMIT', false)");
+    config(['student.devices.enabled' => false]);
+
+    foreach (['phone', 'laptop', 'tablet'] as $device) {
+        loginOn($device)->assertRedirect()->assertSessionHasNoErrors();
+        expect(auth()->check())->toBeTrue();
+        $this->get('/dashboard')->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('auth.deviceLimit', false));
+    }
+
+    expect(UserDevice::count())->toBe(0)->and(DeviceLogin::count())->toBe(0);
+});

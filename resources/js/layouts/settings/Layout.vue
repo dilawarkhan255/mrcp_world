@@ -2,10 +2,11 @@
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { type NavItem } from '@/types';
-import { Link } from '@inertiajs/vue3';
+import { type NavItem, type SharedData } from '@/types';
+import { Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 
-const sidebarNavItems: NavItem[] = [
+const allNavItems: NavItem[] = [
     {
         title: 'Profile',
         href: '/settings/profile',
@@ -23,6 +24,10 @@ const sidebarNavItems: NavItem[] = [
         href: '/settings/appearance',
     },
 ];
+
+// Devices only while the device limit is on; students are otherwise signed in on one device at a time.
+const page = usePage<SharedData>();
+const sidebarNavItems = computed(() => allNavItems.filter((item) => item.href !== '/settings/devices' || page.props.auth.deviceLimit));
 
 const currentPath = window.location.pathname;
 </script>

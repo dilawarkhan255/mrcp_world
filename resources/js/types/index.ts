@@ -4,6 +4,8 @@ export interface Auth {
     canManageContent: boolean;
     /** Admin role: small Delete buttons in the student app. */
     isAdmin?: boolean;
+    /** The device limit is on: Settings shows Devices. */
+    deviceLimit?: boolean;
     /** Name of the admin viewing the app as this student (read-only), or null. */
     impersonator?: string | null;
     user: User;

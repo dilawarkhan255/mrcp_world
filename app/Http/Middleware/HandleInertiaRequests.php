@@ -53,6 +53,8 @@ class HandleInertiaRequests extends Middleware
                 'canManageContent' => $request->user()?->isStaff() ?? false,
                 // Admins see small Delete buttons in the student app.
                 'isAdmin' => (bool) $request->user()?->hasRole('admin'),
+                // Settings → Devices is shown only while the device limit is on (App\Services\DeviceGuard).
+                'deviceLimit' => (bool) config('student.devices.enabled'),
                 // The admin viewing the app as this student (read-only), for the banner.
                 'impersonator' => Impersonation::impersonatorName($request),
             ],

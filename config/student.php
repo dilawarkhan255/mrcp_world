@@ -135,7 +135,9 @@ return [
     // (at most `removals_per_month` in 30 days). An account is flagged as possibly shared after sign-ins
     // from `flag_countries` countries in 30 days or `flag_blocked` blocked devices in 7 days.
     'devices' => [
-        'enabled' => (bool) env('DEVICE_LIMIT', true),
+        // Off since 2026-12-29 (owner's choice): no device count; a student is still signed in on one
+        // device at a time (AuthenticatedSessionController::endOtherDevices). DEVICE_LIMIT=true brings it back.
+        'enabled' => (bool) env('DEVICE_LIMIT', false),
         'limit' => (int) env('DEVICE_LIMIT_COUNT', 2),
         'removals_per_month' => (int) env('DEVICE_REMOVALS_PER_MONTH', 2),
         'flag_countries' => 3,
