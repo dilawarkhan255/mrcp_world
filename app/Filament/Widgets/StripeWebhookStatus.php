@@ -19,20 +19,23 @@ class StripeWebhookStatus extends StatsOverviewWidget
         $card = CardPayments::provider() !== null;
         $test = $health['last_test'];
 
+        $problems = $health['rejected_24h'] + $health['failed_7d'];
+
+        // Short lines under each figure, the icon on its tile (like the dashboard's cards).
         return [
             Stat::make('Stripe webhook', $health['label'])
-                ->description($health['description'])
-                ->descriptionIcon('heroicon-m-signal')->color($health['color']),
-            Stat::make('Card payments', $card ? 'On (Stripe)' : 'Off')
-                ->description($card ? 'Students pay by card on Stripe Checkout' : 'STRIPE_SECRET is not set: payment requests are manual')
-                ->descriptionIcon('heroicon-m-credit-card')->color($card ? 'success' : 'gray'),
+                ->icon('heroicon-o-signal')
+                ->description($health['description'])->color($health['color']),
+            Stat::make('Card payments', $card ? 'On' : 'Off')
+                ->icon('heroicon-o-credit-card')
+                ->description($card ? 'Stripe Checkout' : 'STRIPE_SECRET is not set: payments are manual')->color($card ? 'success' : 'gray'),
             Stat::make('Last test event', $test?->updated_at?->diffForHumans() ?? 'Not sent yet')
-                ->description('"Send test event" checks the site side: the URL and the secret')
-                ->descriptionIcon('heroicon-m-beaker')->color($test !== null ? 'success' : 'gray'),
-            Stat::make('Problems', $health['rejected_24h'].' rejected · '.$health['failed_7d'].' failed')
-                ->description('Rejected: wrong signing secret (24 h). Failed: an error while handling an event (7 days).')
-                ->descriptionIcon('heroicon-m-exclamation-triangle')
-                ->color($health['rejected_24h'] + $health['failed_7d'] > 0 ? 'danger' : 'gray'),
+                ->icon('heroicon-o-beaker')
+                ->description('Checks the URL and the signing secret')->color($test !== null ? 'success' : 'gray'),
+            Stat::make('Problems', $problems === 0 ? 'None' : number_format($problems))
+                ->icon('heroicon-o-exclamation-triangle')
+                ->description($health['rejected_24h'].' rejected (24 h) · '.$health['failed_7d'].' failed (7 days)')
+                ->color($problems > 0 ? 'danger' : 'gray'),
         ];
     }
 }

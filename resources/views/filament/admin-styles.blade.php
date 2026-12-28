@@ -178,6 +178,12 @@
     .fi-wi-stats-overview-stat-description { font-size: 0.8rem !important; }
     /* Five cards in one row on a wide screen (Filament's own grid stops at three; getColumns() 5 breaks it). */
     @media (min-width: 1280px) { .fi-wi-stats-overview-stats-ctn { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } }
+    /* Fewer than five cards fill the row instead of leaving an empty gap on the right. */
+    @media (min-width: 1280px) {
+        .fi-wi-stats-overview-stats-ctn:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+        .fi-wi-stats-overview-stats-ctn:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+        .fi-wi-stats-overview-stats-ctn:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    }
 
     /* Tables: quiet uppercase headings on a light band, a soft row hover. */
     .fi-ta-header-cell, .mw-yajra table.dataTable thead th {

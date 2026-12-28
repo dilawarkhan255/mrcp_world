@@ -40,7 +40,7 @@ final class StripeWebhookHealth
             ! filled(config('services.stripe.webhook_secret')) => [self::OFF, 'Off', 'STRIPE_WEBHOOK_SECRET is not set on the server.', 'gray'],
             $failed > 0 => [self::FAILING, $failed.' failed (7 days)', 'Stripe reached the site, but handling an event went wrong: see the Error column.', 'danger'],
             $lastRejected !== null && ($last === null || $last->updated_at < $lastRejected) => [self::REJECTED, 'Rejected', 'Deliveries arrive but their signature does not match: check STRIPE_WEBHOOK_SECRET.', 'danger'],
-            $last !== null => [self::WORKING, 'Working', 'Last event from Stripe '.$last->updated_at?->diffForHumans().' ('.$last->type.').', 'success'],
+            $last !== null => [self::WORKING, 'Working', 'Last event from Stripe '.$last->updated_at?->diffForHumans(), 'success'],
             default => [self::WAITING, 'No event from Stripe yet', 'Stripe sends an event after a payment, a refund or an expired checkout.', 'warning'],
         };
 
