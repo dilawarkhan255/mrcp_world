@@ -11,6 +11,7 @@ use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 /**
  * Log of the Stripe webhook events (StripeWebhookController): what arrived,
@@ -73,15 +74,16 @@ class StripeEventResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->columns([
-            Tables\Columns\TextColumn::make('updated_at')->label('Received')->dateTime()->sortable(),
+            Tables\Columns\TextColumn::make('updated_at')->label('Received')->dateTime('j M Y, H:i')->sortable(),
             Tables\Columns\TextColumn::make('type')->searchable()->weight('bold')
                 ->description(fn (StripeEvent $record): ?string => $record->type === StripeEvent::TEST_TYPE ? 'Test from the admin panel' : null),
             Tables\Columns\TextColumn::make('status')->badge()
                 ->color(fn (string $state): string => match ($state) {
                     StripeEvent::STATUS_PROCESSED => 'success', StripeEvent::STATUS_FAILED, StripeEvent::STATUS_REJECTED => 'danger', default => 'gray'
                 }),
-            Tables\Columns\TextColumn::make('object_id')->label('Stripe object')->searchable()->copyable()->placeholder('—')->limit(32),
-            Tables\Columns\TextColumn::make('event_id')->label('Event')->searchable()->copyable()->limit(32)->toggleable(),
+            // The event id sits under its Stripe object, so the table fits without scrolling sideways.
+            Tables\Columns\TextColumn::make('object_id')->label('Stripe object / event')->searchable(['object_id', 'event_id'])->copyable()->placeholder('—')->limit(30)
+                ->description(fn (StripeEvent $record): string => Str::limit((string) $record->event_id, 30)),
             Tables\Columns\TextColumn::make('attempts')->label('Tries')->alignCenter(),
             Tables\Columns\TextColumn::make('message')->label('Error')->limit(80)->wrap()->placeholder('—'),
         ])->filters([
