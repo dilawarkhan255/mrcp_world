@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Jobs\ImportQuestionsFromPdf;
 use App\Models\Category;
 use App\Models\Exam;
 use App\Models\PastPaper;
@@ -84,6 +85,8 @@ it('sends an empty plan list and a placeholder price when no plans exist', funct
 });
 
 it('serves a sitemap that lists the landing page, the exams and the pricing', function () {
+    // An exam's demo is listed once it has a published demo MCQ.
+    Question::create(['exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'code' => 'MAP-1', 'body' => 'Q', 'options' => ['A' => 'One', 'B' => 'Two'], 'correct_option' => 'A', 'is_published' => true, 'is_demo' => true]);
     $response = $this->get('/sitemap.xml')->assertOk();
     expect($response->headers->get('content-type'))->toContain('xml');
     expect($response->getContent())
@@ -301,7 +304,10 @@ it('gives the landing page a theme switch, a WhatsApp button and a back-to-top b
     expect(file_get_contents(resource_path('js/pages/Welcome.vue')))->toContain('<FloatingActions />')->toContain('allow-dark')
         ->and(file_get_contents(resource_path('js/layouts/PublicLayout.vue')))->toContain(':allow-dark="allowDark"')
         ->and(file_get_contents(resource_path('js/components/landing/TopBar.vue')))->toContain('<ThemeToggle v-if="props.allowDark"')
-        ->and(file_get_contents(resource_path('js/components/landing/FloatingActions.vue')))->toContain('whatsapp_chat')->toContain('Back to top')
+        ->and(file_get_contents(resource_path('js/components/landing/FloatingActions.vue')))->toContain('Back to top')->not->toContain('whatsapp_chat')
+        // One help button: the chat and WhatsApp in one menu (audit 2026-12-31).
+        ->and(file_get_contents(resource_path('js/components/landing/HelpChat.vue')))->toContain('whatsapp_chat')->toContain('Ask a question')->toContain('WhatsApp us')
+        ->and(file_get_contents(resource_path('js/layouts/PublicLayout.vue')))->toContain('page.props.helpChat || page.props.links?.whatsapp_chat')
         // Exam cards show the exam's name ("MRCP 1"), not a short code.
         ->and(file_get_contents(resource_path('js/components/landing/ExamGrid.vue')))->toContain('{{ badge(exam) }}')->toContain('qbank')
         // The hero shows the real totals (MCQs, past papers, chapters, Image Atlas pictures).
@@ -315,7 +321,7 @@ it('gives the landing page a theme switch, a WhatsApp button and a back-to-top b
 });
 
 it('writes the landing page text, FAQ and plans into the first HTML for crawlers', function () {
-    Question::create(['exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'code' => 'SEO-1', 'body' => 'Q', 'options' => ['A' => 'One', 'B' => 'Two'], 'correct_option' => 'A', 'is_published' => true]);
+    Question::create(['exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'code' => 'SEO-1', 'body' => 'Q', 'options' => ['A' => 'One', 'B' => 'Two'], 'correct_option' => 'A', 'is_published' => true, 'is_demo' => true]);
     $plan = Plan::create(['name' => 'Three months', 'duration_days' => 90, 'price' => 8, 'currency' => 'GBP', 'is_active' => true]);
     $html = $this->get('/')->assertOk()->getContent();
 
@@ -442,4 +448,23 @@ it('lists only subjects with a main-bank MCQ, not one that holds a past paper al
         // The paper's MCQs still count in the totals.
         ->where('exams.0.question_count', 2));
     expect($this->get('/llms.txt')->getContent())->toContain('in 1 subjects: Cardiology')->not->toContain('September 2026 past paper');
+});
+
+it('leaves hidden subjects (test subjects, the upload bin) out of every list and count', function () {
+    $test = Category::factory()->create(['exam_id' => $this->exam->id, 'name' => 'Dummy MCQs (local test)', 'slug' => 'dummy', 'is_hidden' => true]);
+    Question::create(['exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'code' => 'HS-1', 'body' => 'Real', 'options' => ['A' => 'x', 'B' => 'y'], 'correct_option' => 'A', 'is_published' => true]);
+    Question::create(['exam_id' => $this->exam->id, 'category_id' => $test->id, 'code' => 'HS-2', 'body' => 'Test', 'options' => ['A' => 'x', 'B' => 'y'], 'correct_option' => 'A', 'is_published' => true]);
+
+    expect(Question::published()->pluck('code')->all())->toBe(['HS-1'])
+        ->and(Category::shown()->pluck('id')->all())->not->toContain($test->id);
+    $this->get('/')->assertInertia(fn (Assert $page) => $page
+        ->where('stats.questions', 1)
+        ->where('exams.0.question_count', 1)
+        ->where('exams.0.subject_count', 1)
+        ->where('exams.0.subjects', [$this->category->name]));
+    expect($this->get('/llms.txt')->getContent())->not->toContain('Dummy MCQs');
+
+    // The new PDF upload bin starts hidden.
+    expect((new ReflectionClass(ImportQuestionsFromPdf::class))->getFileName())->toBeFile()
+        ->and(file_get_contents((new ReflectionClass(ImportQuestionsFromPdf::class))->getFileName()))->toContain("'Unsorted (PDF import)', 'is_hidden' => true");
 });

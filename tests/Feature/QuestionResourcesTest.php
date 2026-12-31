@@ -1,6 +1,6 @@
 <?php
 
-use App\Filament\Resources\QuestionResource\Pages\ManageQuestions;
+use App\Filament\Resources\QuestionResource\Pages\EditQuestion;
 use App\Models\AtlasImage;
 use App\Models\Category;
 use App\Models\Exam;
@@ -136,11 +136,10 @@ it('lets an editor link textbook chapters and atlas images to an MCQ', function 
     Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs($editor);
 
-    Livewire::test(ManageQuestions::class)
-        ->mountTableAction('edit', $question)
-        ->setTableActionData(['textbookChapters' => [$chapter->id], 'atlasImages' => [$image->id]])
-        ->callMountedTableAction()
-        ->assertHasNoTableActionErrors();
+    Livewire::test(EditQuestion::class, ['record' => $question->getRouteKey()])
+        ->fillForm(['textbookChapters' => [$chapter->id], 'atlasImages' => [$image->id]])
+        ->call('save')
+        ->assertHasNoFormErrors();
 
     expect($question->textbookChapters()->pluck('textbook_chapters.id')->all())->toBe([$chapter->id])
         ->and($question->atlasImages()->pluck('atlas_images.id')->all())->toBe([$image->id]);

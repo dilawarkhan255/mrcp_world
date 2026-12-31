@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { landingCopy } from '@/content/landing';
 import { Quote } from 'lucide-vue-next';
-/** Shown only once real reviews are added to landingCopy.testimonials.items (never invented ones). */
-const items = landingCopy.testimonials.items;
+import { computed } from 'vue';
+
+/** Real reviews published in admin (Community → Student reviews), then any in landingCopy; hidden while none (never invented ones). */
+const props = defineProps<{ reviews?: { name: string; detail: string; quote: string }[] }>();
+const items = computed(() => [...(props.reviews ?? []), ...landingCopy.testimonials.items]);
 </script>
 <template>
     <section v-if="items.length" id="reviews" class="scroll-mt-24 bg-white py-12 md:py-16">

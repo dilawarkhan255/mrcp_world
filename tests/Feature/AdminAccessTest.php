@@ -86,18 +86,20 @@ it('opens the dashboard with a greeting, real figures and only the work that wai
     $exam = Exam::factory()->create();
     $category = Category::factory()->create(['exam_id' => $exam->id]);
     foreach (['Q1', 'Q2'] as $code) {
-        Question::create(['exam_id' => $exam->id, 'category_id' => $category->id, 'code' => $code, 'body' => 'Body', 'options' => ['A' => 'a', 'B' => 'b'], 'correct_option' => 'A', 'is_published' => true, 'needs_review' => true]);
+        Question::create(['exam_id' => $exam->id, 'category_id' => $category->id, 'code' => $code, 'body' => 'Body', 'options' => ['A' => 'a', 'B' => 'b'], 'correct_option' => 'A', 'is_published' => true]);
     }
+    // Live MCQs flagged afterwards stay live (a flagged MCQ is never newly published).
+    Question::query()->update(['needs_review' => true]);
     $this->actingAs($this->admin);
 
     Livewire::test(DashboardHero::class)
         ->assertSee('Good ')->assertSee('MCQs live')->assertSee('Active subscriptions')->assertSee('end within 14 days')
-        ->assertSee('Waiting for you')->assertSee('flagged for review')
+        ->assertSee('Needs attention')->assertSee('MCQs flagged for review')
         ->assertDontSee('drafts to finish')->assertSee('New MCQ')->assertDontSee('Bulk upload');
     $this->get('/admin')->assertOk()->assertSeeLivewire(DashboardHero::class);
 
     Question::query()->update(['needs_review' => false]);
-    Livewire::test(DashboardHero::class)->assertDontSee('Waiting for you')->assertSee('All caught up');
+    Livewire::test(DashboardHero::class)->assertDontSee('Needs attention')->assertSee('All caught up');
 
     // An editor sees the content figures but not students or billing.
     $this->actingAs($this->editor);

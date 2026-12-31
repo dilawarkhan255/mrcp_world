@@ -3,7 +3,7 @@
     <section class="mw-hero">
         <div class="mw-hero__top">
             <div>
-                <p class="mw-hero__date">{{ now('Europe/London')->format('l, j F Y') }}</p>
+                <p class="mw-hero__date">{{ now($this->timezone())->format('l, j F Y') }}</p>
                 <h1 class="mw-hero__title">{{ $this->greeting() }}</h1>
                 <p class="mw-hero__lead">Here is how {{ config('app.name') }} is doing today.</p>
             </div>
@@ -18,6 +18,19 @@
             </div>
         </div>
 
+        @php($waiting = $this->waiting())
+        <div class="mw-hero__waiting">
+            @if ($waiting)
+                <x-filament::icon icon="heroicon-m-bell-alert" class="mw-hero__waiting-icon" />
+                <span class="mw-hero__waiting-label">Needs attention:</span>
+                @foreach ($waiting as $item)
+                    <a href="{{ $item['href'] }}" class="mw-hero__chip"><strong>{{ number_format($item['count']) }}</strong> {{ $item['label'] }}</a>
+                @endforeach
+            @else
+                <x-filament::icon icon="heroicon-m-check-circle" class="mw-hero__waiting-icon" />
+                <span class="mw-hero__waiting-label">Nothing is waiting for you. All caught up.</span>
+            @endif
+        </div>
         @if ($figures = $this->figures())
             <dl class="mw-hero__figures" style="--mw-cols: {{ count($figures) }}">
                 @foreach ($figures as $figure)
@@ -31,18 +44,5 @@
             </dl>
         @endif
 
-        @php($waiting = $this->waiting())
-        <div class="mw-hero__waiting">
-            @if ($waiting)
-                <x-filament::icon icon="heroicon-m-bell-alert" class="mw-hero__waiting-icon" />
-                <span class="mw-hero__waiting-label">Waiting for you:</span>
-                @foreach ($waiting as $item)
-                    <a href="{{ $item['href'] }}" class="mw-hero__chip"><strong>{{ number_format($item['count']) }}</strong> {{ $item['label'] }}</a>
-                @endforeach
-            @else
-                <x-filament::icon icon="heroicon-m-check-circle" class="mw-hero__waiting-icon" />
-                <span class="mw-hero__waiting-label">Nothing is waiting for you. All caught up.</span>
-            @endif
-        </div>
     </section>
 </x-filament-widgets::widget>

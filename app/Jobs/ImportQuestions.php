@@ -238,6 +238,16 @@ class ImportQuestions implements ShouldQueue
                     'is_published' => $import->publish, 'deleted_at' => null, 'created_at' => now(), 'updated_at' => now(),
                 ];
             }
+            // Flagged MCQs are never newly published by an upload; one already live stays live.
+            $flaggedCodes = array_column(array_filter($rows, fn (array $row): bool => $row['needs_review']), 'code');
+            $live = $flaggedCodes === [] ? [] : array_flip(array_map('strtolower', Question::where('exam_id', $import->exam_id)
+                ->whereIn('code', $flaggedCodes)->where('is_published', true)->pluck('code')->all()));
+            foreach ($rows as &$row) {
+                if ($row['needs_review']) {
+                    $row['is_published'] = isset($live[strtolower((string) $row['code'])]);
+                }
+            }
+            unset($row);
             $updates = $rows === [] ? 0 : Question::withTrashed()->where('exam_id', $import->exam_id)->whereIn('code', array_column($rows, 'code'))->count();
             if ($rows && ! $import->check_only) {
                 Question::upsert($rows, ['exam_id', 'code'], [

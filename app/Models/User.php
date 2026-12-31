@@ -152,6 +152,17 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
         return $this->belongsTo(User::class, 'referred_by_id');
     }
 
+    /**
+     * The timezone dates are shown in: the one saved on the account, or UK time while it is the
+     * column's default (UTC) or not a real timezone (audit 2026-12-31, admin greeting and dates).
+     */
+    public function displayTimezone(): string
+    {
+        $zone = (string) $this->timezone;
+
+        return $zone !== '' && $zone !== 'UTC' && in_array($zone, \DateTimeZone::listIdentifiers(), true) ? $zone : 'Europe/London';
+    }
+
     /** The exam date the student saved (Y-m-d), unless it has passed: the dashboard then asks again. */
     public function upcomingExamDate(): ?string
     {

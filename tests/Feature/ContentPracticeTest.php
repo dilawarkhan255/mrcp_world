@@ -2,6 +2,8 @@
 
 use App\Filament\Resources\PastPaperResource\Pages\ManagePastPapers;
 use App\Filament\Resources\QuestionImportResource\Pages\ManageQuestionImports;
+use App\Filament\Resources\QuestionResource\Pages\CreateQuestion;
+use App\Filament\Resources\QuestionResource\Pages\EditQuestion;
 use App\Filament\Resources\QuestionResource\Pages\ManageQuestions;
 use App\Jobs\ImportQuestions;
 use App\Models\Category;
@@ -50,10 +52,10 @@ it('provides editors with working manual question and paper CRUD', function () {
     Livewire::test(ManagePastPapers::class)->callAction('create', data: ['exam_id' => $this->exam->id, 'title' => 'Test paper', 'slug' => 'test-paper', 'year' => 2025, 'is_published' => true])->assertHasNoActionErrors();
     $paper = PastPaper::firstOrFail();
     $data = ['exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'past_paper_id' => $paper->id, 'code' => 'Q-001', 'body' => 'Manual question', 'options' => ['A' => 'One', 'B' => 'Two', 'C' => '', 'D' => '', 'E' => ''], 'correct_option' => 'B', 'explanation' => 'Manual explanation', 'is_published' => true];
-    Livewire::test(ManageQuestions::class)->callAction('create', data: $data)->assertHasNoActionErrors();
+    Livewire::test(CreateQuestion::class)->fillForm($data)->call('create')->assertHasNoFormErrors();
     $question = Question::firstOrFail();
     expect($question->options)->toBe(['A' => 'One', 'B' => 'Two']);
-    Livewire::test(ManageQuestions::class)->mountTableAction('edit', $question)->assertTableActionDataSet(['correct_option' => 'B', 'explanation' => 'Manual explanation'])->setTableActionData(['body' => 'Updated question'])->callMountedTableAction()->assertHasNoTableActionErrors();
+    Livewire::test(EditQuestion::class, ['record' => $question->getRouteKey()])->assertFormSet(['correct_option' => 'B', 'explanation' => 'Manual explanation'])->fillForm(['body' => 'Updated question'])->call('save')->assertHasNoFormErrors();
     expect($question->fresh()->body)->toBe('Updated question');
     Livewire::test(ManageQuestions::class)->callTableAction('delete', $question)->assertHasNoTableActionErrors();
     $this->assertSoftDeleted($question);

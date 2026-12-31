@@ -8,6 +8,7 @@ use App\Models\Exam;
 use App\Models\PastPaper;
 use App\Models\Plan;
 use App\Models\Question;
+use App\Models\Testimonial;
 use App\Models\TextbookChapter;
 use App\Support\ExamPage;
 use App\Support\PublicCache;
@@ -39,6 +40,8 @@ class LandingController extends Controller
             'plans' => self::plans(),
             'stats' => $this->stats(),
             'sample' => $this->sample(),
+            // Real reviews entered in admin (Community → Student reviews); empty hides the section.
+            'testimonials' => Testimonial::forLanding(),
             'appName' => (string) config('app.name'),
         ]);
     }
@@ -63,6 +66,9 @@ class LandingController extends Controller
         $papers = PastPaper::listed()->whereIn('exam_id', $contentIds)
             ->groupBy('exam_id')->selectRaw('exam_id, COUNT(*) AS total')->pluck('total', 'exam_id');
         $paperQuestions = PastPaper::questionCounts($contentIds);
+        // Free demo MCQs: an exam without any shows "Demo coming soon" instead of the demo button.
+        $demos = Question::published()->where('is_demo', true)->whereIn('exam_id', $contentIds)
+            ->groupBy('exam_id')->selectRaw('exam_id, COUNT(*) AS total')->pluck('total', 'exam_id');
         // An exam that shares another exam's bank shows that bank's count. One grouped query for every exam.
         $counts = Question::published()
             ->whereIn('exam_id', $exams->map(fn (Exam $exam): int => $exam->contentId())->unique()->values())
@@ -88,10 +94,26 @@ class LandingController extends Controller
             'subject_count' => (int) ($subjects[$exam->contentId()] ?? 0),
             'paper_count' => (int) ($papers[$exam->contentId()] ?? 0),
             'paper_question_count' => $paperQuestions[$exam->contentId()] ?? 0,
+            'demo_count' => (int) ($demos[$exam->contentId()] ?? 0),
             'subjects' => $subjectNames->get($exam->contentId(), collect())->pluck('name')->values()->all(),
             'page' => ExamPage::urlFor($exam->qbank?->slug),
             'samples' => self::samplesUrl(ExamPage::urlFor($exam->qbank?->slug)),
         ])->all();
+    }
+
+    /**
+     * The first active exam (in display order) with free demo MCQs, for the "Try a free demo"
+     * buttons that do not name an exam; null while no exam has any.
+     */
+    public static function demoSlug(): ?string
+    {
+        foreach (Exam::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get() as $exam) {
+            if (Question::published()->where('is_demo', true)->where('exam_id', $exam->contentId())->exists()) {
+                return $exam->slug;
+            }
+        }
+
+        return null;
     }
 
     /** The exam page's free sample questions (/mrcp-part-1/sample-questions), when it has some. */

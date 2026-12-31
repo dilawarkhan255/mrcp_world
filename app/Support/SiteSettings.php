@@ -30,6 +30,25 @@ final class SiteSettings
         Cache::forget(self::CACHE_KEY);
     }
 
+    public static function string(string $key): ?string
+    {
+        $value = trim((string) (self::all()[$key] ?? ''));
+
+        return $value === '' ? null : $value;
+    }
+
+    /** Saves a text setting; an empty value removes it (the default comes back). */
+    public static function setString(string $key, ?string $value): void
+    {
+        $value = trim((string) $value);
+        if ($value === '') {
+            DB::table('site_settings')->where('key', $key)->delete();
+        } else {
+            DB::table('site_settings')->updateOrInsert(['key' => $key], ['value' => $value, 'updated_at' => now(), 'created_at' => now()]);
+        }
+        Cache::forget(self::CACHE_KEY);
+    }
+
     /** @return array<string, string|null> */
     private static function all(): array
     {

@@ -30,8 +30,11 @@ class CandidateStatsService
     /** Answers slower than this are treated as "left open" and not timed. */
     public const MAX_TIMED_SECONDS = 1800;
 
-    /** Below this many answers the percentages are not shown to students. */
-    public const MIN_ATTEMPTS = 5;
+    /**
+     * Below this many real answers (students' practice_items; nothing is seeded or estimated)
+     * the percentages are not shown to students: a handful of answers is not a fair picture.
+     */
+    public const MIN_ATTEMPTS = 30;
 
     /** @return int Number of questions refreshed. */
     public function refresh(bool $full = false): int

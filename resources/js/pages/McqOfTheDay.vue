@@ -2,6 +2,8 @@
 import PublicQuestionCard, { type PublicQuestion } from '@/components/landing/PublicQuestionCard.vue';
 import SeoHead from '@/components/SeoHead.vue';
 import PublicLayout from '@/layouts/PublicLayout.vue';
+import type { SharedData } from '@/types';
+import { usePage } from '@inertiajs/vue3';
 import { ArrowRight, CalendarDays, Check, Copy, Facebook, MessageCircle, PlayCircle } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
@@ -21,6 +23,9 @@ const props = defineProps<{
     other: { href: string; name: string } | null;
 }>();
 
+/** The sample questions page exists only while the exam has some (no link to a 404). */
+const shared = usePage<SharedData>();
+const hasSamples = computed(() => shared.props.publicPages?.[props.page]?.samples ?? true);
 const result = ref<boolean | null>(null);
 const copied = ref(false);
 const day = computed(() =>
@@ -30,7 +35,7 @@ const url = computed(() => (typeof window === 'undefined' ? '' : window.location
 const shareText = computed(() => `Today's ${props.name} MCQ: can you get it right? ${url.value}`);
 const whatsapp = computed(() => 'https://wa.me/?text=' + encodeURIComponent(shareText.value));
 const facebook = computed(() => 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url.value));
-const demoHref = computed(() => '/exams/' + props.exam.slug + '/demo');
+const demoHref = computed(() => ((shared.props.publicPages?.[props.page]?.demo ?? true) ? '/exams/' + props.exam.slug + '/demo' : '/#subjects'));
 const signUpHref = computed(() => '/register?exam=' + props.exam.slug);
 const more = computed(() =>
     props.bankTotal >= 100 ? (Math.floor(props.bankTotal / 50) * 50).toLocaleString('en-GB') + '+' : String(props.bankTotal),
@@ -103,7 +108,7 @@ async function copy() {
                     <a :href="signUpHref" class="mw-btn mw-btn-primary gap-2"
                         >Get the full {{ name }} bank<ArrowRight class="size-4" aria-hidden="true"
                     /></a>
-                    <a :href="'/' + page + '/sample-questions'" class="mw-btn mw-btn-secondary gap-2"
+                    <a v-if="hasSamples" :href="'/' + page + '/sample-questions'" class="mw-btn mw-btn-secondary gap-2"
                         ><PlayCircle class="size-4" aria-hidden="true" />Free sample questions</a
                     >
                 </div>

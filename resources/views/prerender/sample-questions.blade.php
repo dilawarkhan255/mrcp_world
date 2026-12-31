@@ -28,6 +28,6 @@
             @endif
         </article>
     @endforeach
-    <p><a href="{{ route('landing.demo', $props['exam']['slug']) }}">Practise the free {{ $props['name'] }} demo</a> · <a href="{{ route('exam-page', $props['page']) }}">{{ $props['name'] }} question bank</a> · <a href="{{ url('/register?exam='.$props['exam']['slug']) }}">Sign up</a></p>
+    <p>@if (\App\Support\ExamPage::links()[$props['page']]['demo'] ?? false)<a href="{{ route('landing.demo', $props['exam']['slug']) }}">Practise the free {{ $props['name'] }} demo</a> · @endif<a href="{{ route('exam-page', $props['page']) }}">{{ $props['name'] }} question bank</a> · <a href="{{ url('/register?exam='.$props['exam']['slug']) }}">Sign up</a></p>
 </main>
 @include('prerender._footer')

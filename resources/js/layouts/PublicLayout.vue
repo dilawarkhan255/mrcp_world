@@ -36,6 +36,7 @@ const page = usePage<SharedData>();
             <slot />
         </main>
         <SiteFooter :app-name="appName" />
-        <HelpChat v-if="helpChat && page.props.helpChat" />
+        <!-- One help button (chat and WhatsApp) whenever either is available. -->
+        <HelpChat v-if="helpChat && (page.props.helpChat || page.props.links?.whatsapp_chat)" :chat="!!page.props.helpChat" />
     </div>
 </template>

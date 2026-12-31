@@ -35,7 +35,7 @@ class SubjectController extends Controller
     public function practiseOne(Request $request, string $slug, PracticeService $practice): RedirectResponse
     {
         $exam = CurrentExam::content($request);
-        $category = Category::where('exam_id', $exam->id)->where('slug', $slug)->firstOrFail();
+        $category = Category::shown()->where('exam_id', $exam->id)->where('slug', $slug)->firstOrFail();
         $data = $request->validate(['question_id' => ['required', 'integer'], 'source' => ['nullable', Rule::in([PracticeService::SOURCE_MAIN, PracticeService::SOURCE_PAST])]]);
         $source = (string) ($data['source'] ?? PracticeService::SOURCE_MAIN);
         // Past paper MCQs are for subscribers of this Qbank only (like the past paper pages).
@@ -66,7 +66,7 @@ class SubjectController extends Controller
     {
         $exam = CurrentExam::content($request);
 
-        $category = Category::where('exam_id', $exam->id)->where('slug', $slug)->first();
+        $category = Category::shown()->where('exam_id', $exam->id)->where('slug', $slug)->first();
         if ($category === null) {
             // The slug belongs to another exam (for example, after switching exams): send the student to the bank.
             abort_unless(Category::where('slug', $slug)->exists(), 404);

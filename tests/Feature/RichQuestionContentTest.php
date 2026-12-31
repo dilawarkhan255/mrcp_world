@@ -1,6 +1,6 @@
 <?php
 
-use App\Filament\Resources\QuestionResource\Pages\ManageQuestions;
+use App\Filament\Resources\QuestionResource\Pages\CreateQuestion;
 use App\Jobs\ImportQuestions;
 use App\Models\Category;
 use App\Models\Exam;
@@ -216,12 +216,12 @@ it('rejects unknown import headers and serves the full template', function () {
 it('creates an MCQ with references and a review flag from the admin form', function () {
     $this->actingAs($this->staff);
     Filament::setCurrentPanel(Filament::getPanel('admin'));
-    Livewire::test(ManageQuestions::class)->callAction('create', data: [
+    Livewire::test(CreateQuestion::class)->fillForm([
         'exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'code' => 'ADMIN-1', 'body' => 'Stem with **bold**',
         'options' => ['A' => 'One', 'B' => 'Two', 'C' => '', 'D' => '', 'E' => ''], 'correct_option' => 'A',
         'references' => [['source' => 'WHO', 'title' => 'Guideline text', 'url' => 'https://www.who.int/', 'year' => '2023']],
         'needs_review' => true, 'review_note' => 'Check the WHO year', 'repeat_count' => 1,
-    ])->assertHasNoActionErrors();
+    ])->call('create')->assertHasNoFormErrors();
 
     $question = Question::where('code', 'ADMIN-1')->firstOrFail();
     expect($question->needs_review)->toBeTrue()->and($question->review_note)->toBe('Check the WHO year')

@@ -21,9 +21,12 @@ const props = defineProps<{
     sample?: LandingSample | null;
     /** Real totals, shown under the hero. */
     stats?: LandingStats;
+    /** Real student reviews published in admin; none hides the section. */
+    testimonials?: { name: string; detail: string; quote: string }[];
 }>();
 /** Every "free demo" button opens the first exam's demo; without an exam the top bar goes to the exams. */
-const demoSlug = computed(() => props.exams[0]?.slug ?? null);
+// The first exam that has free demo MCQs (an empty demo is never linked).
+const demoSlug = computed(() => props.exams.find((exam) => (exam.demo_count ?? 1) > 0)?.slug ?? null);
 /** The first exam's free sample questions page, for the hero's "read sample questions" link. */
 const samplesHref = computed(() => props.exams.find((exam) => exam.samples)?.samples ?? null);
 const demoHref = computed(() => (demoSlug.value ? '/exams/' + demoSlug.value + '/demo' : '/#subjects'));
@@ -38,7 +41,7 @@ const demoHref = computed(() => (demoSlug.value ? '/exams/' + demoSlug.value + '
         <WhyUs />
         <ExplanationSample v-if="sample" :sample="sample" />
         <StudyTools />
-        <Testimonials />
+        <Testimonials :reviews="testimonials" />
         <!-- How to subscribe has its own page (/how-to-subscribe): here one line before the plans. -->
         <section id="how-to-subscribe" class="scroll-mt-24 bg-white py-10 md:py-12">
             <p class="mx-auto max-w-2xl px-5 text-center text-muted-strong">

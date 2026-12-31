@@ -18,8 +18,12 @@ final class StudentNavigation
     {
         $items = self::markLocked(config('student.navigation', []), $locked);
         if ($exam === null) {
-            return $items;
+            return self::withoutNeeds($items);
         }
+        // Past Papers, Extended Textbook and Image Atlas only when the exam has published content of that kind.
+        $content = QbankContent::forExam($exam);
+        $items = array_values(array_filter($items, fn (array $item): bool => ! isset($item['needs']) || ($content[$item['needs']] ?? true)));
+        $items = self::withoutNeeds($items);
 
         // Read on every page of the student app: kept a few minutes (PublicCache, flushed on content changes).
         $subjects = collect(PublicCache::remember('nav-subjects:'.$exam->id, fn (): array => Category::where('exam_id', $exam->id)
@@ -56,6 +60,19 @@ final class StudentNavigation
         }
 
         return $items;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $items
+     * @return list<array<string, mixed>>
+     */
+    private static function withoutNeeds(array $items): array
+    {
+        return array_map(function (array $item): array {
+            unset($item['needs']);
+
+            return $item;
+        }, $items);
     }
 
     /**

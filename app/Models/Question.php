@@ -71,15 +71,29 @@ class Question extends Model
             $question->youtube_links = QuestionContent::cleanYoutubeLinks($question->youtube_links);
             $question->image_search = QuestionContent::cleanSearchTerm($question->image_search);
             $question->image_search_sites = QuestionContent::cleanSearchSites($question->image_search_sites);
+            // An MCQ flagged for human review is never newly published (form, uploads, any save);
+            // one that was already live stays live, so nothing is unpublished here.
+            if ($question->needs_review && $question->is_published && ! self::wasLive($question)) {
+                $question->is_published = false;
+            }
         });
+    }
+
+    /** Whether the saved row was already published before this save. */
+    public static function wasLive(Question $question): bool
+    {
+        return $question->exists && (bool) $question->getOriginal('is_published');
     }
 
     /** @param Builder<Question> $query */
     public function scopePublished(Builder $query): void
     {
-        $query->where('is_published', true)->where(function (Builder $query) {
-            $query->whereNull('past_paper_id')->orWhereHas('pastPaper', fn (Builder $paper) => $paper->where('is_published', true));
-        });
+        $query->where('is_published', true)
+            // A hidden subject's MCQs (test subjects, the upload bin) are never shown or counted.
+            ->whereNotIn($query->qualifyColumn('category_id'), Category::query()->select('id')->where('is_hidden', true))
+            ->where(function (Builder $query) {
+                $query->whereNull('past_paper_id')->orWhereHas('pastPaper', fn (Builder $paper) => $paper->where('is_published', true));
+            });
     }
 
     /** @return BelongsTo<Exam, $this> */

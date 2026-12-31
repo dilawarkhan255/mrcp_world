@@ -50,6 +50,7 @@ use App\Http\Controllers\WelcomePreviewController;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Exam;
 use App\Support\CardPayments;
+use App\Support\ContactDetails;
 use App\Support\LegalText;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -67,7 +68,7 @@ Route::get('/contact', fn () => Inertia::render('Legal/Contact', [
     'email' => (string) config('legal.email'),
     'address' => HandleInertiaRequests::officeAddress() ?? '',
     'whatsapp' => config('services.community.whatsapp_url') ?: null,
-    'phone' => (string) config('legal.phone'),
+    'phone' => (string) ContactDetails::internationalPhone((string) config('legal.phone')),
 ]))->name('contact');
 // One page per exam, for its own searches ("mrcp part 1 questions"): App\Support\ExamPage.
 Route::get('/{page}', ExamPageController::class)->where('page', 'mrcp-part-1|mrcp-part-2')->name('exam-page');
@@ -82,7 +83,7 @@ Route::get('/about', AboutController::class)->name('about');
 Route::get('/how-to-subscribe', fn () => Inertia::render('Legal/HowToSubscribe', [
     'appName' => (string) config('app.name'),
     'plans' => LandingController::plans(),
-    'demoSlug' => Exam::where('is_active', true)->orderBy('sort_order')->orderBy('id')->value('slug'),
+    'demoSlug' => LandingController::demoSlug(),
     'card' => CardPayments::provider() !== null,
 ]))->name('how-to-subscribe');
 // Paying safely: where the card details go, how to spot Stripe's real page, what to do when a card does not work.

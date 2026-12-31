@@ -2,9 +2,12 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Resources\QuestionResource\Pages\CreateQuestion;
+use App\Filament\Resources\QuestionResource\Pages\EditQuestion;
 use App\Filament\Resources\QuestionResource\Pages\ManageQuestions;
 use App\Filament\Resources\QuestionResource\Pages\ViewQuestion;
 use App\Filament\Support\CrudActions;
+use App\Http\Controllers\ExamDemoController;
 use App\Models\AtlasImage;
 use App\Models\Exam;
 use App\Models\Flashcard;
@@ -22,7 +25,6 @@ use Filament\Infolists\Infolist;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
-use Filament\Support\Enums\MaxWidth;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -193,7 +195,12 @@ class QuestionResource extends Resource
                 ]),
             Forms\Components\Section::make('Review and publishing')->icon('heroicon-o-shield-check')->columns(2)->schema([
                 Forms\Components\Toggle::make('needs_review')->label('Flag for human review')->helperText('Use when a citation, guideline or fact is uncertain. Flagged MCQs are listed for review.')->live(),
-                Forms\Components\Toggle::make('is_published')->label('Published — visible to students')->default(false),
+                Forms\Components\Toggle::make('is_published')->label('Published — visible to students')->default(false)
+                    ->rule(fn (Get $get, ?Question $record): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($get, $record): void {
+                        if ($value && $get('needs_review') && ! ($record?->is_published)) {
+                            $fail('An MCQ flagged for review cannot be published. Have it checked, then turn off "Flag for human review".');
+                        }
+                    }),
                 Forms\Components\TextInput::make('review_note')->label('What needs checking')->maxLength(500)->columnSpanFull()->visible(fn (Get $get): bool => (bool) $get('needs_review')),
                 Forms\Components\Toggle::make('is_demo')->label('Free demo question on the landing page')->default(false),
                 Forms\Components\Toggle::make('is_sample')->label('Free sample question (sample questions page, home and exam pages)')
@@ -306,11 +313,15 @@ class QuestionResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table->columns([
+        return $table->modifyQueryUsing(fn (Builder $query) => $query->with(['exam:id,name', 'category:id,name']))->columns([
             Tables\Columns\TextColumn::make('code')->searchable(query: fn (Builder $query, string $search) => $query->where('code', 'like', $search.'%'))->sortable()->weight('bold'),
-            Tables\Columns\TextColumn::make('body')->label('Question')->limit(65)->tooltip(fn (Question $record): string => mb_substr($record->body, 0, 300)),
-            Tables\Columns\TextColumn::make('exam.name')->toggleable(),
-            Tables\Columns\TextColumn::make('category.name')->label('Subject'),
+            // Exam and subject under the question, two lines at most, so the actions stay in view on a laptop (audit 2026-12-31).
+            Tables\Columns\TextColumn::make('body')->label('Question')->limit(240)->wrap()->lineClamp(2)
+                ->description(fn (Question $record): string => implode(' · ', array_filter([$record->exam?->name, $record->category?->name])))
+                ->tooltip(fn (Question $record): string => mb_substr($record->body, 0, 300))
+                ->extraHeaderAttributes(['style' => 'min-width: 26rem']),
+            Tables\Columns\TextColumn::make('exam.name')->toggleable(isToggledHiddenByDefault: true),
+            Tables\Columns\TextColumn::make('category.name')->label('Subject')->toggleable(isToggledHiddenByDefault: true),
             Tables\Columns\TextColumn::make('system')->toggleable(isToggledHiddenByDefault: true),
             Tables\Columns\TextColumn::make('pastPaper.title')->label('Paper')->placeholder('Question bank')->toggleable(),
             Tables\Columns\IconColumn::make('needs_review')->label('Review')->boolean()->trueIcon('heroicon-o-flag')->falseIcon('heroicon-o-minus')->trueColor('warning')->falseColor('gray'),
@@ -335,16 +346,18 @@ class QuestionResource extends Resource
             CrudActions::viewPage(self::class),
             Tables\Actions\Action::make('previewAsStudent')->iconButton()->label('Preview as student')->icon('heroicon-o-device-phone-mobile')->color('gray')
                 ->url(fn (Question $record): string => route('staff.question.preview', $record->id))->openUrlInNewTab(),
-            Tables\Actions\EditAction::make()->modalWidth(MaxWidth::FiveExtraLarge)
-                ->mutateRecordDataUsing(fn (array $data, Question $record): array => [...$data, ...$record->only(['correct_option', 'explanation', 'key_points', 'mnemonics', 'references', 'youtube_url', 'youtube_links', 'image_links', 'image_search', 'image_search_sites', 'review_note'])]),
+            Tables\Actions\EditAction::make()->iconButton(),
             Tables\Actions\Action::make('resolveReview')->iconButton()->label('Mark reviewed')->icon('heroicon-o-check')->color('success')
                 ->visible(fn (Question $record): bool => $record->needs_review)
                 ->authorize(fn (Question $record): bool => auth()->user()?->can('update', $record) ?? false)
                 ->requiresConfirmation()->modalDescription('Confirm that the citations and facts of this MCQ were checked by a person.')
                 ->action(fn (Question $record) => $record->update(['needs_review' => false, 'review_note' => null])),
-            Tables\Actions\DeleteAction::make()->label('Archive')->icon('heroicon-o-archive-box'),
             Tables\Actions\RestoreAction::make()->iconButton()->label('Restore'),
-            CrudActions::deleteWithContents(fn (): bool => false, 'code', label: 'Delete permanently'),
+            // Rarely used and destructive: in a small menu so the row stays narrow.
+            Tables\Actions\ActionGroup::make([
+                Tables\Actions\DeleteAction::make()->label('Archive')->icon('heroicon-o-archive-box'),
+                CrudActions::deleteWithContents(fn (): bool => false, 'code', label: 'Delete permanently'),
+            ])->label('More')->tooltip('More'),
         ])->bulkActions([
             // A flashcard from each selected MCQ: stem on the front, answer and key points on the back.
             Tables\Actions\BulkAction::make('makeFlashcards')->label('Make flashcards')->icon('heroicon-o-rectangle-stack')->color('warning')
@@ -361,8 +374,19 @@ class QuestionResource extends Resource
             // Demo controls: the free public demo (/exams/{slug}/demo) and non-subscribers show these MCQs.
             Tables\Actions\BulkAction::make('makeDemo')->label('Add to the free demo')->icon('heroicon-o-gift')->color('success')
                 ->authorize(fn (): bool => auth()->user()?->can('update', new Question) ?? false)
-                ->requiresConfirmation()->modalDescription('Visitors try these MCQs on the free demo page (the first ten per exam, main bank first), and students see them in a Qbank they did not buy. Only published MCQs are shown.')
+                ->requiresConfirmation()->modalDescription('Visitors try these MCQs on the free demo page (up to '.ExamDemoController::LIMIT.' per exam), and students see them in a Qbank they did not buy. Only published MCQs are shown.')
                 ->action(function (Collection $records): void {
+                    // At most LIMIT free MCQs per exam: refuse a choice that would go over (audit 2026-12-31).
+                    $adding = $records->filter(fn ($record): bool => $record instanceof Question && ! $record->is_demo);
+                    foreach ($adding->groupBy('exam_id') as $examId => $group) {
+                        $total = Question::where('exam_id', $examId)->where('is_demo', true)->count() + $group->count();
+                        if ($total > ExamDemoController::LIMIT) {
+                            Notification::make()->danger()->title('Too many free demo MCQs')
+                                ->body('An exam may have at most '.ExamDemoController::LIMIT.' free demo MCQs; this choice would make '.$total.'. Remove some from the demo first.')->send();
+
+                            return;
+                        }
+                    }
                     $count = Question::whereKey($records->modelKeys())->update(['is_demo' => true]);
                     PublicCache::flush();
                     Notification::make()->success()->title($count.' MCQs added to the free demo')->send();
@@ -416,6 +440,11 @@ class QuestionResource extends Resource
     /** @return array<string, PageRegistration> */
     public static function getPages(): array
     {
-        return ['index' => ManageQuestions::route('/'), 'view' => ViewQuestion::route('/{record}')];
+        return [
+            'index' => ManageQuestions::route('/'),
+            'create' => CreateQuestion::route('/create'),
+            'view' => ViewQuestion::route('/{record}'),
+            'edit' => EditQuestion::route('/{record}/edit'),
+        ];
     }
 }

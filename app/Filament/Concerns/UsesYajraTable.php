@@ -7,7 +7,6 @@ use Filament\Tables\Actions\BulkActionGroup;
 use Filament\Tables\Columns\Column;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Blade;
-use Livewire\Attributes\Renderless;
 use Yajra\DataTables\Facades\DataTables;
 
 /**
@@ -76,14 +75,37 @@ trait UsesYajraTable
     }
 
     /**
+     * Whether the Livewire request asks only for rows (no other method of any component).
+     *
+     * @param  array<int|string, mixed>  $components  the request's "components" payload
+     */
+    public static function onlyRowsCalled(array $components): bool
+    {
+        foreach ($components as $component) {
+            foreach ((array) data_get($component, 'calls', []) as $call) {
+                if (data_get($call, 'method') !== 'yajraRows') {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * One page of rows for DataTables (server-side processing).
      *
      * @param  array<string, mixed>  $params  draw, start, length, search, sort (c<index>), dir
      * @return array<string, mixed>
      */
-    #[Renderless]
     public function yajraRows(array $params): array
     {
+        // Rows only: no new render, unless another call came in the same request. On page load
+        // DataTables asks for rows while ?action=create mounts the New MCQ form; a renderless
+        // request then left that modal empty (only its dark overlay showed).
+        if (self::onlyRowsCalled((array) request()->input('components', []))) {
+            $this->skipRender();
+        }
         $table = $this->getTable();
         $columns = $this->yajraVisibleColumns();
 

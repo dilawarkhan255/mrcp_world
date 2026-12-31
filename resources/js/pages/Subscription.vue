@@ -31,6 +31,8 @@ interface QbankCard {
     ends_at: string | null;
     pending: boolean;
     questions: number;
+    /** Optional parts with published content (App\\Support\\QbankContent); a missing one is not listed as included. */
+    content?: { papers: boolean; textbook: boolean; atlas: boolean };
     plans: QbankPlan[];
 }
 interface HistoryRow {
@@ -97,8 +99,14 @@ function choose(qbank: QbankCard, item: QbankPlan) {
 function includes(qbank: QbankCard): string[] {
     return [
         qbank.questions >= 100 ? `${Math.floor(qbank.questions / 50) * 50}+ MCQs with detailed explanations` : 'MCQs with detailed explanations',
-        'Past paper MCQs',
-        'Extended textbook and Image Atlas',
+        ...(qbank.content?.papers === false ? [] : ['Past paper MCQs']),
+        ...(qbank.content?.textbook === false && qbank.content?.atlas === false
+            ? []
+            : qbank.content?.textbook === false
+              ? ['Image Atlas']
+              : qbank.content?.atlas === false
+                ? ['Extended textbook']
+                : ['Extended textbook and Image Atlas']),
         'Timed mock exams and performance tracking',
         ...(aiTutor.value ? ['AI tutor on every MCQ'] : []),
     ];
@@ -220,7 +228,9 @@ const steps = ['Account created', 'Choose your Qbank', 'Start revising'];
                             <span
                                 v-if="qbank.has_access"
                                 class="inline-flex items-center gap-1 rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-800 dark:bg-green-950 dark:text-green-300"
-                                ><CheckCircle2 class="size-3.5" aria-hidden="true" />Active</span
+                                ><CheckCircle2 class="size-3.5" aria-hidden="true" />{{
+                                    qbank.ends_at ? 'Active until ' + date(qbank.ends_at) : 'Active'
+                                }}</span
                             >
                             <span
                                 v-else-if="qbank.pending"
@@ -322,10 +332,12 @@ const steps = ['Account created', 'Choose your Qbank', 'Start revising'];
                                     v-else
                                     class="size-4"
                                     aria-hidden="true"
-                                />{{ selected.has_access ? 'Renew' : 'Continue to secure payment' }}</Button
+                                />{{ selected.has_access ? 'Extend access' : 'Continue to secure payment' }}</Button
                             >
                             <Button v-else-if="!requesting" class="mt-4 w-full" size="lg" @click="requesting = true"
-                                ><CreditCard class="size-4" aria-hidden="true" />{{ selected.has_access ? 'Renew' : 'Request access' }}</Button
+                                ><CreditCard class="size-4" aria-hidden="true" />{{
+                                    selected.has_access ? 'Extend access' : 'Request access'
+                                }}</Button
                             >
                             <InputError v-if="cardError" class="mt-2" :message="cardError" />
                             <div v-if="card" class="mt-4 flex justify-center"><PaymentLogos size="sm" /></div>

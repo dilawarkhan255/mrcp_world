@@ -16,6 +16,7 @@ export const landingCopy = {
     exams: {
         ...shared.exams,
         demo: 'Take a demo',
+        demoSoon: 'Demo coming soon',
         signUp: 'Sign up',
         logIn: 'Log in',
         questions: (count: number): string => `${count}+ questions`,
@@ -76,7 +77,7 @@ export const landingCopy = {
     },
     demo: {
         ...shared.demo,
-        empty: 'No demo questions are available for this exam yet.',
+        empty: 'Demo coming soon: the free questions for this exam are being prepared.',
         banner: (count: number): string => `Demo mode: ${count} sample questions. Subscribe to unlock the full question bank and past papers.`,
         progress: (current: number, total: number): string => `Question ${current} of ${total}`,
         pick: 'Choose an answer to see the explanation.',

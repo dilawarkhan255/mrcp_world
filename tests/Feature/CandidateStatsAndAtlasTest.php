@@ -30,13 +30,15 @@ beforeEach(function () {
     Cache::forget(CandidateStatsService::WATERMARK);
 });
 
-/** Six students answer: four choose A (correct), one B and one C. */
+/** Thirty students answer (the minimum shown): twenty choose A (correct), five B and five C. */
 function answerByCandidates(Question $question, Exam $exam): void
 {
     $practice = app(PracticeService::class);
-    foreach (['A', 'A', 'A', 'A', 'B', 'C'] as $index => $option) {
-        $session = $practice->start(User::factory()->create(), $exam, 1, null, null);
-        $practice->answer($session, 1, $option, 30 + $index * 10);
+    foreach (range(1, 5) as $round) {
+        foreach (['A', 'A', 'A', 'A', 'B', 'C'] as $index => $option) {
+            $session = $practice->start(User::factory()->create(), $exam, 1, null, null);
+            $practice->answer($session, 1, $option, 30 + $index * 10);
+        }
     }
 }
 
@@ -47,7 +49,7 @@ it('aggregates candidate correct %, option spread, average time and the topic av
     $stats = app(CandidateStatsService::class)->forQuestion($this->question->id);
 
     expect($stats)->toBe([
-        'attempts' => 6, 'correct_percent' => 67, 'average_seconds' => 55,
+        'attempts' => 30, 'correct_percent' => 67, 'average_seconds' => 55,
         'options' => ['A' => 67, 'B' => 17, 'C' => 17], 'topic_percent' => 67,
     ]);
 });
@@ -59,8 +61,8 @@ it('recomputes instead of adding, so repeated refreshes never double count', fun
     $service->refresh();
     $service->refresh(full: true);
 
-    expect($service->forQuestion($this->question->id)['attempts'])->toBe(6);
-    $this->assertDatabaseHas('category_stats', ['category_id' => $this->category->id, 'attempts' => 6, 'correct' => 4]);
+    expect($service->forQuestion($this->question->id)['attempts'])->toBe(30);
+    $this->assertDatabaseHas('category_stats', ['category_id' => $this->category->id, 'attempts' => 30, 'correct' => 20]);
 });
 
 it('hides candidate figures until enough students answered and runs from artisan', function () {
@@ -161,4 +163,24 @@ it('shares the configured community links and hides missing ones', function () {
     $this->get('/')->assertInertia(fn (Assert $page) => $page
         ->where('links.whatsapp', 'https://chat.whatsapp.com/example')
         ->where('links.play_store', null));
+});
+
+it('needs at least 30 real answers before showing candidate figures, and nothing seeds them', function () {
+    expect(CandidateStatsService::MIN_ATTEMPTS)->toBe(30);
+    $practice = app(PracticeService::class);
+    foreach (range(1, 29) as $index) {
+        $practice->answer($practice->start(User::factory()->create(), $this->exam, 1, null, null), 1, 'A', 20);
+    }
+    $service = app(CandidateStatsService::class);
+    $service->refresh();
+    expect($service->forQuestion($this->question->id))->toBeNull();
+
+    $practice->answer($practice->start(User::factory()->create(), $this->exam, 1, null, null), 1, 'B', 20);
+    $service->refresh();
+    expect($service->forQuestion($this->question->id)['attempts'])->toBe(30);
+
+    // The figures come only from students' answers: no seeder or factory writes them.
+    foreach (glob(database_path('{seeders,factories}/*.php'), GLOB_BRACE) as $file) {
+        expect(file_get_contents($file))->not->toContain('question_stats')->not->toContain('category_stats');
+    }
 });

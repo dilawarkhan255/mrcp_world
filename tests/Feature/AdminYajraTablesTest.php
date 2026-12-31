@@ -60,8 +60,10 @@ it('returns one page of server-side rows with Filament cells and only DataTables
         ->and($rows['data'][0]['c0'])->toContain('Q-1')->toContain('fi-ta-col-wrp')
         // Cell text is escaped by the Filament column.
         ->and($rows['data'][0]['c1'])->toContain('&lt;b&gt;markup&lt;/b&gt;')->not->toContain('<b>markup</b>')
-        // Row actions are the Filament buttons that open the usual modals.
-        ->and($rows['data'][0]['_actions'])->toContain('mountTableAction(&#039;edit&#039;');
+        // Row actions are the Filament buttons; Edit opens the MCQ's own page, Archive sits in the More menu.
+        ->and($rows['data'][0]['_actions'])->toContain('/admin/questions/'.Question::value('id').'/edit')->toContain('mountTableAction(&#039;delete&#039;')
+        // Exam and subject sit under the question text.
+        ->and($rows['data'][0]['c1'])->toContain($this->category->name);
 });
 
 it('searches, sorts and pages through the resource query', function () {
@@ -182,4 +184,16 @@ it('archives selected MCQs instead of deleting them', function () {
     Livewire::test(ManageQuestions::class)->callTableBulkAction('deleteSelected', [$question]);
 
     expect(Question::find($question->id))->toBeNull()->and(Question::withTrashed()->find($question->id))->not->toBeNull();
+});
+
+it('renders the page again when rows are asked together with another call (New MCQ link)', function () {
+    $components = fn (array $methods) => [['calls' => array_map(fn ($method) => ['method' => $method, 'params' => []], $methods)]];
+
+    // Rows alone: no render needed.
+    expect(ManageQuestions::onlyRowsCalled($components(['yajraRows'])))->toBeTrue()
+        ->and(ManageQuestions::onlyRowsCalled([]))->toBeTrue()
+        // /admin/questions?action=create mounts the form in the same request: it must render, or the modal stays empty.
+        ->and(ManageQuestions::onlyRowsCalled($components(['yajraRows', 'mountAction'])))->toBeFalse()
+        ->and(ManageQuestions::onlyRowsCalled(array_merge($components(['yajraRows']), $components(['mountAction']))))->toBeFalse();
+
 });

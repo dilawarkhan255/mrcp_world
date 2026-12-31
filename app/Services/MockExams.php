@@ -28,6 +28,12 @@ class MockExams
         return max(1, (int) config('student.mocks.full_exam.papers', 2));
     }
 
+    /** Published MCQs a full exam needs: every paper full. */
+    public static function questionsNeeded(): int
+    {
+        return self::questionsPerPaper() * self::papers();
+    }
+
     public static function questionsPerPaper(): int
     {
         return max(1, (int) config('student.mocks.full_exam.questions_per_paper', 100));
@@ -80,8 +86,9 @@ class MockExams
         $seconds = self::minutesPerPaper() * 60;
         $base = $this->practice->questions($exam->id);
         $ids = $this->practice->spreadIds($base, $user, self::questionsPerPaper() * $papers, $this->quotas($exam));
-        if (count($ids) < $papers) {
-            throw ValidationException::withMessages(['count' => 'There are not enough published questions for a full exam yet.']);
+        // Both papers must be full (audit 2026-12-31): no full exam of fewer MCQs than the real one.
+        if (count($ids) < self::questionsNeeded()) {
+            throw ValidationException::withMessages(['count' => 'There are not enough published questions for a full exam yet: it needs '.self::questionsNeeded().'.']);
         }
 
         // Grouped by subject (spreadIds() shuffled them within it), then dealt out in turn, so every

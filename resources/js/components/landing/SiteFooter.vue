@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import PaymentLogos from '@/components/payment/PaymentLogos.vue';
 import { landingCopy } from '@/content/landing';
-import { accountLinks, companyLinks, legalLinks } from '@/content/public-nav';
+import { accountLinks, companyLinks, legalLinks, type PublicLink } from '@/content/public-nav';
 import type { SharedData } from '@/types';
 import { usePage } from '@inertiajs/vue3';
 import { ArrowRight, ChevronDown, Facebook, Instagram, Linkedin, Mail, MapPin, MessageCircle, Phone, ShieldCheck, Smartphone } from 'lucide-vue-next';
@@ -39,11 +39,27 @@ function closeOthers(event: Event) {
 }
 const cardPayments = computed(() => !!page.props.payments?.card);
 /** Page sections (Home, Features, Subjects, Pricing, FAQ) live in the top bar only. */
-const columns = [
+/** An exam page, its sample questions or its MCQ of the day only when it exists (no link to a 404). */
+function exists(href: string): boolean {
+    const match = href.match(/^\/(mrcp-part-\d)(?:\/(sample-questions|mcq-of-the-day))?$/);
+    const pages = page.props.publicPages;
+    if (!match || !pages) return true;
+    const state = pages[match[1]];
+    if (!state || !state.page) return false;
+    if (match[2] === 'sample-questions') return state.samples;
+    if (match[2] === 'mcq-of-the-day') return state.daily;
+    return true;
+}
+const explore = computed<PublicLink[]>(() =>
+    companyLinks
+        .filter((link) => exists(link.href))
+        .map((link) => (link.children ? { ...link, children: link.children.filter((child) => exists(child.href)) } : link)),
+);
+const columns = computed(() => [
     { title: 'Account', links: accountLinks },
-    { title: 'Explore', links: companyLinks },
+    { title: 'Explore', links: explore.value },
     { title: 'Legal', links: legalLinks },
-];
+]);
 </script>
 <template>
     <footer class="border-t bg-card text-foreground">

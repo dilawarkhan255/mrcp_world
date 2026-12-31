@@ -6,13 +6,17 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import { escapeHtml, openAction, progressColumn, startedColumn, statusColumn } from '@/lib/session-table';
 import type { FullExamOffer, MockLimits, MockPreset } from '@/types/practice';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-defineProps<{
+import { computed } from 'vue';
+const props = defineProps<{
     exam: { id: number; name: string };
     presets: MockPreset[];
     availableQuestions: number;
     limits: MockLimits;
     fullExam: FullExamOffer;
 }>();
+/** A full exam starts only when every paper can be full (the server checks it too). */
+const fullNeeded = computed(() => props.fullExam.questions * props.fullExam.papers);
+const canStartFull = computed(() => props.availableQuestions >= fullNeeded.value);
 const fullForm = useForm<{ count?: number }>({});
 function startFull() {
     fullForm.post('/questions/mocks/full');
@@ -81,8 +85,17 @@ const attemptActions = [openAction(() => '/questions/mocks/')];
                         class="mw-gradient-border rounded-lg px-4 py-2 text-sm"
                         ><span class="font-medium text-primary">Continue full exam</span></Link
                     >
-                    <Button :disabled="fullForm.processing || !availableQuestions" @click="startFull">Start full exam</Button>
+                    <Button
+                        :disabled="fullForm.processing || !canStartFull"
+                        :aria-describedby="canStartFull ? undefined : 'full-exam-why'"
+                        @click="startFull"
+                        >Start full exam</Button
+                    >
                 </div>
+                <p v-if="!canStartFull" id="full-exam-why" class="w-full text-sm text-muted-foreground">
+                    A full exam needs {{ fullNeeded.toLocaleString() }} published questions ({{ fullExam.papers }} papers of
+                    {{ fullExam.questions }}); {{ availableQuestions.toLocaleString() }} are published now.
+                </p>
                 <InputError class="w-full" :message="fullForm.errors.count" />
             </section>
             <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -94,9 +107,16 @@ const attemptActions = [openAction(() => '/questions/mocks/')];
                     <span class="mw-logo-line absolute inset-x-0 top-0 h-1" aria-hidden="true" />
                     <h2 class="font-semibold">{{ preset.title }}</h2>
                     <p class="mt-2 text-sm text-muted-foreground">{{ preset.questions }} questions · {{ preset.minutes }} minutes</p>
-                    <Button class="mt-4 w-full" :disabled="form.processing || !availableQuestions" @click="start(preset.questions, preset.minutes)"
+                    <Button
+                        class="mt-4 w-full"
+                        :disabled="form.processing || preset.questions > availableQuestions"
+                        :aria-describedby="preset.questions > availableQuestions ? 'preset-why-' + preset.questions : undefined"
+                        @click="start(preset.questions, preset.minutes)"
                         >Start mock</Button
                     >
+                    <p v-if="preset.questions > availableQuestions" :id="'preset-why-' + preset.questions" class="mt-2 text-xs text-muted-foreground">
+                        Needs {{ preset.questions }} published questions; {{ availableQuestions.toLocaleString() }} are published now.
+                    </p>
                 </article>
             </section>
             <section class="mw-logo-left rounded-xl border bg-card p-5">

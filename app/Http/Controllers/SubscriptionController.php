@@ -12,6 +12,7 @@ use App\Services\Referrals;
 use App\Services\SubscriptionService;
 use App\Support\CurrentExam;
 use App\Support\ImmediateAccessConsent;
+use App\Support\QbankContent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -56,6 +57,8 @@ class SubscriptionController extends Controller
                         ->whereIn('exam_id', $qbank->exams->map(fn (Exam $exam): int => (int) ($exam->content_exam_id ?? $exam->id))->unique()->all())
                         ->count(),
                     'plans' => self::plans($qbank),
+                    // Past papers, textbook and atlas are listed as included only when they hold published content.
+                    'content' => QbankContent::for((int) $qbank->id, $qbank->exams->map(fn (Exam $exam): int => $exam->contentId())->unique()->values()->all()),
                 ];
             })->all(),
             'history' => $mine->map(fn (Subscription $row): array => [

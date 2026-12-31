@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\CategoryFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,7 +16,23 @@ class Category extends Model
     use HasFactory;
 
     /** @var list<string> */
-    protected $fillable = ['exam_id', 'name', 'slug', 'sort_order'];
+    protected $fillable = ['exam_id', 'name', 'slug', 'sort_order', 'is_hidden'];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return ['is_hidden' => 'boolean'];
+    }
+
+    /**
+     * Subjects students and visitors may see (not a test subject or the upload bin).
+     *
+     * @param  Builder<Category>  $query
+     */
+    public function scopeShown(Builder $query): void
+    {
+        $query->where($query->qualifyColumn('is_hidden'), false);
+    }
 
     /** @return HasMany<Question, $this> */
     public function questions(): HasMany

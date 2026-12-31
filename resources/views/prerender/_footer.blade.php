@@ -1,12 +1,13 @@
 <footer>
     <nav aria-label="Footer">
         <ul>
-            @foreach (array_keys(\App\Support\ExamPage::PAGES) as $footerPage)
+            @foreach (\App\Support\ExamPage::links() as $footerPage => $footerLinks)
+                @continue(! $footerLinks['page'])
                 <li><a href="{{ route('exam-page', $footerPage) }}">{{ str_replace('mrcp-part-', 'MRCP Part ', $footerPage) }} question bank</a></li>
-                @if (\App\Support\SampleQuestions::data($footerPage) !== null)
+                @if ($footerLinks['samples'])
                 <li><a href="{{ route('sample-questions', $footerPage) }}">{{ str_replace('mrcp-part-', 'MRCP Part ', $footerPage) }} sample questions</a></li>
                 @endif
-                @if (\App\Support\McqOfTheDay::data($footerPage) !== null)
+                @if ($footerLinks['daily'])
                 <li><a href="{{ route('mcq-of-the-day', $footerPage) }}">{{ str_replace('mrcp-part-', 'MRCP Part ', $footerPage) }} MCQ of the day</a></li>
                 @endif
             @endforeach

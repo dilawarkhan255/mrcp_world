@@ -4,6 +4,7 @@ use App\Models\Category;
 use App\Models\Exam;
 use App\Models\Question;
 use App\Services\HelpChat;
+use App\Support\AboutDetails;
 use Database\Seeders\ExamSeeder;
 use Database\Seeders\PlanSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -48,7 +49,8 @@ it('shows how to subscribe in four steps, with the real plans, linked from the t
     $this->seed(PlanSeeder::class);
 
     $this->get('/how-to-subscribe')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('Legal/HowToSubscribe')->has('plans', 2)->where('demoSlug', fn ($slug) => is_string($slug)));
+        ->assertInertia(fn (Assert $page) => $page->component('Legal/HowToSubscribe')->has('plans', 2)->where('demoSlug', null));
+    // No exam has demo MCQs here, so no demo button leads to an empty demo.
     $html = $this->get('/how-to-subscribe')->getContent();
     expect($html)->toContain('<title inertia>How to subscribe - ')->toContain('Confirm your email')->toContain('3 months for £8')->toContain('index, follow')
         ->toContain('<h1>How to subscribe in 4 easy steps</h1>')->toContain('Already have an account?')->toContain('Payment cancelled or declined?');
@@ -70,7 +72,7 @@ it('names the owner in the Terms, the Privacy notice, the Refund policy and the 
     $this->get('/privacy')->assertInertia(fn (Assert $page) => $page->where('sections.0.title', 'Who is responsible')
         ->where('sections.0.body', fn (string $body) => str_contains($body, 'The owner is Dr. Tanveer Ahmed.')));
     expect($this->get('/refund-policy')->getContent())->toContain('The owner is Dr. Tanveer Ahmed.');
-    $this->get('/about')->assertInertia(fn (Assert $page) => $page->where('owner', ['person' => 'Dr. Tanveer Ahmed', 'company' => 'MRCPWORLD LTD']));
+    $this->get('/about')->assertInertia(fn (Assert $page) => $page->where('owner', ['person' => 'Dr. Tanveer Ahmed', 'company' => 'MRCPWORLD LTD', 'qualifications' => '']));
     expect($this->get('/about')->getContent())->toContain('is owned by Dr. Tanveer Ahmed and run by MRCPWORLD LTD.');
 
     // No person set: no sentence.
@@ -117,4 +119,18 @@ it('says the same true thing about when access opens on every page: after paymen
             ->not->toContain('as soon as the payment is confirmed');
     }
     expect(file_get_contents(resource_path('js/pages/ExamPage.vue')))->not->toContain('Access opens as soon as you pay');
+});
+
+it('shows the owner\'s qualifications and the MCQ reviewers saved in admin, and nothing while empty (audit 2026-12-31)', function () {
+    $this->get('/about')->assertInertia(fn (Assert $page) => $page->where('owner.qualifications', '')->where('team', []))
+        ->assertDontSee('MCQ reviewers');
+
+    AboutDetails::save('MBBS, FCPS', [['name' => 'Dr. B Reviewer', 'role' => 'Consultant physician'], ['name' => '', 'role' => 'ignored']]);
+
+    $this->get('/about')->assertInertia(fn (Assert $page) => $page->where('owner.qualifications', 'MBBS, FCPS')
+        ->where('team', [['name' => 'Dr. B Reviewer', 'role' => 'Consultant physician']]))
+        ->assertSee('MCQ reviewers')->assertSee('Dr. B Reviewer');
+
+    AboutDetails::save('', []);
+    $this->get('/about')->assertInertia(fn (Assert $page) => $page->where('team', []));
 });

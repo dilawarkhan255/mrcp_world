@@ -85,6 +85,8 @@ export interface SharedData {
     navigation: NavNode[];
     links?: CommunityLinks;
     company?: CompanyDetails;
+    /** Which public pages of each exam exist (App\\Support\\ExamPage::links), keyed by page ("mrcp-part-1"). */
+    publicPages?: Record<string, { page: boolean; demo: boolean; samples: boolean; daily: boolean }>;
     /** Today's seasonal look of the public pages (App\\Support\\SeasonalThemes), or null. */
     season?: {
         theme: 'winter' | 'christmas' | 'new-year' | 'ramadan' | 'eid' | 'spring' | 'summer' | 'autumn';

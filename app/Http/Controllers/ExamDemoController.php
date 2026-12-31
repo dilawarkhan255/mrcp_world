@@ -23,6 +23,9 @@ use Inertia\Response;
  */
 class ExamDemoController extends Controller
 {
+    /** Free trial MCQs per exam, chosen in admin with "Add to the free demo" (owner's choice 2026-12-31: 5). */
+    public const LIMIT = 5;
+
     public function show(Request $request, string $slug): Response|RedirectResponse
     {
         if ($request->user() !== null) {
@@ -36,7 +39,7 @@ class ExamDemoController extends Controller
             ->orderByRaw('case when body like ? then 0 else 1 end', ['%![%'])
             ->orderByRaw('past_paper_id is not null')
             ->orderBy('id')
-            ->limit(10)
+            ->limit(self::LIMIT)
             ->get(['id', 'code', 'body', 'options', 'past_paper_id', 'category_id', 'system', 'repeat_count', 'source_reference']);
 
         return Inertia::render('ExamDemo', [

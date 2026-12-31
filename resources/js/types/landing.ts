@@ -10,6 +10,8 @@ export interface LandingExam {
     paper_count?: number;
     /** Published MCQs in published past papers. */
     paper_question_count?: number;
+    /** Published free demo MCQs; 0 shows "Demo coming soon". */
+    demo_count?: number;
     /** Names of the subjects students can open, in the students' order. */
     subjects?: string[];
     /** The exam's own public page (/mrcp-part-1, /mrcp-part-2), when it has one. */

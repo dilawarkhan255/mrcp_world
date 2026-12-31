@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Support\CrudModal;
 use App\Filament\Support\FieldPlaceholder;
@@ -12,6 +13,7 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Navigation\MenuItem;
 use Filament\Navigation\NavigationGroup;
 use Filament\Notifications\Livewire\Notifications;
@@ -45,6 +47,10 @@ class AdminPanelProvider extends PanelProvider
         // Alerts in the bottom-right corner, so they never cover the top bars (owner's choice 2026-12-23).
         Notifications::alignment(Alignment::End);
         Notifications::verticalAlignment(VerticalAlignment::End);
+        // Dates in tables and view pages in the signed-in staff member's own timezone (audit 2026-12-31).
+        $zone = fn (): ?string => auth()->user()?->displayTimezone();
+        Tables\Columns\TextColumn::configureUsing(fn (Tables\Columns\TextColumn $column) => $column->timezone($zone));
+        TextEntry::configureUsing(fn (TextEntry $entry) => $entry->timezone($zone));
         Tables\Actions\EditAction::configureUsing(fn (Tables\Actions\EditAction $action) => CrudModal::style($action
             ->iconButton()->color('primary'), 'edit'));
         Tables\Actions\DeleteAction::configureUsing(fn (Tables\Actions\DeleteAction $action) => $action
@@ -77,7 +83,7 @@ class AdminPanelProvider extends PanelProvider
             // "Forgot password?" on the admin login: a reset link by email (Filament's own pages).
             ->passwordReset()
             // "Profile" in the user menu: change your name, email and password inside the panel.
-            ->profile(isSimple: false)
+            ->profile(EditProfile::class, isSimple: false)
             ->brandName(fn (): string => (string) config('app.name'))
             ->brandLogo(asset('brand/mrcp-world-logo.trim.png'))
             ->darkModeBrandLogo(asset('brand/mrcp-world-logo.dark.png'))
@@ -85,6 +91,8 @@ class AdminPanelProvider extends PanelProvider
             ->favicon(asset('brand/mrcp-world-mark.trim.png'))
             // The same face as the student app (Inter), served by Filament's font provider (Bunny Fonts).
             ->font('Inter')
+            // Leaving a create or edit page with unsaved changes asks first (audit 2026-12-31).
+            ->unsavedChangesAlerts()
             ->colors([
                 'primary' => Color::hex('#0B2A6F'),
                 'gray' => Color::Slate,
@@ -93,12 +101,15 @@ class AdminPanelProvider extends PanelProvider
             ->sidebarWidth('17rem')
             ->maxContentWidth(MaxWidth::Full)
             ->navigationGroups([
+                // Daily work first; logs and system settings folded away (audit 2026-12-31).
                 NavigationGroup::make('Content'),
-                NavigationGroup::make('Media'),
                 NavigationGroup::make('Community'),
-                // Everything about money in one place: Sales, Subscriptions, Plans, Stripe webhook log.
+                // Money in one place: Sales, Subscriptions, Plans.
                 NavigationGroup::make('Sales and payments'),
                 NavigationGroup::make('Users and billing'),
+                NavigationGroup::make('Media'),
+                // Stripe webhook log and content protection log.
+                NavigationGroup::make('Logs')->collapsed(),
                 NavigationGroup::make('System')->collapsed(),
             ])
             ->darkMode(true)

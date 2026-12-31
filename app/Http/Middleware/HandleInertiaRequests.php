@@ -6,7 +6,9 @@ use App\Http\Controllers\NotificationController;
 use App\Services\AiTutor;
 use App\Services\HelpChat;
 use App\Support\CardPayments;
+use App\Support\ContactDetails;
 use App\Support\CurrentExam;
+use App\Support\ExamPage;
 use App\Support\Impersonation;
 use App\Support\LegalText;
 use App\Support\PurchaseWelcome;
@@ -84,10 +86,12 @@ class HandleInertiaRequests extends Middleware
             // Only the office address is shown: no company name, number or place of registration.
             // Today's seasonal look of the public pages (components/landing/SeasonalTheme.vue), or null.
             'season' => fn () => SeasonalThemes::current(),
+            // The exam pages that exist, so the public footer never links to a 404 (one cached read).
+            'publicPages' => fn (): array => ExamPage::links(),
             'company' => fn () => [
                 'address' => self::officeAddress(),
                 'email' => self::legal('email'),
-                'phone' => self::legal('phone'),
+                'phone' => ContactDetails::internationalPhone(self::legal('phone')),
                 // Footer icons; an unset link is left out (App\Support\SocialLinks).
                 'social' => SocialLinks::all(),
             ],

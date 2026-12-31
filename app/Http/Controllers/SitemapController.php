@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Exam;
+use App\Models\Question;
 use App\Support\ExamPage;
 use App\Support\McqOfTheDay;
 use App\Support\SampleQuestions;
@@ -30,8 +31,11 @@ class SitemapController extends Controller
             }
         }
 
-        foreach (Exam::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get(['slug']) as $exam) {
-            $urls[] = ['loc' => route('landing.demo', $exam->slug), 'changefreq' => 'monthly', 'priority' => '0.7'];
+        // The free demo of each exam that has demo MCQs (an empty demo page is not listed).
+        foreach (Exam::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get() as $exam) {
+            if (Question::published()->where('is_demo', true)->where('exam_id', $exam->contentId())->exists()) {
+                $urls[] = ['loc' => route('landing.demo', $exam->slug), 'changefreq' => 'monthly', 'priority' => '0.7'];
+            }
         }
 
         $urls[] = ['loc' => route('how-to-subscribe'), 'changefreq' => 'monthly', 'priority' => '0.6'];
