@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\LandingController;
 use App\Models\Category;
 use App\Models\Exam;
 use App\Models\Qbank;
 use App\Models\Question;
+use App\Support\ExamPage;
 use App\Support\PublicCache;
 use Database\Seeders\ExamSeeder;
 use Database\Seeders\PlanSeeder;
@@ -137,4 +139,37 @@ it('labels the home explanation sample by where it comes from: the sample questi
     $this->get('/')->assertOk()->assertInertia(fn (Assert $page) => $page->where('sample.source', 'sample'))
         ->assertSee('A real question from our free sample questions')
         ->assertDontSee('A real question from the free demo');
+});
+
+it('links sample questions, MCQs of the day and demos only where they exist (no link to a 404)', function () {
+    $part1 = sampleExam('qbank-1');
+    $part2 = sampleExam('qbank-2');
+    sampleQuestion($part1, Category::create(['exam_id' => $part1->contentId(), 'name' => 'Cardiology', 'slug' => 'cardiology']), 'DEMO1');
+    // Part 2 has a main bank MCQ but no demo or sample MCQs.
+    sampleQuestion($part2, Category::create(['exam_id' => $part2->contentId(), 'name' => 'Neurology', 'slug' => 'neurology']), 'PAID2', demo: false);
+    PublicCache::flush();
+
+    $links = ExamPage::links();
+    expect($links['mrcp-part-1'])->toMatchArray(['page' => true, 'demo' => true, 'samples' => true])
+        ->and($links['mrcp-part-2'])->toMatchArray(['page' => true, 'demo' => false, 'samples' => false]);
+    $this->get('/mrcp-part-2/sample-questions')->assertNotFound();
+
+    // Shared with every page (the footer filters its links with it), and the server footer leaves it out.
+    $home = $this->get('/');
+    $home->assertInertia(fn (Assert $page) => $page->where('publicPages.mrcp-part-2.samples', false)
+        ->where('exams', fn ($exams) => collect($exams)->firstWhere('slug', $part2->slug)['demo_count'] === 0
+            && collect($exams)->firstWhere('slug', $part1->slug)['demo_count'] === 1));
+    expect($home->getContent())->toContain('/mrcp-part-1/sample-questions')->not->toContain('/mrcp-part-2/sample-questions')
+        ->and($home->getContent())->toContain($part2->name.' demo coming soon.');
+
+    // The sitemap lists neither the missing sample page nor the empty demo.
+    $sitemap = $this->get('/sitemap.xml')->getContent();
+    expect($sitemap)->toContain('/mrcp-part-1/sample-questions')->not->toContain('/mrcp-part-2/sample-questions')
+        ->toContain('/exams/'.$part1->slug.'/demo')->not->toContain('/exams/'.$part2->slug.'/demo')
+        ->and(LandingController::demoSlug())->toBe($part1->slug);
+
+    // The exam page of Part 2 says the demo is coming soon.
+    $this->get('/mrcp-part-2')->assertOk()->assertInertia(fn (Assert $page) => $page->where('demo', 0));
+    expect(file_get_contents(resource_path('js/pages/ExamPage.vue')))->toContain('Demo coming soon')
+        ->and(file_get_contents(resource_path('js/components/landing/ExamGrid.vue')))->toContain('copy.demoSoon');
 });

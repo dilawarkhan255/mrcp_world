@@ -2,7 +2,9 @@
 import ExplanationSample from '@/components/landing/ExplanationSample.vue';
 import SeoHead from '@/components/SeoHead.vue';
 import PublicLayout from '@/layouts/PublicLayout.vue';
+import type { SharedData } from '@/types';
 import type { LandingSample } from '@/types/landing';
+import { usePage } from '@inertiajs/vue3';
 import { ArrowRight, ChevronDown, PlayCircle } from 'lucide-vue-next';
 import { computed } from 'vue';
 
@@ -27,6 +29,11 @@ const props = defineProps<{
     other: { url: string; name: string } | null;
 }>();
 
+/** Which of this exam's free pages exist (no link to a 404). */
+const shared = usePage<SharedData>();
+const hasSamples = computed(() => shared.props.publicPages?.[props.page]?.samples ?? true);
+const hasDaily = computed(() => shared.props.publicPages?.[props.page]?.daily ?? true);
+
 /** 5,291 → "5,250+"; small numbers stay exact. */
 function rounded(value: number): string {
     return value >= 100 ? (Math.floor(value / 50) * 50).toLocaleString('en-GB') + '+' : value.toLocaleString('en-GB');
@@ -39,7 +46,8 @@ const figures = computed(() =>
         { value: props.stats.chapters, label: 'Textbook chapters' },
     ].filter((figure) => figure.value > 0),
 );
-const demoHref = computed(() => '/exams/' + props.exam.slug + '/demo');
+// No free demo MCQs yet: the demo buttons say "Demo coming soon" and the top bar goes to the exam cards.
+const demoHref = computed(() => (props.demo > 0 ? '/exams/' + props.exam.slug + '/demo' : '/#subjects'));
 const signUpHref = computed(() => '/register?exam=' + props.exam.slug);
 </script>
 
@@ -61,7 +69,13 @@ const signUpHref = computed(() => '/register?exam=' + props.exam.slug);
                     subject or past paper, and sit a full mock exam of two 100-question papers with the official subject mix.
                 </p>
                 <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
-                    <a :href="demoHref" class="mw-btn mw-btn-primary mw-btn-lg gap-2"
+                    <span
+                        v-if="demo === 0"
+                        aria-disabled="true"
+                        class="mw-btn mw-btn-secondary mw-btn-lg cursor-not-allowed gap-2 border-dashed opacity-80"
+                        ><PlayCircle class="size-5" aria-hidden="true" />Demo coming soon</span
+                    >
+                    <a v-else :href="demoHref" class="mw-btn mw-btn-primary mw-btn-lg gap-2"
                         ><PlayCircle class="size-5" aria-hidden="true" />Try free {{ name }} questions</a
                     >
                     <a
@@ -72,9 +86,13 @@ const signUpHref = computed(() => '/register?exam=' + props.exam.slug);
                 </div>
                 <p v-if="demo" class="mt-3 text-sm text-muted-soft">
                     {{ demo }} free questions with answers and explanations, no account needed.
-                    <a :href="'/' + page + '/sample-questions'" class="font-semibold text-dark-teal hover:underline">Read the sample questions</a>
-                    ·
-                    <a :href="'/' + page + '/mcq-of-the-day'" class="font-semibold text-dark-teal hover:underline">Today's MCQ of the day</a>
+                    <a v-if="hasSamples" :href="'/' + page + '/sample-questions'" class="font-semibold text-dark-teal hover:underline"
+                        >Read the sample questions</a
+                    >
+                    <template v-if="hasSamples && hasDaily"> · </template>
+                    <a v-if="hasDaily" :href="'/' + page + '/mcq-of-the-day'" class="font-semibold text-dark-teal hover:underline"
+                        >Today's MCQ of the day</a
+                    >
                 </p>
             </div>
 
@@ -174,9 +192,16 @@ const signUpHref = computed(() => '/register?exam=' + props.exam.slug);
                     </div>
                     <div class="flex flex-wrap gap-3">
                         <a
+                            v-if="demo > 0"
                             :href="demoHref"
                             class="inline-flex min-h-[46px] items-center gap-2 rounded-control bg-white px-5 text-sm font-semibold text-ink shadow-sm transition hover:bg-white/90"
                             >Try a free demo</a
+                        >
+                        <span
+                            v-else
+                            aria-disabled="true"
+                            class="inline-flex min-h-[46px] cursor-not-allowed items-center gap-2 rounded-control border border-dashed border-white/50 px-5 text-sm font-semibold text-white/90"
+                            >Demo coming soon</span
                         >
                         <a
                             :href="signUpHref"

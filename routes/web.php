@@ -82,7 +82,7 @@ Route::get('/about', AboutController::class)->name('about');
 Route::get('/how-to-subscribe', fn () => Inertia::render('Legal/HowToSubscribe', [
     'appName' => (string) config('app.name'),
     'plans' => LandingController::plans(),
-    'demoSlug' => Exam::where('is_active', true)->orderBy('sort_order')->orderBy('id')->value('slug'),
+    'demoSlug' => LandingController::demoSlug(),
     'card' => CardPayments::provider() !== null,
 ]))->name('how-to-subscribe');
 // Paying safely: where the card details go, how to spot Stripe's real page, what to do when a card does not work.

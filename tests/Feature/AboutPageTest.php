@@ -48,7 +48,8 @@ it('shows how to subscribe in four steps, with the real plans, linked from the t
     $this->seed(PlanSeeder::class);
 
     $this->get('/how-to-subscribe')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('Legal/HowToSubscribe')->has('plans', 2)->where('demoSlug', fn ($slug) => is_string($slug)));
+        ->assertInertia(fn (Assert $page) => $page->component('Legal/HowToSubscribe')->has('plans', 2)->where('demoSlug', null));
+    // No exam has demo MCQs here, so no demo button leads to an empty demo.
     $html = $this->get('/how-to-subscribe')->getContent();
     expect($html)->toContain('<title inertia>How to subscribe - ')->toContain('Confirm your email')->toContain('3 months for £8')->toContain('index, follow')
         ->toContain('<h1>How to subscribe in 4 easy steps</h1>')->toContain('Already have an account?')->toContain('Payment cancelled or declined?');

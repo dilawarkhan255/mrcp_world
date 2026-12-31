@@ -23,7 +23,8 @@ const props = defineProps<{
     stats?: LandingStats;
 }>();
 /** Every "free demo" button opens the first exam's demo; without an exam the top bar goes to the exams. */
-const demoSlug = computed(() => props.exams[0]?.slug ?? null);
+// The first exam that has free demo MCQs (an empty demo is never linked).
+const demoSlug = computed(() => props.exams.find((exam) => (exam.demo_count ?? 1) > 0)?.slug ?? null);
 /** The first exam's free sample questions page, for the hero's "read sample questions" link. */
 const samplesHref = computed(() => props.exams.find((exam) => exam.samples)?.samples ?? null);
 const demoHref = computed(() => (demoSlug.value ? '/exams/' + demoSlug.value + '/demo' : '/#subjects'));

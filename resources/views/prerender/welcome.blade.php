@@ -33,7 +33,11 @@
                 @if (! empty($exam['subjects']))
                     <p>Subjects: {{ implode(', ', $exam['subjects']) }}.</p>
                 @endif
+                @if (($exam['demo_count'] ?? 0) > 0)
                 <p><a href="{{ route('landing.demo', $exam['slug']) }}">Try free {{ $exam['name'] }} demo questions</a></p>
+                @else
+                <p>{{ $exam['name'] }} demo coming soon.</p>
+                @endif
                 @if (! empty($exam['samples']))
                     <p><a href="{{ url($exam['samples']) }}">Free {{ $exam['name'] }} sample questions with answers</a></p>
                 @endif

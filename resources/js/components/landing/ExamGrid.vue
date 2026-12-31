@@ -127,7 +127,16 @@ function cheapest(exam: LandingExam): LandingPlan | null {
                         <div v-else class="flex-1"></div>
 
                         <div class="mt-7 grid grid-cols-2 gap-3">
+                            <span
+                                v-if="exam.demo_count === 0"
+                                aria-disabled="true"
+                                class="inline-flex min-h-[46px] cursor-not-allowed items-center justify-center gap-2 whitespace-nowrap rounded-control border border-dashed border-border bg-white px-4 text-sm font-semibold text-muted-soft"
+                            >
+                                <PlayCircle class="size-4" aria-hidden="true" />
+                                {{ copy.demoSoon }}
+                            </span>
                             <a
+                                v-else
                                 :href="'/exams/' + exam.slug + '/demo'"
                                 class="inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-control border border-border bg-white px-4 text-sm font-semibold text-ink transition hover:border-amber hover:text-[#d9620b] focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2"
                             >

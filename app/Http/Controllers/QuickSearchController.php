@@ -33,7 +33,7 @@ class QuickSearchController extends Controller
         $pages = collect($this->pages())
             ->filter(fn (array $page): bool => Str::contains(Str::lower($page['title']), Str::lower($term)))
             ->take(self::PER_KIND)->values()->all();
-        $subjects = Category::where('exam_id', $exam->id)->whereRaw("name LIKE ? ESCAPE '!'", [$like])
+        $subjects = Category::shown()->where('exam_id', $exam->id)->whereRaw("name LIKE ? ESCAPE '!'", [$like])
             ->orderBy('name')->limit(self::PER_KIND)->get(['name', 'slug'])
             ->map(fn (Category $category): array => ['title' => $category->name, 'href' => '/questions/subjects/'.$category->slug])->all();
 

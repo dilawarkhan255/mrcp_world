@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\HelpChat;
+use App\Models\Question;
 use App\Models\SiteVisit;
 use App\Services\CandidateStatsService;
 use App\Services\DeviceGuard;
@@ -8,6 +9,7 @@ use App\Services\KnowledgeTutorService;
 use App\Services\PaymentReminders;
 use App\Services\SubscriptionService;
 use App\Support\DuplicateQuestions;
+use App\Support\PublicCache;
 use App\Support\QuestionDiagram;
 use App\Support\SubjectNames;
 use Illuminate\Foundation\Inspiring;
@@ -84,6 +86,36 @@ Artisan::command('mcqs:duplicates {--exam= : Only this exam id} {--threshold=0.8
     $this->info(count($pairs).' pairs ('.$exact.' exact, '.(count($pairs) - $exact).' near; '.$differ.' with different answers). Nothing was changed.');
     $this->line($path);
 })->purpose('Report exact and near duplicate MCQs as a CSV (read only)');
+
+Artisan::command('mcqs:flagged {--exam= : Only this exam id} {--unpublish : Unpublish them (a backup of their ids is saved first); without it the command only lists them}', function () {
+    // Published MCQs that are flagged for human review, per exam and subject.
+    $query = Question::query()->where('needs_review', true)->where('is_published', true)
+        ->when($this->option('exam') !== null, fn ($query) => $query->where('exam_id', (int) $this->option('exam')));
+    $groups = (clone $query)->join('exams', 'exams.id', '=', 'questions.exam_id')->join('categories', 'categories.id', '=', 'questions.category_id')
+        ->groupBy('exams.name', 'categories.name')->orderBy('exams.name')->orderBy('categories.name')
+        ->selectRaw('exams.name AS exam, categories.name AS subject, COUNT(*) AS total')->get();
+    if ($groups->isEmpty()) {
+        $this->info('No published MCQ is flagged for review.');
+
+        return;
+    }
+    $this->table(['Exam', 'Subject', 'Flagged and live'], $groups->map(fn ($row): array => [$row->exam, $row->subject, $row->total])->all());
+    $total = (int) $groups->sum('total');
+    if (! $this->option('unpublish')) {
+        $this->info($total.' published MCQs are flagged for review. Nothing was changed. Run again with --unpublish to make them drafts.');
+
+        return;
+    }
+    $ids = (clone $query)->pluck('id')->all();
+    $path = storage_path('app/private/backup-flagged-unpublished-'.now()->format('Ymd-His').'.json');
+    if (! is_dir(dirname($path))) {
+        mkdir(dirname($path), 0775, true);
+    }
+    file_put_contents($path, json_encode(['unpublished_at' => now()->toIso8601String(), 'question_ids' => $ids], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+    Question::whereIn('id', $ids)->update(['is_published' => false, 'updated_at' => now()]);
+    PublicCache::flush();
+    $this->info(count($ids).' MCQs are drafts now. Their ids are in '.$path.' (set is_published back to 1 for them to undo).');
+})->purpose('List published MCQs flagged for review (dry run); --unpublish makes them drafts');
 
 Artisan::command('diagrams:refresh {--dry-run : Only count the diagrams that would change}', function () {
     $result = QuestionDiagram::refreshAll((bool) $this->option('dry-run'));

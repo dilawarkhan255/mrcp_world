@@ -2,6 +2,8 @@
 import PublicQuestionCard, { type PublicQuestion } from '@/components/landing/PublicQuestionCard.vue';
 import SeoHead from '@/components/SeoHead.vue';
 import PublicLayout from '@/layouts/PublicLayout.vue';
+import type { SharedData } from '@/types';
+import { usePage } from '@inertiajs/vue3';
 import { ArrowRight, CheckCircle2, PlayCircle } from 'lucide-vue-next';
 import { computed, reactive } from 'vue';
 
@@ -25,7 +27,10 @@ const props = defineProps<{
 const chosen = reactive<Record<number, string>>({});
 const correct = computed(() => props.questions.filter((q) => chosen[q.number] === q.correct_option).length);
 const answered = computed(() => Object.keys(chosen).length);
-const demoHref = computed(() => '/exams/' + props.exam.slug + '/demo');
+// The free demo button only while the exam has demo MCQs (an empty demo is never linked).
+const shared = usePage<SharedData>();
+const hasDemo = computed(() => shared.props.publicPages?.[props.page]?.demo ?? true);
+const demoHref = computed(() => (hasDemo.value ? '/exams/' + props.exam.slug + '/demo' : '/#subjects'));
 const signUpHref = computed(() => '/register?exam=' + props.exam.slug);
 const more = computed(() => (props.total >= 100 ? (Math.floor(props.total / 50) * 50).toLocaleString('en-GB') + '+' : String(props.total)));
 </script>
@@ -84,7 +89,9 @@ const more = computed(() => (props.total >= 100 ? (Math.floor(props.total / 50) 
                     <a :href="signUpHref" class="mw-btn mw-btn-primary gap-2"
                         >Get the full {{ name }} bank<ArrowRight class="size-4" aria-hidden="true"
                     /></a>
-                    <a :href="demoHref" class="mw-btn mw-btn-secondary gap-2"><PlayCircle class="size-4" aria-hidden="true" />Try the free demo</a>
+                    <a v-if="hasDemo" :href="demoHref" class="mw-btn mw-btn-secondary gap-2"
+                        ><PlayCircle class="size-4" aria-hidden="true" />Try the free demo</a
+                    >
                 </div>
             </section>
         </main>

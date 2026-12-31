@@ -183,3 +183,20 @@ it('archives selected MCQs instead of deleting them', function () {
 
     expect(Question::find($question->id))->toBeNull()->and(Question::withTrashed()->find($question->id))->not->toBeNull();
 });
+
+it('renders the page again when rows are asked together with another call (New MCQ link)', function () {
+    $components = fn (array $methods) => [['calls' => array_map(fn ($method) => ['method' => $method, 'params' => []], $methods)]];
+
+    // Rows alone: no render needed.
+    expect(ManageQuestions::onlyRowsCalled($components(['yajraRows'])))->toBeTrue()
+        ->and(ManageQuestions::onlyRowsCalled([]))->toBeTrue()
+        // /admin/questions?action=create mounts the form in the same request: it must render, or the modal stays empty.
+        ->and(ManageQuestions::onlyRowsCalled($components(['yajraRows', 'mountAction'])))->toBeFalse()
+        ->and(ManageQuestions::onlyRowsCalled(array_merge($components(['yajraRows']), $components(['mountAction']))))->toBeFalse();
+
+    $this->actingAs($this->admin);
+    Livewire::withQueryParams(['action' => 'create'])->test(ManageQuestions::class)
+        ->call('mountAction', 'create')
+        ->assertActionMounted('create')
+        ->assertSee('Placement');
+});

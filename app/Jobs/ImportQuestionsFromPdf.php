@@ -306,7 +306,7 @@ class ImportQuestionsFromPdf implements ShouldQueue
     /** The subject for questions whose subject is missing or unknown. */
     private function unsorted(int $examId): int
     {
-        return Category::firstOrCreate(['exam_id' => $examId, 'slug' => 'unsorted-pdf-import'], ['name' => 'Unsorted (PDF import)'])->id;
+        return Category::firstOrCreate(['exam_id' => $examId, 'slug' => 'unsorted-pdf-import'], ['name' => 'Unsorted (PDF import)', 'is_hidden' => true])->id;
     }
 
     private function tell(QuestionImport $import, string $title, string $body, string $color): void

@@ -11,7 +11,11 @@
             @endif
         @endforeach
     </ul>
+    @if (($props['demo'] ?? 0) > 0)
     <p><a href="{{ route('landing.demo', $props['exam']['slug']) }}">Try free {{ $props['name'] }} questions</a></p>
+    @else
+    <p>Demo coming soon.</p>
+    @endif
     @if (! empty($props['subjects']))
         <h2>{{ $props['name'] }} subjects</h2>
         <ul>

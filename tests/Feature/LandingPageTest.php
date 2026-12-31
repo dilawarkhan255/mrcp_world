@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Jobs\ImportQuestionsFromPdf;
 use App\Models\Category;
 use App\Models\Exam;
 use App\Models\PastPaper;
@@ -84,6 +85,8 @@ it('sends an empty plan list and a placeholder price when no plans exist', funct
 });
 
 it('serves a sitemap that lists the landing page, the exams and the pricing', function () {
+    // An exam's demo is listed once it has a published demo MCQ.
+    Question::create(['exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'code' => 'MAP-1', 'body' => 'Q', 'options' => ['A' => 'One', 'B' => 'Two'], 'correct_option' => 'A', 'is_published' => true, 'is_demo' => true]);
     $response = $this->get('/sitemap.xml')->assertOk();
     expect($response->headers->get('content-type'))->toContain('xml');
     expect($response->getContent())
@@ -315,7 +318,7 @@ it('gives the landing page a theme switch, a WhatsApp button and a back-to-top b
 });
 
 it('writes the landing page text, FAQ and plans into the first HTML for crawlers', function () {
-    Question::create(['exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'code' => 'SEO-1', 'body' => 'Q', 'options' => ['A' => 'One', 'B' => 'Two'], 'correct_option' => 'A', 'is_published' => true]);
+    Question::create(['exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'code' => 'SEO-1', 'body' => 'Q', 'options' => ['A' => 'One', 'B' => 'Two'], 'correct_option' => 'A', 'is_published' => true, 'is_demo' => true]);
     $plan = Plan::create(['name' => 'Three months', 'duration_days' => 90, 'price' => 8, 'currency' => 'GBP', 'is_active' => true]);
     $html = $this->get('/')->assertOk()->getContent();
 
@@ -442,4 +445,23 @@ it('lists only subjects with a main-bank MCQ, not one that holds a past paper al
         // The paper's MCQs still count in the totals.
         ->where('exams.0.question_count', 2));
     expect($this->get('/llms.txt')->getContent())->toContain('in 1 subjects: Cardiology')->not->toContain('September 2026 past paper');
+});
+
+it('leaves hidden subjects (test subjects, the upload bin) out of every list and count', function () {
+    $test = Category::factory()->create(['exam_id' => $this->exam->id, 'name' => 'Dummy MCQs (local test)', 'slug' => 'dummy', 'is_hidden' => true]);
+    Question::create(['exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'code' => 'HS-1', 'body' => 'Real', 'options' => ['A' => 'x', 'B' => 'y'], 'correct_option' => 'A', 'is_published' => true]);
+    Question::create(['exam_id' => $this->exam->id, 'category_id' => $test->id, 'code' => 'HS-2', 'body' => 'Test', 'options' => ['A' => 'x', 'B' => 'y'], 'correct_option' => 'A', 'is_published' => true]);
+
+    expect(Question::published()->pluck('code')->all())->toBe(['HS-1'])
+        ->and(Category::shown()->pluck('id')->all())->not->toContain($test->id);
+    $this->get('/')->assertInertia(fn (Assert $page) => $page
+        ->where('stats.questions', 1)
+        ->where('exams.0.question_count', 1)
+        ->where('exams.0.subject_count', 1)
+        ->where('exams.0.subjects', [$this->category->name]));
+    expect($this->get('/llms.txt')->getContent())->not->toContain('Dummy MCQs');
+
+    // The new PDF upload bin starts hidden.
+    expect((new ReflectionClass(ImportQuestionsFromPdf::class))->getFileName())->toBeFile()
+        ->and(file_get_contents((new ReflectionClass(ImportQuestionsFromPdf::class))->getFileName()))->toContain("'Unsorted (PDF import)', 'is_hidden' => true");
 });

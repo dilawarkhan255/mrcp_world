@@ -77,6 +77,8 @@ class CategoryResource extends Resource
                 ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule, Get $get): Unique => $rule->where('exam_id', $get('exam_id'))),
             Forms\Components\TextInput::make('sort_order')->label('Order')->numeric()->integer()->minValue(0)->maxValue(100000)->default(0)
                 ->helperText('Students see subjects from the lowest number up; subjects with the same number are alphabetical.'),
+            Forms\Components\Toggle::make('is_hidden')->label('Hidden from students and visitors')->default(false)
+                ->helperText('For test subjects and the upload bin: their MCQs are left out of every student page and public count, even when published.'),
         ]);
     }
 
@@ -87,6 +89,7 @@ class CategoryResource extends Resource
             Tables\Columns\TextColumn::make('exam.name')->searchable()->sortable(),
             Tables\Columns\TextColumn::make('slug')->searchable(),
             Tables\Columns\TextColumn::make('sort_order')->label('Order')->sortable()->alignCenter(),
+            Tables\Columns\IconColumn::make('is_hidden')->label('Hidden')->boolean()->trueIcon('heroicon-o-eye-slash')->falseIcon('heroicon-o-minus')->trueColor('warning')->falseColor('gray'),
         ])->filters([
             Tables\Filters\SelectFilter::make('exam')->relationship('exam', 'name'),
         ])->actions([

@@ -25,7 +25,8 @@ it('fills the site with flagged sample content and demo activity', function () {
         ->and(User::where('email', 'like', 'demo.student%')->count())->toBe(10)
         ->and(Subscription::query()->current()->count())->toBeGreaterThanOrEqual(20)
         ->and(QuestionComment::count())->toBe(5)
-        ->and(DB::table('question_stats')->count())->toBeGreaterThan(0);
+        // Flagged for review, so never published (audit 2026-12-31): drafts until a person checks them.
+        ->and((clone $samples)->where('is_published', true)->count())->toBe(0);
 
     // Every citation is a NICE guideline with its URL, or a WHO title without an invented URL.
     foreach ((clone $samples)->get() as $question) {
@@ -40,7 +41,9 @@ it('fills the site with flagged sample content and demo activity', function () {
     }
 
     $mrcp1 = Exam::where('slug', 'mrcp-part-1')->value('id');
-    expect(app(LeaderboardService::class)->board($mrcp1, LeaderboardService::ALL_TIME, null)['qualified'])->toBe(10);
+    // The sample MCQs are drafts, so the demo students have nothing published to answer: no fake activity.
+    expect(app(LeaderboardService::class)->board($mrcp1, LeaderboardService::ALL_TIME, null)['qualified'])->toBe(0)
+        ->and(DB::table('question_stats')->count())->toBe(0);
 });
 
 it('can run again without duplicating anything', function () {

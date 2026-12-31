@@ -86,8 +86,10 @@ it('opens the dashboard with a greeting, real figures and only the work that wai
     $exam = Exam::factory()->create();
     $category = Category::factory()->create(['exam_id' => $exam->id]);
     foreach (['Q1', 'Q2'] as $code) {
-        Question::create(['exam_id' => $exam->id, 'category_id' => $category->id, 'code' => $code, 'body' => 'Body', 'options' => ['A' => 'a', 'B' => 'b'], 'correct_option' => 'A', 'is_published' => true, 'needs_review' => true]);
+        Question::create(['exam_id' => $exam->id, 'category_id' => $category->id, 'code' => $code, 'body' => 'Body', 'options' => ['A' => 'a', 'B' => 'b'], 'correct_option' => 'A', 'is_published' => true]);
     }
+    // Live MCQs flagged afterwards stay live (a flagged MCQ is never newly published).
+    Question::query()->update(['needs_review' => true]);
     $this->actingAs($this->admin);
 
     Livewire::test(DashboardHero::class)

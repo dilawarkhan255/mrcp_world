@@ -11,6 +11,7 @@ use App\Models\Plan;
 use App\Models\Qbank;
 use App\Models\Question;
 use App\Models\TextbookChapter;
+use Illuminate\Support\Carbon;
 
 /**
  * The public pages for one exam (/mrcp-part-1, /mrcp-part-2), so each exam's searches
@@ -24,6 +25,30 @@ final class ExamPage
         'mrcp-part-1' => ['qbank' => 'qbank-1', 'part' => 'Part 1'],
         'mrcp-part-2' => ['qbank' => 'qbank-2', 'part' => 'Part 2'],
     ];
+
+    /**
+     * Which public pages of each exam exist now (the footer and page links hide the others,
+     * so no link leads to a 404): the exam page, its sample questions and its MCQ of the day.
+     *
+     * @return array<string, array{page: bool, demo: bool, samples: bool, daily: bool}>
+     */
+    public static function links(): array
+    {
+        // Per UK day, like the MCQ of the day; flushed with every content change.
+        return PublicCache::remember('exam-page-links:'.Carbon::now('Europe/London')->toDateString(), function (): array {
+            $links = [];
+            foreach (array_keys(self::PAGES) as $page) {
+                $links[$page] = [
+                    'page' => self::data($page) !== null,
+                    'demo' => (int) (self::data($page)['demo'] ?? 0) > 0,
+                    'samples' => SampleQuestions::data($page) !== null,
+                    'daily' => McqOfTheDay::data($page) !== null,
+                ];
+            }
+
+            return $links;
+        });
+    }
 
     /** The page address for an exam's Qbank, or null when it has none. */
     public static function urlFor(?string $qbankSlug): ?string

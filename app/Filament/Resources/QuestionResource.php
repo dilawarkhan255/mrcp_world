@@ -193,7 +193,12 @@ class QuestionResource extends Resource
                 ]),
             Forms\Components\Section::make('Review and publishing')->icon('heroicon-o-shield-check')->columns(2)->schema([
                 Forms\Components\Toggle::make('needs_review')->label('Flag for human review')->helperText('Use when a citation, guideline or fact is uncertain. Flagged MCQs are listed for review.')->live(),
-                Forms\Components\Toggle::make('is_published')->label('Published — visible to students')->default(false),
+                Forms\Components\Toggle::make('is_published')->label('Published — visible to students')->default(false)
+                    ->rule(fn (Get $get, ?Question $record): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($get, $record): void {
+                        if ($value && $get('needs_review') && ! ($record?->is_published)) {
+                            $fail('An MCQ flagged for review cannot be published. Have it checked, then turn off "Flag for human review".');
+                        }
+                    }),
                 Forms\Components\TextInput::make('review_note')->label('What needs checking')->maxLength(500)->columnSpanFull()->visible(fn (Get $get): bool => (bool) $get('needs_review')),
                 Forms\Components\Toggle::make('is_demo')->label('Free demo question on the landing page')->default(false),
                 Forms\Components\Toggle::make('is_sample')->label('Free sample question (sample questions page, home and exam pages)')
