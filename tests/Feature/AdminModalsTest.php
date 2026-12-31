@@ -1,6 +1,9 @@
 <?php
 
 use App\Filament\Resources\PastPaperResource\Pages\ManagePastPapers;
+use App\Filament\Resources\QuestionResource;
+use App\Filament\Resources\QuestionResource\Pages\CreateQuestion;
+use App\Filament\Resources\QuestionResource\Pages\EditQuestion;
 use App\Filament\Resources\QuestionResource\Pages\ManageQuestions;
 use App\Models\Category;
 use App\Models\Exam;
@@ -10,7 +13,6 @@ use Database\Seeders\ExamSeeder;
 use Database\Seeders\RoleSeeder;
 use Filament\Actions;
 use Filament\Facades\Filament;
-use Filament\Support\Enums\MaxWidth;
 use Filament\Tables;
 use Livewire\Livewire;
 
@@ -33,16 +35,20 @@ it('opens every Create, Edit and View window as a centred modal with a sticky he
         ->and(Tables\Actions\ViewAction::make()->isModalClosedByClickingAway())->toBeTrue();
 });
 
-it('keeps the wide MCQ editor centred', function () {
+it('edits an MCQ on its own page with sticky Save buttons and an unsaved-changes warning (audit 2026-12-31)', function () {
     $exam = Exam::where('slug', 'mrcp-part-1')->firstOrFail();
     $category = Category::create(['exam_id' => $exam->id, 'name' => 'Cardiology', 'slug' => 'cardiology']);
     $question = Question::create(['exam_id' => $exam->id, 'category_id' => $category->id, 'code' => 'M-1', 'body' => 'Stem', 'options' => ['A' => 'One', 'B' => 'Two'], 'correct_option' => 'A']);
+    $this->actingAs($this->admin);
 
-    $component = Livewire::actingAs($this->admin)->test(ManageQuestions::class)->mountTableAction('edit', $question);
-    $action = $component->instance()->getMountedTableAction();
-
-    expect($action->isModalSlideOver())->toBeFalse()
-        ->and($action->getModalWidth())->toBe(MaxWidth::FiveExtraLarge);
+    $this->get('/admin/questions/'.$question->id.'/edit')->assertOk()->assertSee('Placement')->assertSee('Review and publishing');
+    $this->get('/admin/questions/create')->assertOk()->assertSee('Placement');
+    expect(QuestionResource::getUrl('edit', ['record' => $question]))->toEndWith('/admin/questions/'.$question->id.'/edit')
+        ->and(EditQuestion::$formActionsAreSticky)->toBeTrue()
+        ->and(CreateQuestion::$formActionsAreSticky)->toBeTrue()
+        ->and(Filament::getPanel('admin')->hasUnsavedChangesAlerts())->toBeTrue();
+    // Old New MCQ links open the page.
+    Livewire::withQueryParams(['action' => 'create'])->test(ManageQuestions::class)->assertRedirect(QuestionResource::getUrl('create'));
 });
 
 it('gives admin form fields a placeholder from their label unless they set their own', function () {

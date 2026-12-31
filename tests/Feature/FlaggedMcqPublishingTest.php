@@ -1,6 +1,6 @@
 <?php
 
-use App\Filament\Resources\QuestionResource\Pages\ManageQuestions;
+use App\Filament\Resources\QuestionResource\Pages\EditQuestion;
 use App\Jobs\ImportQuestions;
 use App\Models\Category;
 use App\Models\Exam;
@@ -69,9 +69,9 @@ it('refuses to publish a flagged MCQ from the admin form', function () {
     $this->actingAs($this->staff);
     $question = flaggedQuestion($this->exam, $this->category, ['needs_review' => true, 'review_note' => 'Check']);
 
-    Livewire::test(ManageQuestions::class)
-        ->callTableAction('edit', $question, data: ['is_published' => true])
-        ->assertHasTableActionErrors(['is_published']);
+    Livewire::test(EditQuestion::class, ['record' => $question->getRouteKey()])
+        ->fillForm(['is_published' => true])->call('save')
+        ->assertHasFormErrors(['is_published']);
     expect($question->fresh()->is_published)->toBeFalse();
 });
 

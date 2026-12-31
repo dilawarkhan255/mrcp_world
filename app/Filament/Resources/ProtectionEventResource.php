@@ -23,7 +23,7 @@ class ProtectionEventResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-shield-exclamation';
 
-    protected static ?string $navigationGroup = 'Users and billing';
+    protected static ?string $navigationGroup = 'Logs';
 
     protected static ?string $navigationLabel = 'Content protection log';
 

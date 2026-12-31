@@ -94,12 +94,12 @@ it('opens the dashboard with a greeting, real figures and only the work that wai
 
     Livewire::test(DashboardHero::class)
         ->assertSee('Good ')->assertSee('MCQs live')->assertSee('Active subscriptions')->assertSee('end within 14 days')
-        ->assertSee('Waiting for you')->assertSee('flagged for review')
+        ->assertSee('Needs attention')->assertSee('MCQs flagged for review')
         ->assertDontSee('drafts to finish')->assertSee('New MCQ')->assertDontSee('Bulk upload');
     $this->get('/admin')->assertOk()->assertSeeLivewire(DashboardHero::class);
 
     Question::query()->update(['needs_review' => false]);
-    Livewire::test(DashboardHero::class)->assertDontSee('Waiting for you')->assertSee('All caught up');
+    Livewire::test(DashboardHero::class)->assertDontSee('Needs attention')->assertSee('All caught up');
 
     // An editor sees the content figures but not students or billing.
     $this->actingAs($this->editor);

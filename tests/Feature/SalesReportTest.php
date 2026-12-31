@@ -67,7 +67,7 @@ it('shows the page only to staff who may view payments and keeps formulas out of
     expect(Sales::getNavigationGroup())->toBe('Sales and payments')
         ->and(PlanResource::getNavigationGroup())->toBe('Sales and payments')
         ->and(SubscriptionResource::getNavigationGroup())->toBe('Sales and payments')
-        ->and(StripeEventResource::getNavigationGroup())->toBe('Sales and payments');
+        ->and(StripeEventResource::getNavigationGroup())->toBe('Logs');
     $this->actingAs($admin)->get('/admin/sales')->assertSee('Manage plans');
 
     expect(Sales::safeCell('=HYPERLINK("x")'))->toBe('\'=HYPERLINK("x")')
