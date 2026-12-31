@@ -14,7 +14,7 @@ it('shares the office address, email and phone for the footer', function () {
     $this->get('/')->assertInertia(fn (Assert $page) => $page
         ->where('company.address', '1 Example Street, London')
         ->where('company.email', 'hello@example.test')
-        ->where('company.phone', '0100 000000')
+        ->where('company.phone', '+92 100 000000') // International format (audit 2026-12-31).
         ->missing('company.owner')
         ->missing('company.website'));
     $this->get('/contact')->assertInertia(fn (Assert $page) => $page->where('address', '1 Example Street, London'));

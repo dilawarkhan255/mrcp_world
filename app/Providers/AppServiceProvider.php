@@ -13,6 +13,7 @@ use App\Models\Qbank;
 use App\Models\Question;
 use App\Models\TextbookChapter;
 use App\Policies\RolePolicy;
+use App\Support\ContactDetails;
 use App\Support\PublicCache;
 use Filament\Http\Responses\Auth\Contracts\LoginResponse as LoginResponseContract;
 use Filament\Http\Responses\Auth\Contracts\LogoutResponse as LogoutResponseContract;
@@ -40,6 +41,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Support email, phone and address saved in System → Contact details replace the .env values.
+        ContactDetails::apply();
+
         // Spatie's Role model lives outside App\Models, so its policy is registered by hand.
         Gate::policy(Role::class, RolePolicy::class);
 

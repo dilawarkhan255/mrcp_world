@@ -83,6 +83,14 @@ it('adds MCQs to the free demo and filters the list by Qbank', function () {
     Livewire::test(ManageQuestions::class)->callTableBulkAction('makeDemo', [$question])->assertHasNoTableBulkActionErrors();
     expect($question->fresh()->is_demo)->toBeTrue()->and($hidden->fresh()->is_demo)->toBeFalse();
 
+    // At most 30 free trial MCQs per exam (audit 2026-12-31): a choice going over is refused whole.
+    $more = collect(range(1, 30))->map(fn (int $i) => Question::create(['exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'code' => 'DEMO-X'.$i,
+        'body' => 'Case '.$i, 'options' => ['A' => 'One', 'B' => 'Two'], 'correct_option' => 'A', 'is_published' => true]));
+    Livewire::test(ManageQuestions::class)->callTableBulkAction('makeDemo', $more->all())->assertNotified('Too many free demo MCQs');
+    expect(Question::where('exam_id', $this->exam->id)->where('is_demo', true)->count())->toBe(1);
+    Livewire::test(ManageQuestions::class)->callTableBulkAction('makeDemo', $more->take(29)->all());
+    expect(Question::where('exam_id', $this->exam->id)->where('is_demo', true)->count())->toBe(30);
+
     $rows = Livewire::test(ManageQuestions::class)->filterTable('qbank', $this->exam->qbank_id)->instance()
         ->yajraRows(['draw' => 1, 'start' => 0, 'length' => 100, 'search' => '', 'sort' => '', 'dir' => ''])['data'];
     $html = collect($rows)->flatten()->implode('

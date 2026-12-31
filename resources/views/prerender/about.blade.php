@@ -5,8 +5,10 @@
     @if (! empty($props['owner']['person']))
         <h2>Who runs {{ config('app.name') }}</h2>
         <p>{{ config('app.name') }} is owned by {{ $props['owner']['person'] }}@if (! empty($props['owner']['company']) && ! str_starts_with($props['owner']['company'], '[')) and run by {{ $props['owner']['company'] }}@endif.</p>
+        @if (! empty($props['owner']['qualifications']))<p>{{ $props['owner']['qualifications'] }}</p>@endif
     @endif
     @if (! empty($props['team']))
+        <h3>MCQ reviewers</h3>
         <ul>
             @foreach ($props['team'] as $person)
                 <li>{{ $person['name'] }}@if ($person['role'] !== ''), {{ $person['role'] }}@endif</li>

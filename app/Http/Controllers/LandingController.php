@@ -8,6 +8,7 @@ use App\Models\Exam;
 use App\Models\PastPaper;
 use App\Models\Plan;
 use App\Models\Question;
+use App\Models\Testimonial;
 use App\Models\TextbookChapter;
 use App\Support\ExamPage;
 use App\Support\PublicCache;
@@ -39,6 +40,8 @@ class LandingController extends Controller
             'plans' => self::plans(),
             'stats' => $this->stats(),
             'sample' => $this->sample(),
+            // Real reviews entered in admin (Community → Student reviews); empty hides the section.
+            'testimonials' => Testimonial::forLanding(),
             'appName' => (string) config('app.name'),
         ]);
     }

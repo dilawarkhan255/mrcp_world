@@ -7,6 +7,7 @@ use App\Filament\Resources\QuestionResource\Pages\EditQuestion;
 use App\Filament\Resources\QuestionResource\Pages\ManageQuestions;
 use App\Filament\Resources\QuestionResource\Pages\ViewQuestion;
 use App\Filament\Support\CrudActions;
+use App\Http\Controllers\ExamDemoController;
 use App\Models\AtlasImage;
 use App\Models\Exam;
 use App\Models\Flashcard;
@@ -373,8 +374,19 @@ class QuestionResource extends Resource
             // Demo controls: the free public demo (/exams/{slug}/demo) and non-subscribers show these MCQs.
             Tables\Actions\BulkAction::make('makeDemo')->label('Add to the free demo')->icon('heroicon-o-gift')->color('success')
                 ->authorize(fn (): bool => auth()->user()?->can('update', new Question) ?? false)
-                ->requiresConfirmation()->modalDescription('Visitors try these MCQs on the free demo page (the first ten per exam, main bank first), and students see them in a Qbank they did not buy. Only published MCQs are shown.')
+                ->requiresConfirmation()->modalDescription('Visitors try these MCQs on the free demo page (up to '.ExamDemoController::LIMIT.' per exam; 20 to 30 is a good trial), and students see them in a Qbank they did not buy. Only published MCQs are shown.')
                 ->action(function (Collection $records): void {
+                    // At most LIMIT free MCQs per exam: refuse a choice that would go over (audit 2026-12-31).
+                    $adding = $records->filter(fn ($record): bool => $record instanceof Question && ! $record->is_demo);
+                    foreach ($adding->groupBy('exam_id') as $examId => $group) {
+                        $total = Question::where('exam_id', $examId)->where('is_demo', true)->count() + $group->count();
+                        if ($total > ExamDemoController::LIMIT) {
+                            Notification::make()->danger()->title('Too many free demo MCQs')
+                                ->body('An exam may have at most '.ExamDemoController::LIMIT.' free demo MCQs; this choice would make '.$total.'. Remove some from the demo first.')->send();
+
+                            return;
+                        }
+                    }
                     $count = Question::whereKey($records->modelKeys())->update(['is_demo' => true]);
                     PublicCache::flush();
                     Notification::make()->success()->title($count.' MCQs added to the free demo')->send();

@@ -91,6 +91,15 @@
         @endforeach
     </section>
 
+    @if (! empty($props['testimonials']))
+        <section id="reviews">
+            <h2>{{ data_get($copy, 'testimonials.heading') }}</h2>
+            @foreach ($props['testimonials'] as $item)
+                <blockquote><p>{{ $item['quote'] }}</p><footer>{{ $item['name'] }}@if ($item['detail'] !== '') · {{ $item['detail'] }}@endif</footer></blockquote>
+            @endforeach
+        </section>
+    @endif
+
     <section id="faq">
         <h2>{{ data_get($copy, 'faq.heading') }}</h2>
         @foreach (\App\Support\LandingCopy::faq() as $item)

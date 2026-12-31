@@ -21,7 +21,7 @@ it('shows the contact email and phone on the Contact page', function () {
     $this->get('/contact')->assertInertia(fn (Assert $page) => $page
         ->component('Legal/Contact')
         ->where('email', 'owner@example.test')
-        ->where('phone', '0313 4488339'));
+        ->where('phone', '+92 313 4488339')); // International format (audit 2026-12-31).
 });
 
 it('saves a message from the contact form, tells the staff and emails the contact address', function () {

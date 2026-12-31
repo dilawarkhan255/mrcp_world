@@ -21,6 +21,8 @@ const props = defineProps<{
     sample?: LandingSample | null;
     /** Real totals, shown under the hero. */
     stats?: LandingStats;
+    /** Real student reviews published in admin; none hides the section. */
+    testimonials?: { name: string; detail: string; quote: string }[];
 }>();
 /** Every "free demo" button opens the first exam's demo; without an exam the top bar goes to the exams. */
 // The first exam that has free demo MCQs (an empty demo is never linked).
@@ -39,7 +41,7 @@ const demoHref = computed(() => (demoSlug.value ? '/exams/' + demoSlug.value + '
         <WhyUs />
         <ExplanationSample v-if="sample" :sample="sample" />
         <StudyTools />
-        <Testimonials />
+        <Testimonials :reviews="testimonials" />
         <!-- How to subscribe has its own page (/how-to-subscribe): here one line before the plans. -->
         <section id="how-to-subscribe" class="scroll-mt-24 bg-white py-10 md:py-12">
             <p class="mx-auto max-w-2xl px-5 text-center text-muted-strong">

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Exam;
+use App\Support\AboutDetails;
 use App\Support\ExamPage;
 use App\Support\LegalText;
 use Inertia\Inertia;
@@ -26,12 +27,10 @@ class AboutController extends Controller
                 'slug' => $exam->slug,
                 'page' => ExamPage::urlFor($exam->qbank?->slug),
             ])->values()->all(),
-            'team' => collect((array) config('legal.content_team'))
-                ->filter(fn ($person): bool => is_array($person) && trim((string) ($person['name'] ?? '')) !== '')
-                ->map(fn (array $person): array => ['name' => trim((string) $person['name']), 'role' => trim((string) ($person['role'] ?? ''))])
-                ->values()->all(),
+            // Optional, edited in System → About page; hidden while empty (audit 2026-12-31).
+            'team' => AboutDetails::reviewers(),
             'email' => (string) config('legal.email'),
-            'owner' => ['person' => trim((string) config('legal.owner_person')), 'company' => LegalText::ownerName()],
+            'owner' => ['person' => trim((string) config('legal.owner_person')), 'company' => LegalText::ownerName(), 'qualifications' => AboutDetails::qualifications()],
         ]);
     }
 }

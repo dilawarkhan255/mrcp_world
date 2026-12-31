@@ -6,6 +6,7 @@ use App\Http\Controllers\NotificationController;
 use App\Services\AiTutor;
 use App\Services\HelpChat;
 use App\Support\CardPayments;
+use App\Support\ContactDetails;
 use App\Support\CurrentExam;
 use App\Support\ExamPage;
 use App\Support\Impersonation;
@@ -90,7 +91,7 @@ class HandleInertiaRequests extends Middleware
             'company' => fn () => [
                 'address' => self::officeAddress(),
                 'email' => self::legal('email'),
-                'phone' => self::legal('phone'),
+                'phone' => ContactDetails::internationalPhone(self::legal('phone')),
                 // Footer icons; an unset link is left out (App\Support\SocialLinks).
                 'social' => SocialLinks::all(),
             ],

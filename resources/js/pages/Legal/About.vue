@@ -15,10 +15,9 @@ const props = defineProps<{
     exams: { name: string; slug: string; page: string | null }[];
     email: string;
     /** The site's owner (config legal.owner_person) and the company that runs it; an empty or "[…]" value is hidden. */
-    owner?: { person: string; company: string };
+    owner?: { person: string; company: string; qualifications?: string };
     /**
-     * The doctors who write and check the MCQs (config legal.content_team), shown only when set.
-     * TODO (owner): add real names and qualifications in config/legal.php, with each person's permission.
+     * The doctors who review the MCQs (admin: System → About page), shown only when set.
      */
     team?: { name: string; role: string }[];
 }>();
@@ -58,8 +57,10 @@ const checks = [
             <div class="mx-auto w-full max-w-3xl px-5 text-center md:px-8">
                 <p class="mw-eyebrow">Who runs {{ appName }}</p>
                 <h2 v-if="ownerPerson" class="mt-2 font-heading text-2xl font-bold text-ink">Owned by {{ ownerPerson }}</h2>
+                <p v-if="ownerPerson && owner?.qualifications" class="mt-1 text-muted-strong">{{ owner.qualifications }}</p>
                 <p v-if="ownerCompany" class="mt-2 text-muted-strong">Run by {{ ownerCompany }}.</p>
-                <ul v-if="team?.length" class="mt-6 grid gap-3 text-left sm:grid-cols-2">
+                <h3 v-if="team?.length" class="mt-8 font-heading text-lg font-semibold text-ink">MCQ reviewers</h3>
+                <ul v-if="team?.length" class="mt-3 grid gap-3 text-left sm:grid-cols-2">
                     <li v-for="person in team" :key="person.name" class="flex items-start gap-3 rounded-xl border bg-surface px-4 py-3">
                         <UserRound class="mt-0.5 size-5 shrink-0 text-teal" aria-hidden="true" />
                         <span
