@@ -2,7 +2,10 @@
 
 use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Widgets\DashboardHero;
+use App\Models\Category;
 use App\Models\ContactMessage;
+use App\Models\Exam;
+use App\Models\Question;
 use App\Models\StripeEvent;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
@@ -27,6 +30,16 @@ it('lists what needs attention before the figures, with links to the filtered li
     $hero->assertSeeInOrder(['Needs attention', '1', 'new contact messages', 'failed payment events', 'MCQs live'])
         ->assertSeeHtml('/admin/contact-messages?tableFilters[status][value]=new')
         ->assertSeeHtml('/admin/stripe-events?tableFilters[status][value]=failed');
+});
+
+it('keeps the drafts chip, linked to the unpublished MCQs (owner\'s choice 2026-12-31)', function () {
+    $exam = Exam::factory()->create();
+    $category = Category::factory()->create(['exam_id' => $exam->id]);
+    Question::create(['exam_id' => $exam->id, 'category_id' => $category->id, 'code' => 'D1', 'body' => 'Body', 'options' => ['A' => 'a', 'B' => 'b'], 'correct_option' => 'A', 'is_published' => false]);
+    $this->actingAs($this->admin);
+
+    Livewire::test(DashboardHero::class)->assertSee('Needs attention')->assertSee('drafts')
+        ->assertSeeHtml('/admin/questions?tableFilters[is_published][value]=0');
 });
 
 it('greets and dates in the admin\'s own timezone, saved on the profile page', function () {

@@ -73,6 +73,7 @@ class DashboardHero extends Widget
         $items = [];
         if ($user?->can('viewAny', Question::class)) {
             $items[] = ['label' => 'MCQs flagged for review', 'count' => Question::where('needs_review', true)->count(), 'href' => '/admin/questions?tableFilters[needs_review][value]=1'];
+            $items[] = ['label' => 'drafts', 'count' => Question::where('is_published', false)->count(), 'href' => '/admin/questions?tableFilters[is_published][value]=0'];
         }
         if ($user?->can('viewAny', ContactMessage::class)) {
             $items[] = ['label' => 'new contact messages', 'count' => ContactMessage::where('status', ContactMessage::STATUS_NEW)->count(), 'href' => '/admin/contact-messages?tableFilters[status][value]='.ContactMessage::STATUS_NEW];
