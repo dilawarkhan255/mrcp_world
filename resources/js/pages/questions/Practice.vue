@@ -278,7 +278,7 @@ function toggleBookmark() {
                                 :key="key"
                                 class="flex cursor-pointer gap-3 rounded-lg border p-4 transition-colors hover:border-primary/50"
                                 :class="{
-                                    'mw-selected-border': form.option === key && !question.result,
+                                    'mw-gradient-border': form.option === key && !question.result,
                                     'mw-state-correct': question.result?.correct_option === key,
                                     'mw-state-wrong': question.result && !question.result.is_correct && question.selected_option === key,
                                 }"

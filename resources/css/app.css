@@ -61,7 +61,7 @@
         --warning: 32 95% 44%;
         --warning-soft: 40 96% 94%;
         --warning-foreground: 26 90% 30%;
-        --brand-rainbow: linear-gradient(#1d4ed8, #1d4ed8);
+        --brand-rainbow: linear-gradient(90deg, #f28c28 0%, #f5c518 22%, #2dbe4e 45%, #1bb8d6 68%, #1e6fd9 85%, #5b3fc4 100%);
     }
     /* Dark: bg #0B1220, surface #111A2E, border #1F2A40, text #E6EAF2 / #A9B4C7 / #7C879B (all at least 4.5:1 on bg). */
     .dark {
@@ -633,70 +633,56 @@
  |   so white text on them stays readable (WCAG AA).
  */
 :root {
-    /* Audit 2026-12-31: the rainbow stays only in the logo and on buttons (--mw-btn-gradient);
-       lines, cards, sidebar items, icons, links and charts use the solid brand blue. */
-    --mw-btn-gradient: linear-gradient(115deg, #c2410c 0%, #a16207 20%, #15803d 42%, #0e7490 64%, #1d4ed8 84%, #6d28d9 100%);
-    --mw-accent: #1d4ed8;
-    --logo-gradient: linear-gradient(#1d4ed8, #1d4ed8);
-    --logo-gradient-strong: linear-gradient(#1d4ed8, #1d4ed8);
+    --logo-gradient: linear-gradient(90deg, #f28c28 0%, #f5c518 22%, #2dbe4e 45%, #1bb8d6 68%, #1e6fd9 85%, #5b3fc4 100%);
+    --logo-gradient-strong: linear-gradient(115deg, #c2410c 0%, #a16207 20%, #15803d 42%, #0e7490 64%, #1d4ed8 84%, #6d28d9 100%);
 }
 .mw-nav-icon,
 .lucide.text-primary {
-    stroke: currentColor;
+    stroke: url(#mw-logo-stroke);
 }
 .dark .mw-nav-icon,
 .dark .lucide.text-primary {
-    stroke: currentColor;
+    stroke: url(#mw-logo-stroke-dark);
 }
 /* Primary buttons and badges (shadcn Button, and the hand-made ones): a white face with a
    logo-gradient border and dark text (owner's choice 2026-12-26: the filled gradient turned
    muddy green in the middle and hid small labels). */
 .bg-primary.text-primary-foreground,
 .mw-btn-primary,
+.mw-nav-item[data-active='true'],
 .yajra-table .dt-paging .dt-paging-button.current {
     --mw-btn-face: #ffffff;
     border: 2px solid transparent !important;
     background:
         linear-gradient(var(--mw-btn-face), var(--mw-btn-face)) padding-box,
-        var(--mw-btn-gradient) border-box !important;
+        var(--logo-gradient-strong) border-box !important;
     color: #0f1b3d !important;
     transition: background 0.2s ease;
 }
 .bg-primary.text-primary-foreground:hover,
 .mw-btn-primary:hover,
+.mw-nav-item[data-active='true']:hover,
 .yajra-table .dt-paging .dt-paging-button.current:hover {
     --mw-btn-face: #f1f5fb;
 }
-.dark :is(.bg-primary.text-primary-foreground, .mw-btn-primary, .yajra-table .dt-paging .dt-paging-button.current):not(.force-light *) {
+.dark
+    :is(
+        .bg-primary.text-primary-foreground,
+        .mw-btn-primary,
+        .mw-nav-item[data-active='true'],
+        .yajra-table .dt-paging .dt-paging-button.current
+    ):not(.force-light *) {
     --mw-btn-face: #111a2e;
     color: #e6eaf2 !important;
 }
-.dark :is(.bg-primary.text-primary-foreground, .mw-btn-primary, .yajra-table .dt-paging .dt-paging-button.current):not(.force-light *):hover {
+.dark
+    :is(
+        .bg-primary.text-primary-foreground,
+        .mw-btn-primary,
+        .mw-nav-item[data-active='true'],
+        .yajra-table .dt-paging .dt-paging-button.current
+    ):not(.force-light *):hover {
     --mw-btn-face: #1a2540;
-}
-/* The active sidebar item: a light blue row with blue text and a solid bar on its left (no rainbow). */
-.mw-nav-item[data-active='true'] {
-    position: relative;
-    background: rgb(29 78 216 / 0.09) !important;
-    color: #1d4ed8 !important;
-    font-weight: 600;
-}
-.mw-nav-item[data-active='true']::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 6px;
-    bottom: 6px;
-    width: 3px;
-    border-radius: 9999px;
-    background: #1d4ed8;
-}
-.dark .mw-nav-item[data-active='true'] {
-    background: rgb(96 165 250 / 0.13) !important;
-    color: #93c5fd !important;
-}
-.dark .mw-nav-item[data-active='true']::before {
-    background: #60a5fa;
 }
 /* Icons on a primary button keep its text colour. */
 .bg-primary.text-primary-foreground .lucide {
@@ -729,14 +715,7 @@
     border: 2px solid transparent !important;
     background:
         linear-gradient(hsl(var(--card)), hsl(var(--card))) padding-box,
-        var(--mw-btn-gradient) border-box;
-}
-/* A chosen card or answer option: a solid brand-blue border (the rainbow stays on buttons only). */
-.mw-selected-border {
-    border: 2px solid #1d4ed8 !important;
-}
-.dark .mw-selected-border:not(.force-light *) {
-    border-color: #60a5fa !important;
+        var(--logo-gradient-strong) border-box;
 }
 /* The thin logo line on top of cards. */
 .mw-logo-line {
@@ -745,15 +724,15 @@
 
 /* ---- More of the logo's colour mix ---- */
 :root {
-    --logo-gradient-bright: linear-gradient(#60a5fa, #60a5fa);
+    --logo-gradient-bright: linear-gradient(115deg, #f5a24a 0%, #f5c518 20%, #4ade80 42%, #22d3ee 64%, #60a5fa 84%, #a78bfa 100%);
 }
 /* Chart and histogram bars: the rainbow from bottom (blue) to top (orange). */
 .mw-logo-bar {
-    background: #1d4ed8;
+    background: linear-gradient(0deg, #1e6fd9 0%, #1bb8d6 30%, #2dbe4e 60%, #f5c518 82%, #f28c28 100%);
 }
 /* A soft logo tint behind an icon. */
 .mw-logo-soft {
-    background: rgba(29, 78, 216, 0.1);
+    background: linear-gradient(135deg, rgba(242, 140, 40, 0.16), rgba(45, 190, 78, 0.14), rgba(27, 184, 214, 0.16), rgba(91, 63, 196, 0.16));
 }
 /* A rainbow line on the left of a box (key points, outlines). */
 .mw-logo-left {
@@ -766,7 +745,7 @@
     position: absolute;
     inset: 0 auto 0 0;
     width: 4px;
-    background: #1d4ed8;
+    background: linear-gradient(180deg, #f28c28, #f5c518, #2dbe4e, #1bb8d6, #1e6fd9, #5b3fc4);
 }
 /* The active tab: a rainbow underline instead of a solid one. Drawn as its own
    layer, so the tab's rainbow text (background-clip: text) stays visible. */
@@ -797,18 +776,18 @@
 }
 /* Icons inside those labels keep the logo stroke instead of the transparent text colour. */
 :is(p, span, a, strong, h1, h2, h3, dt, dd, label).text-primary:not([class*='bg-']) .lucide {
-    stroke: currentColor;
+    stroke: url(#mw-logo-stroke);
     -webkit-text-fill-color: initial;
 }
 .dark :is(p, span, a, strong, h1, h2, h3, dt, dd, label).text-primary:not([class*='bg-']) .lucide {
-    stroke: currentColor;
+    stroke: url(#mw-logo-stroke-dark);
 }
 /* Row action icons of the student tables. */
 .yajra-action svg {
-    stroke: currentColor;
+    stroke: url(#mw-logo-stroke);
 }
 .dark .yajra-action svg {
-    stroke: currentColor;
+    stroke: url(#mw-logo-stroke-dark);
 }
 
 /* ---- Login, register and the other account pages (layouts/auth/AuthSimpleLayout.vue) ---- */
@@ -830,7 +809,7 @@
     -webkit-text-fill-color: transparent;
 }
 .mw-auth-icon {
-    stroke: currentColor;
+    stroke: url(#mw-logo-stroke-dark);
 }
 .mw-auth-backdrop {
     position: absolute;
@@ -871,9 +850,7 @@
     --muted-strong: #c3ccdb;
     --muted-soft: #a9b4c7;
     --light-teal: #10291e;
-    --dark-teal: #4ade80;
-    /* Links in dark mode: light green, 4.5:1 or more on the dark cards (WCAG AA). */
-    --teal: #4ade80;
+    --dark-teal: #22a05a;
     --track: #1f2a40;
     --tint-teal-bg: #0e2c35;
     --tint-teal-fg: #67d4ec;

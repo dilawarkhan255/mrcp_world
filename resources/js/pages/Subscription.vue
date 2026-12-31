@@ -217,7 +217,7 @@ const steps = ['Account created', 'Choose your Qbank', 'Start revising'];
                         v-for="qbank in qbanks"
                         :key="qbank.id"
                         class="flex min-w-0 cursor-pointer flex-col rounded-2xl border bg-card p-5 shadow-sm transition-shadow"
-                        :class="selectedId === qbank.id ? 'mw-selected-border' : 'hover:shadow-md'"
+                        :class="selectedId === qbank.id ? 'mw-gradient-border' : 'hover:shadow-md'"
                         @click="selectedId = qbank.id"
                     >
                         <div class="flex flex-wrap items-start justify-between gap-3">

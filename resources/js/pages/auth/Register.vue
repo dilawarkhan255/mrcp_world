@@ -72,7 +72,7 @@ const submit = () => {
                         v-for="plan in props.plans"
                         :key="plan.id"
                         class="flex cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-2 transition"
-                        :class="form.plan_id === plan.id ? 'mw-selected-border shadow-md' : 'hover:-translate-y-0.5 hover:shadow-sm'"
+                        :class="form.plan_id === plan.id ? 'mw-gradient-border shadow-md' : 'hover:-translate-y-0.5 hover:shadow-sm'"
                     >
                         <input v-model="form.plan_id" type="radio" name="plan" :value="plan.id" class="mt-1 accent-primary" required />
                         <span class="min-w-0 flex-1">

@@ -53,23 +53,21 @@
     .fi-sidebar-header .fi-icon-btn.ms-auto { display: none !important; }
 
     /* ---- The logo's colour mix, as in the student app (resources/css/app.css). ---- */
-    :root { /* Audit 2026-12-31: rainbow only in the logo and on buttons; solid brand blue elsewhere. */
-            --mw-btn-gradient: linear-gradient(115deg, #c2410c 0%, #a16207 20%, #15803d 42%, #0e7490 64%, #1d4ed8 84%, #6d28d9 100%);
-            --logo-gradient: linear-gradient(#1d4ed8, #1d4ed8);
-            --logo-gradient-strong: linear-gradient(#1d4ed8, #1d4ed8); }
+    :root { --logo-gradient: linear-gradient(90deg, #f28c28 0%, #f5c518 22%, #2dbe4e 45%, #1bb8d6 68%, #1e6fd9 85%, #5b3fc4 100%);
+            --logo-gradient-strong: linear-gradient(115deg, #c2410c 0%, #a16207 20%, #15803d 42%, #0e7490 64%, #1d4ed8 84%, #6d28d9 100%); }
     /* Icons stroked (outline icons) or filled (solid icons) with the logo gradient (partials/logo-gradient-defs). */
     .fi-sidebar-item:not(.fi-sidebar-item-active) .fi-sidebar-item-icon,
-    .mw-yajra td.mw-yajra-actions .fi-icon-btn svg[stroke="currentColor"] { stroke: currentColor; }
-    .mw-yajra td.mw-yajra-actions .fi-icon-btn svg[fill="currentColor"] { fill: currentColor; }
+    .mw-yajra td.mw-yajra-actions .fi-icon-btn svg[stroke="currentColor"] { stroke: url(#mw-logo-stroke); }
+    .mw-yajra td.mw-yajra-actions .fi-icon-btn svg[fill="currentColor"] { fill: url(#mw-logo-stroke); }
     .dark .fi-sidebar-item:not(.fi-sidebar-item-active) .fi-sidebar-item-icon,
-    .dark .mw-yajra td.mw-yajra-actions .fi-icon-btn svg[stroke="currentColor"] { stroke: currentColor; }
-    .dark .mw-yajra td.mw-yajra-actions .fi-icon-btn svg[fill="currentColor"] { fill: currentColor; }
+    .dark .mw-yajra td.mw-yajra-actions .fi-icon-btn svg[stroke="currentColor"] { stroke: url(#mw-logo-stroke-dark); }
+    .dark .mw-yajra td.mw-yajra-actions .fi-icon-btn svg[fill="currentColor"] { fill: url(#mw-logo-stroke-dark); }
     .mw-yajra td.mw-yajra-actions .fi-icon-btn:hover { background: rgba(30, 111, 217, 0.08); }
     /* The active sidebar item and the primary buttons: the deeper logo gradient with white text. */
     .fi-sidebar-item-active > a, .fi-sidebar-item-active > button,
     .dark .fi-sidebar-item-active > a, .dark .fi-sidebar-item-active > button,
     .fi-btn.fi-btn-color-primary:not(.fi-btn-outlined) {
-        background-image: var(--mw-btn-gradient) !important; background-size: 140% 100%; background-position: 0 0;
+        background-image: var(--logo-gradient-strong) !important; background-size: 140% 100%; background-position: 0 0;
         transition: background-position 0.3s ease, filter 0.2s ease; }
     .fi-sidebar-item-active > a:hover, .fi-btn.fi-btn-color-primary:not(.fi-btn-outlined):hover { background-position: 100% 0; filter: brightness(1.05); }
     .fi-sidebar-item-active .fi-sidebar-item-label, .fi-sidebar-item-active .fi-sidebar-item-icon,
@@ -78,10 +76,10 @@
     /* Toggles that are on, primary links and the current page of a table: the logo mix too. */
     button[role="switch"][aria-checked="true"]:not(.mw-season-switch__button) { background-image: var(--logo-gradient-strong) !important; }
     .fi-link.fi-color-primary > span { background-image: var(--logo-gradient-strong); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
-    .dark .fi-link.fi-color-primary > span { background-image: linear-gradient(#60a5fa, #60a5fa); }
-    .fi-link.fi-color-primary svg[stroke="currentColor"] { stroke: currentColor; }
-    .fi-link.fi-color-primary svg[fill="currentColor"] { fill: currentColor; }
-    .mw-yajra .dt-paging .dt-paging-button.current { background-image: var(--mw-btn-gradient) !important; color: #fff !important; border-color: transparent !important; }
+    .dark .fi-link.fi-color-primary > span { background-image: linear-gradient(115deg, #f5a24a, #f5c518, #4ade80, #22d3ee, #60a5fa, #a78bfa); }
+    .fi-link.fi-color-primary svg[stroke="currentColor"] { stroke: url(#mw-logo-stroke); }
+    .fi-link.fi-color-primary svg[fill="currentColor"] { fill: url(#mw-logo-stroke); }
+    .mw-yajra .dt-paging .dt-paging-button.current { background-image: var(--logo-gradient-strong) !important; color: #fff !important; border-color: transparent !important; }
 
     /* Stat cards of the dashboard: the logo line on top, like the student cards. */
     .fi-wi-stats-overview-stat { position: relative; overflow: hidden; }
@@ -89,15 +87,15 @@
     /* Dashboard widgets: the logo line on top of every card, rainbow section and empty-state icons. */
     .fi-wi-widget .fi-section, .fi-wi-table .fi-ta-ctn { position: relative; overflow: hidden; }
     .fi-wi-widget .fi-section::before, .fi-wi-table .fi-ta-ctn::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--logo-gradient); z-index: 1; }
-    .fi-section-header-icon, .fi-ta-empty-state-icon { stroke: currentColor; }
-    .dark .fi-section-header-icon, .dark .fi-ta-empty-state-icon { stroke: currentColor; }
-    .fi-ta-empty-state-icon-ctn { background: rgba(29, 78, 216, 0.1) !important; }
+    .fi-section-header-icon, .fi-ta-empty-state-icon { stroke: url(#mw-logo-stroke); }
+    .dark .fi-section-header-icon, .dark .fi-ta-empty-state-icon { stroke: url(#mw-logo-stroke-dark); }
+    .fi-ta-empty-state-icon-ctn { background: linear-gradient(135deg, rgba(242, 140, 40, 0.16), rgba(45, 190, 78, 0.14), rgba(27, 184, 214, 0.16), rgba(91, 63, 196, 0.16)) !important; }
     /* Publishing workflow: gradient badges, icons and borders. */
     .mw-workflow__step { border: 1px solid transparent !important; background: linear-gradient(#fff, #fff) padding-box, var(--logo-gradient) border-box !important; }
     .dark .mw-workflow__step { background: linear-gradient(rgb(var(--gray-900)), rgb(var(--gray-900))) padding-box, var(--logo-gradient) border-box !important; }
     .mw-workflow__badge { background: var(--logo-gradient-strong) !important; }
-    .mw-workflow__icon, .dark .mw-workflow__icon { stroke: currentColor; }
-    .dark .mw-workflow__icon { stroke: currentColor; }
+    .mw-workflow__icon, .dark .mw-workflow__icon { stroke: url(#mw-logo-stroke); }
+    .dark .mw-workflow__icon { stroke: url(#mw-logo-stroke-dark); }
 
     /* Table thumbnails (past paper covers, atlas images): the whole picture fits, on a soft tile. */
     .mw-thumb { object-fit: contain !important; border-radius: 0.5rem; padding: 3px; background: rgba(148, 163, 184, 0.12); border: 1px solid rgba(148, 163, 184, 0.25); }
@@ -114,10 +112,10 @@
     .fi-modal-window .fi-modal-header.fi-sticky { padding-top: 1.5rem; background: linear-gradient(180deg, rgba(27, 184, 214, 0.06), transparent 70%), #fff; }
     .dark .fi-modal-window .fi-modal-header.fi-sticky { background: linear-gradient(180deg, rgba(27, 184, 214, 0.08), transparent 70%), rgb(var(--gray-900)); }
     .fi-modal-window .fi-modal-heading { font-size: 1.15rem; letter-spacing: -0.01em; }
-    .fi-modal-header .fi-modal-icon { stroke: currentColor; }
-    .dark .fi-modal-header .fi-modal-icon { stroke: currentColor; }
+    .fi-modal-header .fi-modal-icon { stroke: url(#mw-logo-stroke); }
+    .dark .fi-modal-header .fi-modal-icon { stroke: url(#mw-logo-stroke-dark); }
     .fi-modal-header .fi-modal-icon { color: inherit; }
-    .fi-modal-header :has(> .fi-modal-icon) { background: rgba(29, 78, 216, 0.1) !important; }
+    .fi-modal-header :has(> .fi-modal-icon) { background: linear-gradient(135deg, rgba(242, 140, 40, 0.16), rgba(45, 190, 78, 0.14), rgba(27, 184, 214, 0.16), rgba(91, 63, 196, 0.16)) !important; }
     .fi-modal-window .fi-modal-content { padding-top: 1.25rem; padding-bottom: 1.25rem; }
     .fi-modal-window .fi-modal-footer.fi-sticky { background: rgba(248, 250, 252, 0.96); backdrop-filter: blur(6px); }
     .dark .fi-modal-window .fi-modal-footer.fi-sticky { background: rgba(14, 23, 48, 0.96); }
@@ -171,10 +169,10 @@
     a.fi-wi-stats-overview-stat:hover { transform: translateY(-2px); }
     .fi-wi-stats-overview-stat-icon {
         width: 2.25rem !important; height: 2.25rem !important; padding: 0.5rem; border-radius: 0.625rem;
-        background: rgba(29, 78, 216, 0.1);
-        stroke: currentColor;
+        background: linear-gradient(135deg, rgba(242, 140, 40, 0.14), rgba(45, 190, 78, 0.12), rgba(27, 184, 214, 0.14), rgba(91, 63, 196, 0.14));
+        stroke: url(#mw-logo-stroke);
     }
-    .dark .fi-wi-stats-overview-stat-icon { stroke: currentColor; }
+    .dark .fi-wi-stats-overview-stat-icon { stroke: url(#mw-logo-stroke-dark); }
     .fi-wi-stats-overview-stat-label { font-weight: 600; font-size: 0.78rem !important; text-transform: uppercase; letter-spacing: 0.05em; }
     .fi-wi-stats-overview-stat-value { font-size: 1.85rem !important; font-weight: 700 !important; letter-spacing: -0.02em; }
     .fi-wi-stats-overview-stat-description { font-size: 0.8rem !important; }
@@ -225,7 +223,7 @@
     .mw-hero__btn:hover { border-color: rgba(11, 42, 111, 0.4); transform: translateY(-1px); }
     .dark .mw-hero__btn { color: #e6eaf2; background: #0e1730; border-color: #26304a; }
     .mw-hero__btn--primary, .dark .mw-hero__btn--primary {
-        color: #fff; border-color: transparent; background-image: var(--mw-btn-gradient); background-size: 140% 100%;
+        color: #fff; border-color: transparent; background-image: var(--logo-gradient-strong); background-size: 140% 100%;
         box-shadow: 0 6px 16px -10px rgba(11, 42, 111, 0.6);
     }
     .mw-hero__btn--primary:hover { background-position: 100% 0; border-color: transparent; }
@@ -431,11 +429,11 @@
         position: relative; background-image: none !important; background-color: rgba(30, 111, 217, 0.09) !important; filter: none !important; }
     .dark .fi-sidebar .fi-sidebar-item-active > a, .dark .fi-sidebar .fi-sidebar-item-active > button { background-color: rgba(96, 165, 250, 0.12) !important; }
     .fi-sidebar .fi-sidebar-item-active > a::before { content: ''; position: absolute; left: 0; top: 0.4rem; bottom: 0.4rem; width: 3px; border-radius: 9999px;
-        background: #1d4ed8; }
+        background: linear-gradient(180deg, #f28c28, #f5c518, #2dbe4e, #1bb8d6, #1e6fd9, #5b3fc4); }
     .fi-sidebar .fi-sidebar-item-active .fi-sidebar-item-label { color: #1d4ed8 !important; font-weight: 700; }
     .dark .fi-sidebar .fi-sidebar-item-active .fi-sidebar-item-label { color: #93c5fd !important; }
-    .fi-sidebar .fi-sidebar-item-active .fi-sidebar-item-icon { color: #1d4ed8 !important; stroke: currentColor; }
-    .dark .fi-sidebar .fi-sidebar-item-active .fi-sidebar-item-icon { color: #93c5fd !important; stroke: currentColor; }
+    .fi-sidebar .fi-sidebar-item-active .fi-sidebar-item-icon { color: #1d4ed8 !important; stroke: url(#mw-logo-stroke); }
+    .dark .fi-sidebar .fi-sidebar-item-active .fi-sidebar-item-icon { color: #93c5fd !important; stroke: url(#mw-logo-stroke-dark); }
     /* The menu sits centred under the logo: the same room on both sides (the scrollbar's room is kept on
        both edges), and it starts a little below the logo row. */
     .fi-sidebar-nav { padding: 1rem 0.75rem 1.25rem !important; scrollbar-gutter: stable both-edges !important; }

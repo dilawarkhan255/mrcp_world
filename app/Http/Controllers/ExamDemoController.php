@@ -23,8 +23,8 @@ use Inertia\Response;
  */
 class ExamDemoController extends Controller
 {
-    /** Free trial MCQs per exam (admin chooses them with "Add to the free demo"; 20–30 suggested, audit 2026-12-31). */
-    public const LIMIT = 30;
+    /** Free trial MCQs per exam, chosen in admin with "Add to the free demo" (owner's choice 2026-12-31: 5). */
+    public const LIMIT = 5;
 
     public function show(Request $request, string $slug): Response|RedirectResponse
     {
