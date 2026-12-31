@@ -167,7 +167,7 @@ function toggleBookmark() {
                         role="timer"
                         aria-live="off"
                         class="rounded-lg border px-4 py-2 text-lg font-semibold tabular-nums"
-                        :class="remaining <= 60 ? 'border-danger text-danger-foreground' : 'mw-gradient-border'"
+                        :class="remaining <= 60 ? 'border-danger text-danger-foreground' : 'mw-selected-border'"
                     >
                         {{ clock }}
                     </div>
@@ -284,7 +284,7 @@ function toggleBookmark() {
                             :key="key"
                             class="flex cursor-pointer gap-3 rounded-lg border p-4"
                             :class="{
-                                'mw-gradient-border': form.option === key,
+                                'mw-selected-border': form.option === key,
                                 'mw-state-correct': question.result?.correct_option === key,
                                 'mw-state-wrong': question.result && !question.result.is_correct && question.selected_option === key,
                             }"

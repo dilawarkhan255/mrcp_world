@@ -110,8 +110,9 @@ it('gives every theme its own strip and colours in the browser', function () {
         expect($vue)->toMatch('/\n    '.preg_quote(str_contains($theme, '-') ? "'{$theme}'" : $theme, '/').': \{/')
             ->and($types)->toContain("'{$theme}'");
     }
-    // Christmas has its tree and Santa, Ramadan and Eid their lanterns, summer the sun.
-    expect($vue)->toContain('mw-tree')->toContain('mw-sleigh')->toContain('mw-lantern')->toContain('mw-sun')->toContain('mw-firework');
+    // Calm since the audit (2026-12-31): only the closable strip, nothing floating over the content.
+    expect($vue)->toContain('mw-season-strip')->toContain('Close the seasonal greeting')
+        ->not->toContain('mw-season-layer')->not->toContain('mw-firework')->not->toContain('mw-sleigh')->not->toContain('mw-bulb');
 });
 
 it('has an admin On/Off switch that hides every theme and brings the same calendar back', function () {
