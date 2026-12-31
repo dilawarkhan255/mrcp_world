@@ -5,6 +5,7 @@ use App\Models\Exam;
 use App\Models\PastPaper;
 use App\Models\Question;
 use App\Models\User;
+use App\Support\PublicCache;
 use App\Support\StudentNavigation;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -24,11 +25,18 @@ function topLevelTitles(array $navigation): array
 }
 
 it('lists the sidebar items in the agreed order', function () {
+    // Grouped (audit 2026-12-31): Practise, Learn, Progress, Account.
     expect(topLevelTitles(StudentNavigation::for(null)))->toBe([
-        'Dashboard', 'My Notes', 'Search MCQs', 'Question Bank', 'Past Papers', 'Extended Textbook', 'Image Atlas', 'Lab Values', 'Knowledge Tutor', 'Review Questions',
-        'More', 'Mock Tests', 'Performance', 'Leaderboard', 'Challenge a Friend', 'AI Study Plan', 'Mistake Coach', 'Subscription', 'Feedback',
+        'Dashboard',
+        'Practise', 'Question Bank', 'Past Papers', 'Mock Tests', 'Review Questions', 'Search MCQs',
+        'Learn', 'Extended Textbook', 'Image Atlas', 'Lab Values', 'Knowledge Tutor', 'My Notes',
+        'Progress', 'Performance', 'Mistake Coach', 'AI Study Plan', 'Leaderboard', 'Challenge a Friend',
+        'Account', 'Subscription', 'Feedback',
     ]);
-    expect(collect(StudentNavigation::for(null))->firstWhere('title', 'More'))->toMatchArray(['section' => 'More']);
+    foreach (['Practise', 'Learn', 'Progress', 'Account'] as $section) {
+        expect(collect(StudentNavigation::for(null))->firstWhere('title', $section))->toMatchArray(['section' => $section]);
+    }
+    expect(collect(StudentNavigation::for(null))->pluck('needs')->filter()->all())->toBe([]);
 });
 
 it('starts Question Bank with the main bank and keeps Past Papers as its own item', function () {
@@ -172,4 +180,16 @@ it('keeps the dashboard free of a second menu and names the tutor group item onc
     $tutor = collect(config('student.navigation'))->firstWhere('title', 'Knowledge Tutor');
     expect($tutor)->not->toBeNull()
         ->and(collect($tutor['children'])->pluck('title')->all())->toContain('Overview')->not->toContain('Knowledge Tutor');
+});
+
+it('hides Past Papers, Extended Textbook and Image Atlas while the exam has no published content of that kind', function () {
+    $exam = Exam::factory()->create();
+    $titles = fn (): array => topLevelTitles(StudentNavigation::for($exam->fresh()));
+    expect($titles())->not->toContain('Past Papers')->not->toContain('Extended Textbook')->not->toContain('Image Atlas');
+
+    $category = Category::factory()->create(['exam_id' => $exam->id]);
+    $paper = PastPaper::create(['exam_id' => $exam->id, 'year' => 2025, 'title' => 'Paper', 'slug' => 'paper', 'is_published' => true]);
+    navQuestion($exam, $category, $paper);
+    PublicCache::flush();
+    expect($titles())->toContain('Past Papers')->not->toContain('Extended Textbook');
 });

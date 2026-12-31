@@ -60,7 +60,22 @@ it('picks the three weakest subjects with at least 10 answers and explains why',
         ->and(array_column($plan['weak'], 'name'))->toBe(['Renal', 'Cardiology', 'Neurology'])
         ->and($plan['weak'][1]['reason'])->toBe('60% correct across 10 answers')
         ->and($plan['weak'][0]['reason'])->toBe('25% correct across 12 answers')
-        ->and(array_column($plan['unpractised'], 'name'))->toBe(['Haematology']);
+        // Endocrine has 9 answers, below the 10 needed: still "not practised enough" (audit 2026-12-31).
+        ->and(array_column($plan['unpractised'], 'name'))->toBe(['Haematology', 'Endocrine'])
+        ->and($plan['unpractised'][1]['reason'])->toBe('Only 9 of 10 answers so far · 15 questions available');
+});
+
+it('says every subject is practised only after 10 answers in each (or all MCQs of a small subject)', function () {
+    foreach (['Cardiology', 'Renal', 'Neurology'] as $name) {
+        practise($this->student, $this->exam, $this->subjects[$name], 10, 5);
+    }
+    practise($this->student, $this->exam, $this->subjects['Endocrine'], 9, 5);
+    practise($this->student, $this->exam, $this->subjects['Haematology'], 4, 2);
+    expect(array_column(app(StudyPlanService::class)->build($this->student->id, $this->exam->id)['unpractised'], 'name'))->toBe(['Endocrine']);
+
+    practise($this->student, $this->exam, $this->subjects['Endocrine'], 1, 1);
+    expect(app(StudyPlanService::class)->build($this->student->id, $this->exam->id)['unpractised'])->toBe([])
+        ->and(file_get_contents(resource_path('js/pages/StudyPlan.vue')))->toContain('You have practised every subject (at least');
 });
 
 it('mixes weak and new subjects each day and never asks for more questions than exist', function () {

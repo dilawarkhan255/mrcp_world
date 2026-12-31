@@ -47,13 +47,18 @@ class StudyPlanService
                 'reason' => $row['accuracy'].'% correct across '.$row['answered'].' answers',
             ])->values()->all();
 
-        $unpractised = $available->filter(fn (Category $category): bool => $category->questions_count > 0 && ! $breakdown->has($category->id))
-            ->sortByDesc('questions_count')
+        // Not practised enough: fewer than `min_answers` answers (audit 2026-12-31), so "You have practised
+        // every subject" shows only once every subject has at least that many. Untouched subjects come first.
+        // A subject with fewer MCQs than that needs all of them answered.
+        $answered = fn (Category $category): int => (int) ($breakdown->get($category->id)['answered'] ?? 0);
+        $unpractised = $available->filter(fn (Category $category): bool => $category->questions_count > 0 && $answered($category) < min($min, (int) $category->questions_count))
+            ->sortBy([fn (Category $a, Category $b): int => $answered($a) <=> $answered($b), fn (Category $a, Category $b): int => $b->questions_count <=> $a->questions_count])
             ->map(fn (Category $category): array => [
                 'id' => $category->id,
                 'name' => $category->name,
                 'available' => (int) $category->questions_count,
-                'reason' => 'Not practised yet · '.$category->questions_count.' questions available',
+                'reason' => ($answered($category) === 0 ? 'Not practised yet' : 'Only '.$answered($category).' of '.$min.' answers so far')
+                    .' · '.$category->questions_count.' questions available',
             ])->values()->all();
 
         return [

@@ -275,6 +275,26 @@ it('needs a subscription to the Qbank for mocks and the full exam', function () 
     grantAccess($this->user, $qbank);
     $this->get('/questions/mocks')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('presets.2.title', 'Half-day mock')->where('fullExam.questions', 100)->where('fullExam.minutes', 180));
+    // Two published MCQs cannot fill two papers of 100: refused (audit 2026-12-31).
+    $this->post('/questions/mocks/full')->assertSessionHasErrors('count');
+    expect(PracticeSession::count())->toBe(0);
+
+    config(['student.mocks.full_exam.questions_per_paper' => 1]);
     $this->post('/questions/mocks/full')->assertRedirect();
     expect(PracticeSession::count())->toBe(2);
+});
+
+it('starts a full exam only when both papers can be full, and says why on the page', function () {
+    config(['student.mocks.full_exam.questions_per_paper' => 3]);
+    foreach (range(1, 5) as $index) {
+        mockQuestion($this->exam, $this->category);
+    }
+    $this->actingAs($this->user)->withSession(['exam_id' => $this->exam->id]);
+    $this->post('/questions/mocks/full')->assertSessionHasErrors(['count' => 'There are not enough published questions for a full exam yet: it needs 6.']);
+    mockQuestion($this->exam, $this->category);
+    $this->post('/questions/mocks/full')->assertRedirect();
+    expect(PracticeSession::whereNotNull('full_exam_id')->count())->toBe(2);
+
+    $vue = (string) file_get_contents(resource_path('js/pages/questions/Mocks.vue'));
+    expect($vue)->toContain('canStartFull')->toContain('A full exam needs')->toContain('preset.questions > availableQuestions');
 });

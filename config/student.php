@@ -11,16 +11,21 @@ return [
     | appended to "Question Bank" by App\Support\StudentNavigation.
     */
     'navigation' => [
+        // Grouped like the work a student does (audit 2026-12-31): Practise, Learn, Progress, Account.
+        // `needs`: hidden while the selected exam has no published content of that kind (App\Support\QbankContent).
         ['title' => 'Dashboard', 'icon' => 'LayoutGrid', 'href' => '/dashboard'],
-        ['title' => 'My Notes', 'icon' => 'Bookmark', 'href' => '/revision/notes', 'match' => ['/revision/bookmarks'], 'subscription' => true],
-        ['title' => 'Search MCQs', 'icon' => 'Search', 'href' => '/questions/search', 'subscription' => true],
+        ['title' => 'Practise', 'section' => 'Practise'],
         ['title' => 'Question Bank', 'icon' => 'ListChecks', 'href' => null, 'subjects' => true, 'children' => [
             // A practice session (and the sessions list) belongs to the question bank, not the dashboard.
             ['title' => 'Main MCQ Bank', 'icon' => 'Library', 'href' => '/questions/bank', 'match' => ['/questions/sessions']],
         ]],
-        ['title' => 'Past Papers', 'icon' => 'FileClock', 'href' => '/questions/past-papers', 'subscription' => true],
-        ['title' => 'Extended Textbook', 'icon' => 'BookOpen', 'href' => '/textbooks', 'match' => ['/textbooks/'], 'subscription' => true],
-        ['title' => 'Image Atlas', 'icon' => 'Images', 'href' => '/image-atlas', 'subscription' => true],
+        ['title' => 'Past Papers', 'icon' => 'FileClock', 'href' => '/questions/past-papers', 'subscription' => true, 'needs' => 'papers'],
+        ['title' => 'Mock Tests', 'icon' => 'ClipboardList', 'href' => '/questions/mocks', 'subscription' => true],
+        ['title' => 'Review Questions', 'icon' => 'RotateCcw', 'href' => '/questions/review', 'subscription' => true],
+        ['title' => 'Search MCQs', 'icon' => 'Search', 'href' => '/questions/search', 'subscription' => true],
+        ['title' => 'Learn', 'section' => 'Learn'],
+        ['title' => 'Extended Textbook', 'icon' => 'BookOpen', 'href' => '/textbooks', 'match' => ['/textbooks/'], 'subscription' => true, 'needs' => 'textbook'],
+        ['title' => 'Image Atlas', 'icon' => 'Images', 'href' => '/image-atlas', 'subscription' => true, 'needs' => 'atlas'],
         ['title' => 'Lab Values', 'icon' => 'FlaskConical', 'href' => '/lab-values', 'subscription' => true],
         // Facts with spaced repetition, the facts answered so far, and the AI tutor with saved conversations.
         ['title' => 'Knowledge Tutor', 'icon' => 'GraduationCap', 'href' => null, 'children' => [
@@ -28,15 +33,14 @@ return [
             ['title' => 'Review Facts', 'icon' => 'History', 'href' => '/tutor/facts', 'subscription' => true],
             ['title' => 'AI Tutor', 'icon' => 'Sparkles', 'href' => '/tutor/ai', 'match' => ['/tutor/ai/'], 'subscription' => true],
         ]],
-        ['title' => 'Review Questions', 'icon' => 'RotateCcw', 'href' => '/questions/review', 'subscription' => true],
-        // A heading, not a link: the items below it are grouped under "More".
-        ['title' => 'More', 'section' => 'More'],
-        ['title' => 'Mock Tests', 'icon' => 'ClipboardList', 'href' => '/questions/mocks', 'subscription' => true],
+        ['title' => 'My Notes', 'icon' => 'Bookmark', 'href' => '/revision/notes', 'match' => ['/revision/bookmarks'], 'subscription' => true],
+        ['title' => 'Progress', 'section' => 'Progress'],
         ['title' => 'Performance', 'icon' => 'TrendingUp', 'href' => '/questions/performance'],
+        ['title' => 'Mistake Coach', 'icon' => 'Crosshair', 'href' => '/coach', 'subscription' => true],
+        ['title' => 'AI Study Plan', 'icon' => 'Sparkles', 'href' => '/study-plan', 'subscription' => true],
         ['title' => 'Leaderboard', 'icon' => 'Trophy', 'href' => '/leaderboard', 'subscription' => true],
         ['title' => 'Challenge a Friend', 'icon' => 'Swords', 'href' => '/challenges', 'subscription' => true],
-        ['title' => 'AI Study Plan', 'icon' => 'Sparkles', 'href' => '/study-plan', 'subscription' => true],
-        ['title' => 'Mistake Coach', 'icon' => 'Crosshair', 'href' => '/coach', 'subscription' => true],
+        ['title' => 'Account', 'section' => 'Account'],
         ['title' => 'Subscription', 'icon' => 'CreditCard', 'href' => '/subscription'],
         ['title' => 'Feedback', 'icon' => 'MessageSquare', 'href' => '/feedback'],
     ],

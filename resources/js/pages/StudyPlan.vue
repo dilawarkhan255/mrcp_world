@@ -104,7 +104,9 @@ function dayLabel(date: string): string {
                 </section>
                 <section class="relative space-y-3 overflow-hidden rounded-xl border bg-card p-5">
                     <span class="mw-logo-line absolute inset-x-0 top-0 h-1" aria-hidden="true" />
-                    <h2 class="flex items-center gap-2 font-semibold"><Target class="size-4 text-primary" aria-hidden="true" />Not practised yet</h2>
+                    <h2 class="flex items-center gap-2 font-semibold">
+                        <Target class="size-4 text-primary" aria-hidden="true" />Not practised enough
+                    </h2>
                     <ul v-if="plan.unpractised.length" class="space-y-2">
                         <li v-for="subject in plan.unpractised.slice(0, 6)" :key="subject.id" class="mw-logo-left rounded-lg border p-3">
                             <span class="flex items-center gap-2 font-medium"
@@ -113,7 +115,9 @@ function dayLabel(date: string): string {
                             <p class="mt-1 text-xs text-muted-foreground">{{ subject.reason }}</p>
                         </li>
                     </ul>
-                    <p v-else class="text-sm text-muted-foreground">You have practised every subject. Well done.</p>
+                    <p v-else class="text-sm text-muted-foreground">
+                        You have practised every subject (at least {{ plan.min_answers }} answers in each). Well done.
+                    </p>
                 </section>
             </div>
 
