@@ -12,7 +12,9 @@ use App\Services\CandidateStatsService;
 use App\Services\PracticeService;
 use Database\Seeders\RoleSeeder;
 use Filament\Facades\Filament;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -183,4 +185,23 @@ it('needs at least 30 real answers before showing candidate figures, and nothing
     foreach (glob(database_path('{seeders,factories}/*.php'), GLOB_BRACE) as $file) {
         expect(file_get_contents($file))->not->toContain('question_stats')->not->toContain('category_stats');
     }
+});
+
+it('counts only each student\'s first answer to an MCQ, and never staff answers (2027-01-01)', function () {
+    $practice = app(PracticeService::class);
+    $student = User::factory()->create();
+    Carbon::setTestNow('2027-01-01 09:00:00');
+    $first = $practice->start($student, $this->exam, 1, null, null);
+    $practice->answer($first, 1, 'B'); // wrong the first time
+    Carbon::setTestNow('2027-01-01 10:00:00');
+    $again = $practice->startFromQuestions($student, $this->exam, [$this->question->id], PracticeSession::MODE_REVIEW);
+    $practice->answer($again, 1, 'A'); // right after seeing the answer: not counted
+    $editor = User::factory()->create();
+    $editor->assignRole('editor');
+    $practice->answer($practice->start($editor, $this->exam, 1, null, null), 1, 'A');
+
+    app(CandidateStatsService::class)->refresh();
+    $row = DB::table('question_stats')->where('question_id', $this->question->id)->first();
+    expect((int) $row->attempts)->toBe(1)->and((int) $row->correct)->toBe(0)
+        ->and(json_decode($row->option_counts, true))->toBe(['B' => 1]);
 });

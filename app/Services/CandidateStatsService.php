@@ -2,7 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\User;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -10,6 +13,10 @@ use Illuminate\Support\Facades\DB;
 /**
  * "Candidates correct %", average time and the subject average, computed from
  * the answers of every student.
+ *
+ * Only each student's first answer to an MCQ counts, and staff answers (tests from the panel
+ * or the student app) never do (2027-01-01): an MCQ answered again after its answer was seen
+ * (review queue, Start again) would make it look easier than it is for candidates.
  *
  * The refresh is incremental and idempotent: it finds the questions answered
  * since the last run (indexed by practice_items.answered_at) and recomputes
@@ -31,7 +38,7 @@ class CandidateStatsService
     public const MAX_TIMED_SECONDS = 1800;
 
     /**
-     * Below this many real answers (students' practice_items; nothing is seeded or estimated)
+     * Below this many students (each student's first answer; nothing is seeded or estimated)
      * the percentages are not shown to students: a handful of answers is not a fair picture.
      */
     public const MIN_ATTEMPTS = 30;
@@ -109,21 +116,45 @@ class CandidateStatsService
             ->map(fn ($id): int => (int) $id);
     }
 
+    /**
+     * Each student's first answer to these MCQs (the earliest saved; the lowest id on a tie),
+     * staff left out.
+     *
+     * @param  list<int>  $ids
+     */
+    private function firstAnswers(array $ids): Builder
+    {
+        $staff = fn ($query) => $query->select('mr.model_id')->from('model_has_roles as mr')
+            ->join('role_has_permissions as rp', 'rp.role_id', '=', 'mr.role_id')
+            ->where('mr.model_type', (new User)->getMorphClass())
+            ->union(DB::table('model_has_permissions')->select('model_id')->where('model_type', (new User)->getMorphClass()));
+        $answered = fn () => DB::table('practice_items as fi')
+            ->join('practice_sessions as fs', 'fs.id', '=', 'fi.practice_session_id')
+            ->whereIn('fi.question_id', $ids)
+            ->whereNotNull('fi.answered_at')
+            ->whereNotIn('fs.user_id', $staff);
+        $firstAt = $answered()->groupBy('fs.user_id', 'fi.question_id')
+            ->select('fs.user_id', 'fi.question_id')->selectRaw('MIN(fi.answered_at) AS first_at');
+        $firstIds = $answered()
+            ->joinSub($firstAt, 'fa', fn (JoinClause $join) => $join->on('fa.user_id', '=', 'fs.user_id')
+                ->on('fa.question_id', '=', 'fi.question_id')->on('fa.first_at', '=', 'fi.answered_at'))
+            ->groupBy('fs.user_id', 'fi.question_id')
+            ->selectRaw('MIN(fi.id) AS id');
+
+        return DB::table('practice_items')->whereIn('id', $firstIds);
+    }
+
     /** @param list<int> $ids */
     private function refreshQuestions(array $ids): int
     {
-        $totals = DB::table('practice_items')
-            ->whereIn('question_id', $ids)
-            ->whereNotNull('answered_at')
+        $totals = $this->firstAnswers($ids)
             ->groupBy('question_id')
             ->selectRaw('question_id, COUNT(*) AS attempts, COALESCE(SUM(CASE WHEN is_correct = 1 THEN 1 ELSE 0 END), 0) AS correct')
             ->selectRaw('COALESCE(SUM(CASE WHEN time_seconds IS NOT NULL AND time_seconds <= ? THEN 1 ELSE 0 END), 0) AS timed_attempts', [self::MAX_TIMED_SECONDS])
             ->selectRaw('COALESCE(SUM(CASE WHEN time_seconds IS NOT NULL AND time_seconds <= ? THEN time_seconds ELSE 0 END), 0) AS total_seconds', [self::MAX_TIMED_SECONDS])
             ->get()->keyBy('question_id');
         $options = [];
-        DB::table('practice_items')
-            ->whereIn('question_id', $ids)
-            ->whereNotNull('answered_at')
+        $this->firstAnswers($ids)
             ->groupBy('question_id', 'selected_option')
             ->selectRaw('question_id, selected_option, COUNT(*) AS total')
             ->get()
