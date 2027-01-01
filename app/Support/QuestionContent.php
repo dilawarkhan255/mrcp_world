@@ -255,7 +255,20 @@ final class QuestionContent
                 isset($snapshot['image_search']) ? (string) $snapshot['image_search'] : null,
                 is_array($snapshot['image_search_sites'] ?? null) ? $snapshot['image_search_sites'] : null,
             ),
+            // The upload's topic ("Thyroid: Carbimazole agranulocytosis") often names the answer, so it is shown only here.
+            'topic' => self::topic(is_array($snapshot['labels'] ?? null) ? ($snapshot['labels']['reference'] ?? null) : null),
         ];
+    }
+
+    /**
+     * The source label of an MCQ as students may see it after answering: without the upload
+     * bookkeeping ("(HTML upload #12)", "PDF upload #3, question 4"); null when nothing is left.
+     */
+    public static function topic(mixed $label): ?string
+    {
+        $text = trim((string) preg_replace(['/\s*\((?:HTML|PDF) upload #\d+\)/i', '/^(?:HTML|PDF) upload #\d+(?:, question \d+)?$/i'], '', trim((string) $label)));
+
+        return $text === '' ? null : $text;
     }
 
     /**

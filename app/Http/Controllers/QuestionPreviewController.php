@@ -37,7 +37,8 @@ class QuestionPreviewController extends Controller
                     'subject' => $model->category?->name,
                     'system' => $model->system,
                     'repeats' => (int) $model->repeat_count,
-                    'reference' => $model->source_reference,
+                    // As students see it: the source label only as the answer's "topic".
+                    'reference' => null,
                 ],
             ],
             'status' => [

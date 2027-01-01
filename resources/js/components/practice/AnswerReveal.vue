@@ -89,6 +89,8 @@ function seconds(value: number | null | undefined): string {
             </p>
         </div>
 
+        <p v-if="result.topic" class="text-sm text-muted-foreground"><span class="font-semibold text-foreground">Topic:</span> {{ result.topic }}</p>
+
         <p
             v-if="result.guideline_update"
             class="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-success/30 bg-success-soft px-3 py-2 text-sm text-success-foreground"

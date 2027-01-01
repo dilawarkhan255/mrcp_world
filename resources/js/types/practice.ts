@@ -61,6 +61,8 @@ export interface QuestionResult {
     resources?: QuestionResources;
     /** When an editor brought the MCQ in line with current guidance (PracticeService::guidelineUpdate). */
     guideline_update?: { date: string; note: string | null } | null;
+    /** The MCQ's topic from its upload, shown only after the answer (it often names it). */
+    topic?: string | null;
 }
 export interface QuestionResources {
     textbook: { items: { title: string; summary: string | null; url: string }[]; linked: boolean; subject: string | null };

@@ -101,12 +101,13 @@ it('keeps answer content secret until answered, then reveals it with the labels 
         ->missing('question.result')
         ->missing('question.explanation')
         ->missing('question.key_points')
-        ->where('question.labels', ['subject' => 'Cardiology', 'system' => 'Endocrine', 'repeats' => 3, 'reference' => 'Sept 2023 recall'])
+        // The source label is never sent before the answer: an upload's topic often names it (2027-01-01).
+        ->where('question.labels', ['subject' => 'Cardiology', 'system' => 'Endocrine', 'repeats' => 3, 'reference' => null])
         ->where('question.body_html', fn (string $html) => str_contains($html, '<table>'))
         ->has('navigator', 1)
         ->where('navigator.0.correct', null));
     $response = $this->get($url)->getContent();
-    expect($response)->not->toContain('Sodium Is Always Diluted')->not->toContain('Hyponatraemia CKS');
+    expect($response)->not->toContain('Sodium Is Always Diluted')->not->toContain('Hyponatraemia CKS')->not->toContain('Sept 2023 recall');
 
     $this->post($url.'/answer/1', ['option' => 'A', 'seconds' => 5000])->assertRedirect();
     $this->get($url.'?position=1')->assertInertia(fn (Assert $page) => $page
@@ -118,7 +119,32 @@ it('keeps answer content secret until answered, then reveals it with the labels 
         ->where('question.result.youtube_id', 'dQw4w9WgXcQ')
         ->where('question.result.image_links.0.label', 'CXR')
         ->where('question.result.time_seconds', 3600)
+        ->where('question.result.topic', 'Sept 2023 recall')
         ->where('navigator.0.correct', true));
+});
+
+it('never shows an upload topic that names the answer before the answer, in practice or the free demo (2027-01-01)', function () {
+    $question = richQuestion($this->exam, $this->category);
+    $question->update(['source_reference' => 'Notes bank (Thyroid: Carbimazole agranulocytosis) (HTML upload #38)', 'is_demo' => true]);
+    $student = User::factory()->create();
+    $this->actingAs($student)->post('/questions/sessions', ['count' => 1])->assertRedirect();
+    $url = '/questions/sessions/'.PracticeSession::firstOrFail()->id;
+
+    expect($this->get($url)->getContent())->not->toContain('agranulocytosis');
+    $this->post($url.'/answer/1', ['option' => 'B'])->assertRedirect();
+    $this->get($url.'?position=1')->assertInertia(fn (Assert $page) => $page
+        ->where('question.labels.reference', null)
+        ->where('question.result.topic', 'Notes bank (Thyroid: Carbimazole agranulocytosis)'));
+
+    auth()->logout();
+    $demo = $this->get('/exams/'.$this->exam->slug.'/demo');
+    $demo->assertOk();
+    expect($demo->getContent())->not->toContain('agranulocytosis');
+    $this->postJson('/exams/'.$this->exam->slug.'/demo/'.$question->id.'/answer', ['choice' => 'A'])
+        ->assertOk()->assertJsonPath('topic', 'Notes bank (Thyroid: Carbimazole agranulocytosis)');
+
+    expect(QuestionContent::topic('PDF upload #3, question 4'))->toBeNull()
+        ->and(QuestionContent::topic('Renal (HTML upload #81)'))->toBe('Renal');
 });
 
 it('keeps the session snapshot when the question is edited later', function () {

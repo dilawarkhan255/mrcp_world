@@ -40,7 +40,7 @@ class ExamDemoController extends Controller
             ->orderByRaw('past_paper_id is not null')
             ->orderBy('id')
             ->limit(self::LIMIT)
-            ->get(['id', 'code', 'body', 'options', 'past_paper_id', 'category_id', 'system', 'repeat_count', 'source_reference']);
+            ->get(['id', 'code', 'body', 'options', 'past_paper_id', 'category_id', 'system', 'repeat_count']);
 
         return Inertia::render('ExamDemo', [
             'appName' => (string) config('app.name'),
@@ -59,7 +59,8 @@ class ExamDemoController extends Controller
                     'subject' => $question->category?->name,
                     'system' => $question->system,
                     'repeats' => (int) $question->repeat_count,
-                    'reference' => $question->source_reference,
+                    // Never before the answer: an upload's topic often names it (sent as "topic" with the answer).
+                    'reference' => null,
                 ],
             ])->all(),
         ]);

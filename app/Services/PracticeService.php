@@ -477,7 +477,8 @@ class PracticeService
                 'subject' => $labels['subject'] ?? null,
                 'system' => $labels['system'] ?? null,
                 'repeats' => (int) ($labels['repeats'] ?? 0),
-                'reference' => $labels['reference'] ?? null,
+                // The source label often names the answer (an upload's topic): only inside result, as "topic".
+                'reference' => null,
             ],
         ];
         if ($item->question_id !== null) {
