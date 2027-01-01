@@ -58,6 +58,7 @@ class ReviewService
             ->where('ps.exam_id', $examId)
             ->whereNotNull('pi.question_id')
             ->whereNotNull('pi.answered_at')
+            ->tap(fn ($query) => PracticeSession::revealedOnly($query))
             ->groupBy('pi.question_id')
             ->select('pi.question_id')
             ->selectRaw('MAX(pi.id) as last_item_id');
@@ -86,6 +87,7 @@ class ReviewService
             ->where('ps.exam_id', $examId)
             ->whereNotNull('pi.question_id')
             ->where('pi.is_correct', false)
+            ->tap(fn ($query) => PracticeSession::revealedOnly($query))
             ->groupBy('pi.question_id')
             ->select('pi.question_id')
             ->selectRaw('COUNT(*) as wrong_count')

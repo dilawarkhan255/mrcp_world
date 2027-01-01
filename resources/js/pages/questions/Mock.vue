@@ -126,7 +126,7 @@ const answered = computed(() => props.session.answered_count);
 const isCompleted = computed(() => !!props.session.completed_at);
 const percentage = computed(() => (props.session.total_questions ? Math.round((answered.value / props.session.total_questions) * 100) : 0));
 const scorePercentage = computed(() =>
-    props.session.total_questions ? Math.round((props.session.correct_count / props.session.total_questions) * 100) : 0,
+    props.session.total_questions ? Math.round(((props.session.correct_count ?? 0) / props.session.total_questions) * 100) : 0,
 );
 const alreadyAnswered = computed(() => props.question.selected_option !== null);
 function clearResponse() {

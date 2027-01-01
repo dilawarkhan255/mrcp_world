@@ -137,7 +137,8 @@ class MockExamController extends Controller
                 'id' => $session->id,
                 'total_questions' => $session->total_questions,
                 'answered_count' => $session->answered_count,
-                'correct_count' => $session->correct_count,
+                // Hidden while the mock runs (it would tell whether the last answer was right).
+                'correct_count' => $session->hidesAnswers() ? null : $session->correct_count,
                 'completed_at' => $session->completed_at?->toIso8601String(),
                 'started_at' => $session->started_at?->toIso8601String(),
                 'expires_at' => $session->expires_at?->toIso8601String(),

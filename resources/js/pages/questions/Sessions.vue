@@ -21,7 +21,7 @@ const columns: YajraColumn[] = [
         title: 'Correct',
         orderable: true,
         render: (value, row) =>
-            escapeHtml(value) +
+            (value === null ? '—' : escapeHtml(value)) +
             (row.accuracy === null ? '' : '<span class="mt-1 block text-xs text-muted-foreground">' + escapeHtml(row.accuracy) + '%</span>'),
     },
     statusColumn,

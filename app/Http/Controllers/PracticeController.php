@@ -109,6 +109,10 @@ class PracticeController extends Controller
     public function show(Request $request, PracticeSession $session, PracticeService $practice, CommentService $comments): Response|RedirectResponse
     {
         abort_unless($session->user_id === $request->user()?->id, 403);
+        if ($session->mode === PracticeSession::MODE_MOCK) {
+            // A mock opens only on its timed page, which hides the score until it closes.
+            return redirect()->route('mocks.show', ['session' => $session, 'position' => $request->integer('position') ?: null]);
+        }
         if ($locked = $this->locked($request, $session, $practice)) {
             return $locked;
         }

@@ -22,8 +22,10 @@ class DashboardController extends Controller
         $examId = (int) CurrentExam::contentId($request);
         $user = $request->user();
         $userId = (int) $user?->id;
+        // A running mock's answers count once it closes, so the totals never tell how an answer went.
+        $shown = 'CASE WHEN mode = \''.PracticeSession::MODE_MOCK.'\' AND completed_at IS NULL THEN 0 ELSE %s END';
         $aggregate = PracticeSession::where('user_id', $userId)->where('exam_id', $examId)
-            ->selectRaw('COALESCE(SUM(answered_count), 0) AS answered, COALESCE(SUM(correct_count), 0) AS correct, COUNT(*) AS sessions, COALESCE(SUM(CASE WHEN completed_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS completed')->toBase()->first();
+            ->selectRaw('COALESCE(SUM('.sprintf($shown, 'answered_count').'), 0) AS answered, COALESCE(SUM('.sprintf($shown, 'correct_count').'), 0) AS correct, COUNT(*) AS sessions, COALESCE(SUM(CASE WHEN completed_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS completed')->toBase()->first();
 
         return Inertia::render('Dashboard', ['stats' => [
             'answered' => (int) ($aggregate->answered ?? 0),

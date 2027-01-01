@@ -102,7 +102,8 @@ export interface MockSession {
     id: number;
     total_questions: number;
     answered_count: number;
-    correct_count: number;
+    /** Null while the mock runs. */
+    correct_count: number | null;
     completed_at: string | null;
     started_at: string | null;
     expires_at: string | null;

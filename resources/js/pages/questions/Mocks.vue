@@ -46,12 +46,14 @@ const attemptColumns: YajraColumn[] = [
         title: 'Score',
         orderable: true,
         render: (value, row) =>
-            escapeHtml(value) +
-            ' / ' +
-            escapeHtml(row.total_questions) +
-            '<span class="mt-1 block text-xs text-muted-foreground">' +
-            escapeHtml(row.score) +
-            '%</span>',
+            value === null
+                ? '<span class="text-muted-foreground">Shown when it ends</span>'
+                : escapeHtml(value) +
+                  ' / ' +
+                  escapeHtml(row.total_questions) +
+                  '<span class="mt-1 block text-xs text-muted-foreground">' +
+                  escapeHtml(row.score) +
+                  '%</span>',
     },
     { data: 'minutes', title: 'Time used', render: (value) => (value === null ? '—' : escapeHtml(value) + ' min') },
     statusColumn,

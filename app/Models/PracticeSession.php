@@ -61,6 +61,27 @@ class PracticeSession extends Model
         return $this->mode === self::MODE_MOCK;
     }
 
+    /** A running mock keeps every answer's right or wrong hidden until it closes. */
+    public function hidesAnswers(): bool
+    {
+        return $this->mode === self::MODE_MOCK && $this->completed_at === null;
+    }
+
+    /**
+     * Leave out the answers of running mocks from a query on sessions (`$table` is the sessions
+     * table or its alias): otherwise a score, the review queue or a chart tells the student
+     * mid-mock whether an answer was right (2027-01-01). They count once the mock closes.
+     *
+     * @template TQuery of \Illuminate\Database\Query\Builder|\Illuminate\Database\Eloquent\Builder<self>
+     *
+     * @param  TQuery  $query
+     * @return TQuery
+     */
+    public static function revealedOnly($query, string $table = 'ps')
+    {
+        return $query->where(fn ($shown) => $shown->where($table.'.mode', '!=', self::MODE_MOCK)->orWhereNotNull($table.'.completed_at'));
+    }
+
     public function isExpired(): bool
     {
         return $this->expires_at !== null && $this->expires_at->isPast();

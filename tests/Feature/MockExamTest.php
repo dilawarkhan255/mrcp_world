@@ -7,7 +7,9 @@ use App\Models\Qbank;
 use App\Models\Question;
 use App\Models\User;
 use App\Services\MockExams;
+use App\Services\PerformanceService;
 use App\Services\PracticeService;
+use App\Services\ReviewService;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -297,4 +299,35 @@ it('starts a full exam only when both papers can be full, and says why on the pa
 
     $vue = (string) file_get_contents(resource_path('js/pages/questions/Mocks.vue'));
     expect($vue)->toContain('canStartFull')->toContain('A full exam needs')->toContain('preset.questions > availableQuestions');
+});
+
+it('never tells mid-mock whether an answer was right: score, tables, dashboard, performance, review and readiness (2027-01-01)', function () {
+    mockQuestion($this->exam, $this->category);
+    mockQuestion($this->exam, $this->category); // two, so one answer leaves the mock running
+    $this->actingAs($this->user)->withSession(['exam_id' => $this->exam->id]);
+    $this->post('/questions/mocks', ['count' => 5, 'minutes' => 10])->assertRedirect();
+    $session = PracticeSession::firstOrFail();
+    $url = '/questions/mocks/'.$session->id;
+    $this->post($url.'/answer/1', ['option' => 'B'])->assertRedirect(); // wrong
+    expect($session->fresh()->completed_at)->toBeNull();
+    $table = '?draw=1&start=0&length=10&order[0][column]=0&order[0][dir]=desc&columns[0][data]=id&columns[0][name]=id&columns[0][orderable]=true';
+
+    $this->get($url)->assertInertia(fn (Assert $page) => $page->where('session.correct_count', null)->where('session.answered_count', 1));
+    $this->get('/questions/sessions/'.$session->id)->assertRedirect(route('mocks.show', $session));
+    foreach (['/questions/sessions/data', '/questions/mocks/data'] as $endpoint) {
+        $row = $this->getJson($endpoint.$table)->assertOk()->json('data.0');
+        expect($row['correct_count'])->toBeNull()->and($row['score'])->toBeNull()->and($row['accuracy'])->toBeNull();
+    }
+    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('stats.answered', 0)->where('stats.correct', 0));
+    expect(app(ReviewService::class)->queueCount($this->user->id, $this->exam->id))->toBe(0)
+        ->and(app(ReviewService::class)->wrongCounts($this->user->id, $this->exam->id))->toBe([])
+        ->and(app(PerformanceService::class)->summary($this->user->id, $this->exam->id)['answered'])->toBe(0)
+        ->and(app(PerformanceService::class)->categoryBreakdown($this->user->id, $this->exam->id))->toBe([])
+        ->and(app(PerformanceService::class)->weakestQuestions($this->user->id, $this->exam->id))->toBe([]);
+
+    $this->post($url.'/finish')->assertRedirect();
+    $this->get($url)->assertInertia(fn (Assert $page) => $page->where('session.correct_count', 0));
+    expect($this->getJson('/questions/mocks/data'.$table)->json('data.0.score'))->toBe(0)
+        ->and(app(ReviewService::class)->queueCount($this->user->id, $this->exam->id))->toBe(1)
+        ->and(app(PerformanceService::class)->summary($this->user->id, $this->exam->id)['answered'])->toBe(1);
 });

@@ -38,8 +38,10 @@ class StudentTableController extends Controller
         $scope($query);
 
         return DataTables::eloquent($query)
-            ->addColumn('accuracy', fn (PracticeSession $session): ?int => $session->answered_count > 0 ? (int) round($session->correct_count / $session->answered_count * 100) : null)
-            ->addColumn('score', fn (PracticeSession $session): int => $session->total_questions > 0 ? (int) round($session->correct_count / $session->total_questions * 100) : 0)
+            // A running mock shows no score: it would tell whether each answer was right.
+            ->editColumn('correct_count', fn (PracticeSession $session): ?int => $session->hidesAnswers() ? null : (int) $session->correct_count)
+            ->addColumn('accuracy', fn (PracticeSession $session): ?int => ! $session->hidesAnswers() && $session->answered_count > 0 ? (int) round($session->correct_count / $session->answered_count * 100) : null)
+            ->addColumn('score', fn (PracticeSession $session): ?int => $session->hidesAnswers() ? null : ($session->total_questions > 0 ? (int) round($session->correct_count / $session->total_questions * 100) : 0))
             ->addColumn('status', fn (PracticeSession $session): string => match (true) {
                 $session->completed_at !== null => 'Completed',
                 $session->paper !== null && $session->started_at === null => 'Not started',
