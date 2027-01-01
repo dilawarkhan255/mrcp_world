@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Challenge;
-use App\Models\PracticeSession;
 use App\Models\User;
 use App\Services\Challenges;
 use App\Services\PerformanceService;
@@ -22,16 +21,15 @@ class DashboardController extends Controller
         $examId = (int) CurrentExam::contentId($request);
         $user = $request->user();
         $userId = (int) $user?->id;
-        // A running mock's answers count once it closes, so the totals never tell how an answer went.
-        $shown = 'CASE WHEN mode = \''.PracticeSession::MODE_MOCK.'\' AND completed_at IS NULL THEN 0 ELSE %s END';
-        $aggregate = PracticeSession::where('user_id', $userId)->where('exam_id', $examId)
-            ->selectRaw('COALESCE(SUM('.sprintf($shown, 'answered_count').'), 0) AS answered, COALESCE(SUM('.sprintf($shown, 'correct_count').'), 0) AS correct, COUNT(*) AS sessions, COALESCE(SUM(CASE WHEN completed_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS completed')->toBase()->first();
+        // Same figures as Performance: MCQs answered and accuracy from each MCQ's first answer
+        // (running mocks count once they close, so the totals never tell how an answer went).
+        $summary = $performance->summary($userId, $examId);
 
         return Inertia::render('Dashboard', ['stats' => [
-            'answered' => (int) ($aggregate->answered ?? 0),
-            'correct' => (int) ($aggregate->correct ?? 0),
-            'sessions' => (int) ($aggregate->sessions ?? 0),
-            'completed' => (int) ($aggregate->completed ?? 0),
+            'answered' => $summary['answered'],
+            'correct' => $summary['correct'],
+            'sessions' => $summary['sessions'],
+            'completed' => $summary['completed'],
         ], 'trend' => $performance->dailyTrend($userId, (int) $examId),
             'coverage' => $user === null ? [] : $this->coverage($practice, $user, $examId),
             'resume' => $user === null ? null : $this->resume($practice, $user, $examId),

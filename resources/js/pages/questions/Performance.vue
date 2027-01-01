@@ -37,13 +37,13 @@ function barHeight(answered: number): string {
                 <StatCard
                     title="Questions answered"
                     :value="summary.answered.toLocaleString()"
-                    description="Saved answers in this exam"
+                    description="Different MCQs answered in this exam"
                     :icon="Target"
                 />
                 <StatCard
                     title="Accuracy"
                     :value="summary.answered ? summary.accuracy + '%' : '—'"
-                    :description="`${summary.correct} correct answers`"
+                    :description="`${summary.correct} right the first time`"
                     :icon="Target"
                 />
                 <StatCard
@@ -81,7 +81,7 @@ function barHeight(answered: number): string {
             <section class="relative overflow-hidden rounded-xl border bg-card p-5">
                 <span class="mw-logo-line absolute inset-x-0 top-0 h-1" aria-hidden="true" />
                 <h2 class="font-semibold">Accuracy by category</h2>
-                <p class="mt-1 text-xs text-muted-foreground">Where your answers are weakest.</p>
+                <p class="mt-1 text-xs text-muted-foreground">Where your answers are weakest, from your first answer to each MCQ.</p>
                 <div v-if="!categories.length" class="mt-6 rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
                     Answer some questions to see a category breakdown.
                 </div>

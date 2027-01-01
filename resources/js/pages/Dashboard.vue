@@ -104,13 +104,13 @@ function shortDay(day: string): string {
                 <StatCard
                     title="Questions answered"
                     :value="stats.answered.toLocaleString()"
-                    description="Across your saved sessions"
+                    description="Different MCQs you have answered"
                     :icon="CheckCircle2"
                 />
                 <StatCard
                     title="Accuracy"
                     :value="stats.answered ? Math.round((stats.correct / stats.answered) * 100) + '%' : '—'"
-                    description="Correct answers / submitted answers"
+                    description="Your first answer to each MCQ"
                     :icon="Target"
                 />
                 <StatCard

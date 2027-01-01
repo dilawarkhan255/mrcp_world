@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\PracticeSession;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 
 class PerformanceService
@@ -10,7 +12,29 @@ class PerformanceService
     public const TREND_DAYS = 14;
 
     /**
-     * Overall totals for the selected exam.
+     * The ids of the student's first answer to each MCQ (the earliest one saved, running mocks left
+     * out until they close). Accuracy and readiness count only these (2027-01-01): an MCQ answered
+     * again after its answer was seen (review queue, Start again) is practice, not a new score.
+     */
+    public static function firstAnswerIds(int $userId, int $examId): Builder
+    {
+        $answered = fn () => DB::table('practice_items as fi')
+            ->join('practice_sessions as fs', 'fs.id', '=', 'fi.practice_session_id')
+            ->where('fs.user_id', $userId)
+            ->where('fs.exam_id', $examId)
+            ->whereNotNull('fi.answered_at')
+            ->whereNotNull('fi.question_id')
+            ->tap(fn ($query) => PracticeSession::revealedOnly($query, 'fs'));
+        $firstAt = $answered()->groupBy('fi.question_id')->select('fi.question_id')->selectRaw('MIN(fi.answered_at) AS first_at');
+
+        return $answered()
+            ->joinSub($firstAt, 'fa', fn (JoinClause $join) => $join->on('fa.question_id', '=', 'fi.question_id')->on('fa.first_at', '=', 'fi.answered_at'))
+            ->groupBy('fi.question_id')
+            ->selectRaw('MIN(fi.id) AS id');
+    }
+
+    /**
+     * Overall totals for the selected exam: MCQs answered and accuracy from each MCQ's first answer.
      *
      * @return array{answered: int, correct: int, accuracy: int, sessions: int, completed: int, mocks: int}
      */
@@ -20,8 +44,7 @@ class PerformanceService
             ->join('practice_sessions as ps', 'ps.id', '=', 'pi.practice_session_id')
             ->where('ps.user_id', $userId)
             ->where('ps.exam_id', $examId)
-            ->tap(fn ($query) => PracticeSession::revealedOnly($query))
-            ->whereNotNull('pi.answered_at')
+            ->whereIn('pi.id', self::firstAnswerIds($userId, $examId))
             ->selectRaw('COUNT(*) as answered, COALESCE(SUM(CASE WHEN pi.is_correct = 1 THEN 1 ELSE 0 END), 0) as correct')
             ->first();
 
@@ -91,12 +114,12 @@ class PerformanceService
             ->join('categories as c', 'c.id', '=', 'q.category_id')
             ->where('ps.user_id', $userId)
             ->where('ps.exam_id', $examId)
-            ->tap(fn ($query) => PracticeSession::revealedOnly($query))
-            ->whereNotNull('pi.answered_at')
+            ->whereIn('pi.id', self::firstAnswerIds($userId, $examId))
             ->groupBy('c.id', 'c.name')
             ->select('c.id', 'c.name')
             ->selectRaw('COUNT(*) as answered, COALESCE(SUM(CASE WHEN pi.is_correct = 1 THEN 1 ELSE 0 END), 0) as correct')
             ->orderByDesc('answered')
+            ->orderBy('c.name')
             ->get()
             ->map(fn ($row): array => [
                 'id' => (int) $row->id,

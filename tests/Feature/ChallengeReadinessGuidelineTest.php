@@ -77,19 +77,24 @@ it('scores exam readiness from accuracy and coverage only after enough answers',
     $readiness = app(ReadinessService::class);
     expect($readiness->forStudent($student->id, $this->exam->id))->toMatchArray(['ready' => false, 'score' => null, 'answered' => 0, 'needed' => 20]);
 
-    // 20 answers over the 12 MCQs (all of this small subject covered), 15 right: 75% accuracy × full coverage.
+    // 20 different MCQs (the whole subject), 15 right the first time: 75% accuracy × full coverage.
+    foreach (range(13, 20) as $n) {
+        Question::create(['exam_id' => $this->exam->id, 'category_id' => $this->category->id, 'code' => 'CH-'.$n, 'body' => 'Question '.$n,
+            'options' => ['A' => 'One', 'B' => 'Two'], 'correct_option' => 'A', 'explanation' => 'Because.', 'is_published' => true]);
+    }
     $ids = Question::orderBy('id')->pluck('id')->all();
     $session = app(PracticeService::class)->startFromQuestions($student, $this->exam, $ids);
-    foreach (range(1, 12) as $position) {
-        app(PracticeService::class)->answer($session, $position, $position <= 9 ? 'A' : 'B');
+    foreach (range(1, 20) as $position) {
+        app(PracticeService::class)->answer($session, $position, $position <= 15 ? 'A' : 'B');
     }
-    $again = app(PracticeService::class)->startFromQuestions($student, $this->exam, array_slice($ids, 0, 8));
-    foreach (range(1, 8) as $position) {
-        app(PracticeService::class)->answer($again, $position, $position <= 6 ? 'A' : 'B');
+    // Answering the missed ones again, after seeing their answers, changes nothing (2027-01-01).
+    $again = app(PracticeService::class)->startFromQuestions($student, $this->exam, array_slice($ids, 15), PracticeSession::MODE_REVIEW);
+    foreach (range(1, 5) as $position) {
+        app(PracticeService::class)->answer($again, $position, 'A');
     }
     $result = $readiness->forStudent($student->id, $this->exam->id);
     expect($result['ready'])->toBeTrue()->and($result['score'])->toBe(75)->and($result['band'])->toBe('Exam ready')
-        ->and($result['subjects'][0])->toMatchArray(['name' => 'Cardiology', 'answered' => 12, 'accuracy' => 75]);
+        ->and($result['subjects'][0])->toMatchArray(['name' => 'Cardiology', 'answered' => 20, 'accuracy' => 75]);
 
     $this->actingAs($student)->withSession(['exam_id' => $this->exam->id])->get('/dashboard')
         ->assertInertia(fn (Assert $page) => $page->where('readiness.score', 75));

@@ -93,7 +93,7 @@ const progress = computed(() => Math.min(100, Math.round((props.readiness.answer
             </div>
             <p class="mt-4 text-xs text-muted-foreground">
                 A guide to your revision, not a prediction of your exam result. A subject counts fully once you have answered 40 of its MCQs (or all
-                of a smaller one).
+                of a smaller one). Only your first answer to each MCQ counts.
             </p>
         </template>
 

@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Category;
-use App\Models\PracticeSession;
 use App\Models\Question;
 use Illuminate\Support\Facades\DB;
 
@@ -35,8 +34,9 @@ class ReadinessService
             ->join('practice_sessions as ps', 'ps.id', '=', 'pi.practice_session_id')
             ->join('questions as q', 'q.id', '=', 'pi.question_id')
             ->where('ps.user_id', $userId)->where('ps.exam_id', $examId)
-            ->whereNotNull('pi.answered_at')->whereNotNull('q.category_id')
-            ->tap(fn ($query) => PracticeSession::revealedOnly($query))
+            ->whereNotNull('q.category_id')
+            // First answer to each MCQ only: answering again after seeing the answer is not readiness.
+            ->whereIn('pi.id', PerformanceService::firstAnswerIds($userId, $examId))
             ->groupBy('q.category_id')
             ->selectRaw('q.category_id AS category_id, COUNT(*) AS answers, COALESCE(SUM(CASE WHEN pi.is_correct = 1 THEN 1 ELSE 0 END), 0) AS correct, COUNT(DISTINCT pi.question_id) AS different')
             ->get()->keyBy('category_id');
