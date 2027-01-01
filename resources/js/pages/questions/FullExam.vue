@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
+import MockRulesDialog from '@/components/practice/MockRulesDialog.vue';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { FullExamPaper, FullExamResult } from '@/types/practice';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { Award, ShieldAlert } from 'lucide-vue-next';
+import { computed, ref } from 'vue';
 
 /**
  * The full exam (Paper 1 + Paper 2): each paper's state, starting the next paper after a break, and the
@@ -14,7 +16,10 @@ const props = defineProps<{
     exam: { id: number; name: string };
     fullExam: FullExamResult;
 }>();
-const start = useForm<{ paper?: number }>({});
+const start = useForm<{ paper?: number; agree: boolean }>({ agree: false });
+/** The paper waiting for the student to agree to the strict exam rules. */
+const rulesFor = ref<number | null>(null);
+const rulesOpen = computed({ get: () => rulesFor.value !== null, set: (open: boolean) => void (open || (rulesFor.value = null)) });
 const review = useForm({});
 const base = computed(() => '/questions/mocks/full/' + props.fullExam.id);
 /** The paper the student can start now: the first waiting one whose papers before it are closed. */
@@ -27,7 +32,12 @@ const nextPaper = computed<FullExamPaper | null>(() => {
 });
 const closedCount = computed(() => props.fullExam.papers.filter((paper) => paper.status === 'closed').length);
 function startPaper(paper: number) {
-    start.post(base.value + '/start/' + paper);
+    rulesFor.value = paper;
+}
+function agreeAndStart() {
+    if (rulesFor.value === null) return;
+    start.agree = true;
+    start.post(base.value + '/start/' + rulesFor.value, { onSuccess: () => (rulesFor.value = null) });
 }
 function reviewWrong() {
     review.post(base.value + '/review');
@@ -61,8 +71,14 @@ function hours(minutes: number): string {
                 <article v-for="paper in fullExam.papers" :key="paper.id" class="mw-logo-left rounded-xl border bg-card p-5">
                     <div class="flex items-center justify-between gap-3">
                         <h2 class="font-semibold">Paper {{ paper.paper }}</h2>
-                        <span class="mw-meta">{{
-                            paper.status === 'closed' ? 'Finished' : paper.status === 'running' ? 'In progress' : 'Not started'
+                        <span class="mw-meta" :class="paper.failed ? 'font-semibold text-danger-foreground' : ''">{{
+                            paper.failed
+                                ? 'Failed'
+                                : paper.status === 'closed'
+                                  ? 'Finished'
+                                  : paper.status === 'running'
+                                    ? 'In progress'
+                                    : 'Not started'
                         }}</span>
                     </div>
                     <p class="mt-2 text-sm text-muted-foreground">
@@ -82,7 +98,10 @@ function hours(minutes: number): string {
                             class="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground"
                             >Continue Paper {{ paper.paper }}</Link
                         >
-                        <Button v-else-if="nextPaper && nextPaper.id === paper.id" :disabled="start.processing" @click="startPaper(paper.paper)"
+                        <Button
+                            v-else-if="nextPaper && nextPaper.id === paper.id && !fullExam.failed"
+                            :disabled="start.processing"
+                            @click="startPaper(paper.paper)"
                             >Start Paper {{ paper.paper }}</Button
                         >
                         <Link
@@ -98,11 +117,26 @@ function hours(minutes: number): string {
                 </article>
             </section>
             <InputError :message="start.errors.paper" />
+            <MockRulesDialog
+                v-model:open="rulesOpen"
+                :title="'Paper ' + (rulesFor ?? '')"
+                :processing="start.processing"
+                :error="start.errors.agree || start.errors.paper"
+                @start="agreeAndStart"
+            />
+            <section v-if="fullExam.failed" role="alert" class="rounded-xl border border-danger/40 bg-danger-soft p-5">
+                <h2 class="flex items-center gap-2 text-lg font-bold text-danger-foreground">
+                    <ShieldAlert class="size-5" aria-hidden="true" />Full exam failed: the exam screen was left
+                </h2>
+                <p class="mt-2 text-sm">
+                    A paper failed in strict exam mode, so the full exam ended and earns no certificate. You can still review it.
+                </p>
+            </section>
 
             <section v-if="closedCount > 0" class="space-y-4 rounded-xl border bg-card p-5 md:p-6">
                 <div class="flex flex-wrap items-end justify-between gap-4">
                     <div>
-                        <h2 class="mw-section-title">{{ fullExam.finished ? 'Your result' : 'Result so far' }}</h2>
+                        <h2 class="mw-section-title">{{ fullExam.finished ? 'Your MRCP-style practice score' : 'Result so far' }}</h2>
                         <p class="mt-1 text-sm text-muted-foreground">
                             {{ fullExam.correct }} of {{ fullExam.total }} correct · {{ hours(fullExam.minutes) }} used
                             <template v-if="!fullExam.finished"> · finished papers only</template>
@@ -132,6 +166,12 @@ function hours(minutes: number): string {
                     </table>
                 </div>
                 <div class="flex flex-wrap gap-2">
+                    <a
+                        v-if="fullExam.certificate"
+                        :href="fullExam.certificate"
+                        class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+                        ><Award class="size-4" aria-hidden="true" />Download your certificate (PDF)</a
+                    >
                     <Button v-if="fullExam.wrong_count" :disabled="review.processing" @click="reviewWrong"
                         >Review wrong answers ({{ fullExam.wrong_count }})</Button
                     >

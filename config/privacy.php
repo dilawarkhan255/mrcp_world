@@ -65,6 +65,10 @@ return [
             'body' => 'The help chat on our public pages answers questions about the site. What you type is sent to our AI provider, Anthropic, to write the reply, together with a summary of the site. We keep the conversation (your messages, the replies, the page you were on and the time) so that our staff can read it and improve the answers; we do not store your name, email or IP address with it. We delete conversations after 12 months. Do not type personal, payment or patient details into the chat.',
         ],
         [
+            'title' => 'Mock exams and certificates',
+            'body' => 'Mock exams run in strict exam mode: while a mock runs, your browser tells us when you leave the exam screen (another tab, window or app, or leaving full screen), and we save how many times and when, to warn you and to mark the mock as failed the second time. A mock completed without failing can earn a certificate with your name, the mock, your practice score and its date. Anyone you give its certificate number to can check it on our certificate page, which shows the same details; the page is not listed in search engines.',
+        ],
+        [
             'title' => 'Cookies and browser storage',
             'body' => 'We use only the cookies the service needs: a session cookie that keeps you logged in, a security cookie (XSRF-TOKEN) that protects forms, a "remember me" cookie if you tick that box, and a cookie that remembers whether the sidebar is open. Your light or dark mode choice is kept in your browser\'s local storage. We use no analytics, advertising or tracking cookies.',
         ],

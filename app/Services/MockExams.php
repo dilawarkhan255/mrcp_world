@@ -144,6 +144,9 @@ class MockExams
     public function startPaper(PracticeSession $paper): void
     {
         foreach ($this->sessions($paper) as $other) {
+            if ($other->failed_at !== null) {
+                throw ValidationException::withMessages(['paper' => 'This full exam ended: Paper '.$other->paper.' failed because the exam screen was left.']);
+            }
             if ($other->paper < $paper->paper && $other->completed_at === null) {
                 throw ValidationException::withMessages(['paper' => 'Finish Paper '.$other->paper.' first.']);
             }
@@ -158,10 +161,41 @@ class MockExams
     }
 
     /**
+     * Strict exam mode: the student left the exam screen (another tab, window or app, full screen
+     * or another page). Counted at most once per `grace_seconds`, so one switch that fires several
+     * browser events is one; the first time is a warning, at `fail_after` the mock fails and closes.
+     * Ignored for a mock that is not strict, not started or already closed.
+     */
+    public function strictLeft(PracticeSession $session, string $kind): void
+    {
+        DB::transaction(function () use ($session, $kind) {
+            $locked = PracticeSession::whereKey($session->id)->lockForUpdate()->firstOrFail();
+            if (! $locked->strict || $locked->mode !== PracticeSession::MODE_MOCK || $locked->started_at === null || $locked->completed_at !== null) {
+                return;
+            }
+            if ($locked->isExpired()) {
+                $locked->update(['completed_at' => now()]);
+
+                return;
+            }
+            $grace = (int) config('student.mocks.strict.grace_seconds', 3);
+            if ($locked->strict_left_at !== null && $locked->strict_left_at->gt(now()->subSeconds($grace))) {
+                return;
+            }
+            $warnings = $locked->strict_warnings + 1;
+            $changes = ['strict_warnings' => $warnings, 'strict_left_at' => now()];
+            if ($warnings >= max(1, (int) config('student.mocks.strict.fail_after', 2))) {
+                $changes += ['failed_at' => now(), 'failed_reason' => $kind, 'completed_at' => now()];
+            }
+            $locked->update($changes);
+        }, 3);
+    }
+
+    /**
      * Scores of the full exam. Only closed papers count, so a running paper never reveals anything.
      * A percentage of the questions, not an official MRCP(UK) score or pass mark.
      *
-     * @return array{papers: list<array<string, mixed>>, finished: bool, total: int, correct: int, percent: int|null, minutes: int, subjects: list<array{name: string, total: int, correct: int, percent: int}>, wrong_ids: list<int>}
+     * @return array{papers: list<array<string, mixed>>, finished: bool, failed: bool, total: int, correct: int, percent: int|null, minutes: int, subjects: list<array{name: string, total: int, correct: int, percent: int}>, wrong_ids: list<int>}
      */
     public function result(PracticeSession $session): array
     {
@@ -209,12 +243,15 @@ class MockExams
                 'percent' => $isClosed && $paper->total_questions > 0 ? (int) round($paper->correct_count / $paper->total_questions * 100) : null,
                 'minutes_used' => $used,
                 'minutes_allowed' => intdiv((int) $paper->duration_seconds, 60),
+                'failed' => $paper->failed_at !== null,
             ];
         }
 
         return [
             'papers' => $rows,
             'finished' => count($closed) === count($papers),
+            // A paper failed in strict mode ends the full exam (the next paper cannot start).
+            'failed' => collect($papers)->contains(fn (PracticeSession $paper): bool => $paper->failed_at !== null),
             'total' => $total,
             'correct' => $correct,
             'percent' => $total > 0 ? (int) round($correct / $total * 100) : null,

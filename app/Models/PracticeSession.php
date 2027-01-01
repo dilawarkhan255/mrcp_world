@@ -23,7 +23,14 @@ class PracticeSession extends Model
         return [
             'completed_at' => 'datetime', 'started_at' => 'datetime', 'expires_at' => 'datetime',
             'full_exam_id' => 'integer', 'paper' => 'integer',
+            'strict' => 'boolean', 'strict_warnings' => 'integer', 'strict_left_at' => 'datetime', 'failed_at' => 'datetime',
         ];
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     /** @return BelongsTo<Exam, $this> */

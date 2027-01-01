@@ -50,7 +50,7 @@ beforeEach(function () {
 function aiSession(string $mode = PracticeSession::MODE_PRACTICE): PracticeSession
 {
     $route = $mode === PracticeSession::MODE_MOCK ? '/questions/mocks' : '/questions/sessions';
-    test()->post($route, ['count' => 2, 'minutes' => 10]);
+    test()->post($route, ['count' => 2, 'minutes' => 10, 'agree' => 1]);
 
     return PracticeSession::latest('id')->firstOrFail();
 }

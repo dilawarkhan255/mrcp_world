@@ -12,6 +12,7 @@ function date(value: unknown): string {
 }
 
 function status(row: Record<string, unknown>): string {
+    if (row.status === 'Failed') return '<span class="yajra-badge bg-danger-soft text-danger-foreground">Failed</span>';
     return row.completed_at
         ? '<span class="yajra-badge bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">Completed</span>'
         : '<span class="yajra-badge bg-amber/20 text-amber-800 dark:text-amber">In progress</span>';

@@ -67,6 +67,7 @@ final class Seo
             'landing.demo' => self::demo($request, $name),
             'legal.terms' => ['Terms of use - '.$name, 'The terms that apply when you use '.$name.', the MRCP Part 1 and Part 2 question bank.'],
             'legal.privacy' => ['Privacy notice - '.$name, 'How '.$name.' collects, uses and protects your personal data.'],
+            'certificates.verify' => ['Certificate check - '.$name, 'Check that a '.$name.' mock certificate is genuine.'],
             'legal.refunds' => ['Refund policy - '.$name, 'When you can get your money back for a '.$name.' subscription, and how to ask.'],
             'exam-page' => self::examPage($request, $name),
             'sample-questions' => self::sampleQuestions($request, $name),

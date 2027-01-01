@@ -414,6 +414,10 @@ class PracticeService
             if ($locked->expires_at !== null && $locked->expires_at->isPast()) {
                 throw ValidationException::withMessages(['option' => 'Time is up for this mock. Unanswered questions stay unanswered.']);
             }
+            if ($locked->mode === PracticeSession::MODE_MOCK && $locked->completed_at !== null) {
+                // A closed mock shows the answers: it never takes another one (2027-01-01).
+                throw ValidationException::withMessages(['option' => 'This mock is closed. Unanswered questions stay unanswered.']);
+            }
             $item = $locked->items()->where('position', $position)->firstOrFail();
             if ($item->answered_at !== null) {
                 if ($item->selected_option !== $option) {

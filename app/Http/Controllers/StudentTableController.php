@@ -34,7 +34,7 @@ class StudentTableController extends Controller
         $query = PracticeSession::query()
             ->where('user_id', (int) $request->user()?->id)
             ->where('exam_id', CurrentExam::content($request)->id)
-            ->select(['id', 'mode', 'total_questions', 'answered_count', 'correct_count', 'completed_at', 'created_at', 'started_at', 'duration_seconds', 'paper']);
+            ->select(['id', 'mode', 'total_questions', 'answered_count', 'correct_count', 'completed_at', 'created_at', 'started_at', 'duration_seconds', 'paper', 'failed_at']);
         $scope($query);
 
         return DataTables::eloquent($query)
@@ -43,6 +43,7 @@ class StudentTableController extends Controller
             ->addColumn('accuracy', fn (PracticeSession $session): ?int => ! $session->hidesAnswers() && $session->answered_count > 0 ? (int) round($session->correct_count / $session->answered_count * 100) : null)
             ->addColumn('score', fn (PracticeSession $session): ?int => $session->hidesAnswers() ? null : ($session->total_questions > 0 ? (int) round($session->correct_count / $session->total_questions * 100) : 0))
             ->addColumn('status', fn (PracticeSession $session): string => match (true) {
+                $session->failed_at !== null => 'Failed',
                 $session->completed_at !== null => 'Completed',
                 $session->paper !== null && $session->started_at === null => 'Not started',
                 default => 'In progress',

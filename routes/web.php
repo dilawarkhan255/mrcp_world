@@ -24,6 +24,7 @@ use App\Http\Controllers\LeaderboardController;
 use App\Http\Controllers\LlmsTxtController;
 use App\Http\Controllers\McqOfTheDayController;
 use App\Http\Controllers\MistakeCoachController;
+use App\Http\Controllers\MockCertificateController;
 use App\Http\Controllers\MockExamController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PaymentReminderController;
@@ -77,6 +78,8 @@ Route::get('/{page}/sample-questions', SampleQuestionsController::class)->where(
 Route::get('/{page}/mcq-of-the-day', McqOfTheDayController::class)->where('page', 'mrcp-part-1|mrcp-part-2')->name('mcq-of-the-day');
 // "Stop these reminders" in a payment reminder email (App\Mail\PaymentReminder).
 Route::get('/reminders/stop/{user}', [PaymentReminderController::class, 'stop'])->whereNumber('user')->middleware(['signed', 'throttle:20,1'])->name('reminders.stop');
+// Check a mock certificate by its number (App\Support\MockCertificate); shows the name, so not indexed.
+Route::get('/certificates/{code}', [MockCertificateController::class, 'verify'])->middleware('throttle:30,1')->name('certificates.verify');
 // About us: what the site is, who it is for, real totals and how to reach the team.
 Route::get('/about', AboutController::class)->name('about');
 // How to subscribe: the four real steps (sign up and choose, pay by card, confirm the email, start), with drawings.
@@ -164,6 +167,8 @@ Route::middleware(['auth', 'verified', 'subscribed', 'device'])->group(function 
     Route::post('/questions/mocks/full/{session}/review', [MockExamController::class, 'reviewWrong'])->middleware(['throttle:10,1', 'qbank'])->name('mocks.full.review');
     Route::get('/questions/mocks/{session}', [MockExamController::class, 'show'])->middleware(['qbank', 'throttle:content', 'content.guard'])->name('mocks.show');
     Route::post('/questions/mocks/{session}/answer/{position}', [MockExamController::class, 'answer'])->middleware('throttle:120,1')->whereNumber('position')->middleware('qbank')->name('mocks.answer');
+    Route::get('/questions/mocks/{session}/certificate', [MockCertificateController::class, 'download'])->middleware('throttle:20,1')->name('mocks.certificate');
+    Route::post('/questions/mocks/{session}/left', [MockExamController::class, 'left'])->middleware('throttle:60,1')->name('mocks.left');
     Route::post('/questions/mocks/{session}/finish', [MockExamController::class, 'finish'])->middleware('qbank')->name('mocks.finish');
     Route::get('/questions/review', [ReviewController::class, 'index'])->middleware(['qbank', 'throttle:content', 'content.guard'])->name('review.index');
     Route::post('/questions/review/practice', [ReviewController::class, 'store'])->middleware('throttle:10,1')->middleware('qbank')->name('review.store');

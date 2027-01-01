@@ -168,6 +168,19 @@ return [
         'max_minutes' => 180,
 
         /*
+         * Strict exam mode (2027-01-01, owner's choice): every new mock. Leaving the exam screen
+         * (another tab, window or app, leaving full screen, or another page of the site) counts once
+         * per few seconds; the first time is a warning, at `fail_after` the mock fails.
+         */
+        'strict' => [
+            'fail_after' => 2,
+            'grace_seconds' => 3,
+        ],
+
+        /* A certificate (PDF) for a strict mock closed without failing, of at least this many MCQs. */
+        'certificate_min_questions' => 20,
+
+        /*
          * The full exam: Paper 1 and Paper 2, as in the real MRCP(UK) written exams (two papers of
          * 100 best-of-five MCQs, 3 hours each). The questions of both papers are chosen together,
          * so none repeats, and split about evenly per subject between the papers.

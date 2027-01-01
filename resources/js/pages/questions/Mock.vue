@@ -11,12 +11,14 @@ import ReportMcqDialog from '@/components/practice/ReportMcqDialog.vue';
 import ResourcesPanel from '@/components/practice/resources/ResourcesPanel.vue';
 import RichText from '@/components/practice/RichText.vue';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { useStrictExam } from '@/composables/useStrictExam';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { SharedData } from '@/types';
 import type { CommentThread, MockFullExamRef, MockSession, NavigatorItem, PracticeQuestion } from '@/types/practice';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { Flag, Keyboard, ListOrdered } from 'lucide-vue-next';
+import { Award, Flag, Keyboard, ListOrdered, Maximize, ShieldAlert } from 'lucide-vue-next';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 const page = usePage<SharedData>();
 const props = defineProps<{
@@ -129,6 +131,33 @@ const scorePercentage = computed(() =>
     props.session.total_questions ? Math.round(((props.session.correct_count ?? 0) / props.session.total_questions) * 100) : 0,
 );
 const alreadyAnswered = computed(() => props.question.selected_option !== null);
+
+/* Strict exam mode: leaving the screen once is a warning, then the mock fails (the server decides). */
+const strictActive = computed(() => props.session.strict && !isCompleted.value && !!props.session.started_at);
+const strict = useStrictExam({ active: () => strictActive.value, sessionId: () => props.session.id, baseUrl: () => baseUrl.value });
+const { isFullscreen, fullscreenRefused, pendingLeave } = strict;
+const needsFullscreen = computed(() => strictActive.value && strict.fullscreenSupported && !isFullscreen.value && !fullscreenRefused.value);
+const leaveOpen = computed({ get: () => pendingLeave.value !== null, set: (open: boolean) => void (open || (pendingLeave.value = null)) });
+/** The warning window opens once per warning (kept across question changes in this tab). */
+const warningOpen = ref(false);
+const warningKey = computed(() => 'mock-warning-' + props.session.id + '-' + props.session.strict_warnings);
+function checkWarning() {
+    if (!strictActive.value || props.session.strict_warnings < 1) return;
+    try {
+        if (sessionStorage.getItem(warningKey.value)) return;
+        sessionStorage.setItem(warningKey.value, '1');
+    } catch {
+        // Storage off: show it anyway.
+    }
+    warningOpen.value = true;
+}
+onMounted(checkWarning);
+watch(() => props.session.strict_warnings, checkWarning);
+function acknowledgeWarning() {
+    warningOpen.value = false;
+    void strict.enterFullscreen();
+}
+const warningsLeft = computed(() => Math.max(0, props.session.fail_after - props.session.strict_warnings));
 function clearResponse() {
     form.option = '';
     form.clearErrors();
@@ -244,12 +273,82 @@ function toggleBookmark() {
                     <div class="mw-logo-line h-full transition-all" :style="{ width: percentage + '%' }" />
                 </div>
             </div>
-            <section v-if="isCompleted" class="mw-logo-left mw-logo-soft rounded-xl border p-5">
-                <h2 class="font-semibold">Mock closed</h2>
+            <div
+                v-if="strictActive"
+                class="flex flex-wrap items-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium"
+                :class="session.strict_warnings > 0 ? 'border-danger bg-danger-soft' : 'border-danger/40 bg-danger-soft'"
+            >
+                <ShieldAlert class="size-4 shrink-0 text-danger-foreground" aria-hidden="true" />
+                <span v-if="session.strict_warnings === 0"
+                    >Strict exam mode: stay on this screen. Leaving it (another tab, window, app or page, or leaving full screen) gives one warning;
+                    the second time, this mock fails.</span
+                >
+                <span v-else class="text-danger-foreground"
+                    >Warning: you left the exam screen.
+                    {{ warningsLeft <= 1 ? 'If you leave it again, this mock fails.' : 'Leaving again counts.' }}</span
+                >
+            </div>
+            <div v-if="needsFullscreen" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-danger bg-card p-4">
+                <p class="text-sm font-medium">This mock runs in full screen. Go back to full screen to continue.</p>
+                <Button @click="strict.enterFullscreen()"><Maximize class="size-4" aria-hidden="true" />Full screen</Button>
+            </div>
+            <Dialog v-model:open="warningOpen">
+                <DialogContent class="max-w-md">
+                    <DialogHeader>
+                        <DialogTitle class="flex items-center gap-2 text-danger-foreground"
+                            ><ShieldAlert class="size-5" aria-hidden="true" />Warning: you left the exam screen</DialogTitle
+                        >
+                        <DialogDescription>
+                            This is your only warning. If you leave the exam screen again, this mock ends and is marked Failed.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter><Button @click="acknowledgeWarning">I understand, continue</Button></DialogFooter>
+                </DialogContent>
+            </Dialog>
+            <Dialog v-model:open="leaveOpen">
+                <DialogContent class="max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Leave the exam screen?</DialogTitle>
+                        <DialogDescription>
+                            Opening another page counts as leaving the exam.
+                            {{ session.strict_warnings + 1 >= session.fail_after ? 'Your mock will fail.' : 'You will get your one warning.' }}
+                            To stop now and keep your result, use Finish mock instead.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter class="gap-2">
+                        <Button variant="outline" class="mw-gradient-border" @click="leaveOpen = false">Stay in the exam</Button>
+                        <Button @click="strict.confirmLeave()">Leave anyway</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+            <section v-if="session.failed_at" role="alert" class="rounded-xl border border-danger/40 bg-danger-soft p-5">
+                <h2 class="flex items-center gap-2 text-lg font-bold text-danger-foreground">
+                    <ShieldAlert class="size-5" aria-hidden="true" />Mock failed: you left the exam screen
+                </h2>
                 <p class="mt-2 text-sm">
-                    {{ session.correct_count }} of {{ session.total_questions }} correct ({{ scorePercentage }}%). You answered {{ answered }} of
-                    {{ session.total_questions }} questions. Use the navigator to review every question.
+                    The exam screen was left {{ session.strict_warnings }} times, so this mock ended on
+                    {{ new Date(session.failed_at).toLocaleString() }} and earns no certificate.
+                    <template v-if="fullExam && fullExam.paper < fullExam.papers"
+                        >The full exam ends here: the next paper cannot be started.</template
+                    >
+                    You can still review the questions to learn from them.
                 </p>
+            </section>
+            <section v-if="isCompleted" class="mw-logo-left mw-logo-soft rounded-xl border p-5">
+                <h2 class="font-semibold">{{ session.failed_at ? 'Your answers (not counted)' : 'Mock closed' }}</h2>
+                <p class="mt-2 text-sm">
+                    MRCP-style practice score: {{ session.correct_count }} of {{ session.total_questions }} correct ({{ scorePercentage }}%). You
+                    answered {{ answered }} of {{ session.total_questions }} questions. Use the navigator to review every question.
+                </p>
+                <p class="mt-1 text-xs text-muted-foreground">
+                    The percentage of questions answered correctly: not an official MRCP(UK) score or pass mark.
+                </p>
+                <a
+                    v-if="session.certificate"
+                    :href="session.certificate"
+                    class="mt-3 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+                    ><Award class="size-4" aria-hidden="true" />Download your certificate (PDF)</a
+                >
                 <Link
                     v-if="fullExam"
                     :href="leaveUrl"

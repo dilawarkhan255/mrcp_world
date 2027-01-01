@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
+import MockRulesDialog from '@/components/practice/MockRulesDialog.vue';
 import { Button } from '@/components/ui/button';
 import YajraTable, { type YajraColumn } from '@/components/YajraTable.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { escapeHtml, openAction, progressColumn, startedColumn, statusColumn } from '@/lib/session-table';
 import type { FullExamOffer, MockLimits, MockPreset } from '@/types/practice';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 const props = defineProps<{
     exam: { id: number; name: string };
     presets: MockPreset[];
@@ -17,15 +18,30 @@ const props = defineProps<{
 /** A full exam starts only when every paper can be full (the server checks it too). */
 const fullNeeded = computed(() => props.fullExam.questions * props.fullExam.papers);
 const canStartFull = computed(() => props.availableQuestions >= fullNeeded.value);
-const fullForm = useForm<{ count?: number }>({});
+const fullForm = useForm<{ count?: number; agree: boolean }>({ agree: false });
+const form = useForm<{ count: number; minutes: number; agree: boolean }>({ count: 20, minutes: 30, agree: false });
+/** Every mock is strict: the rules dialog comes first, and "Agree and start" sends the start. */
+const rules = ref<{ title: string; run: () => void } | null>(null);
+const rulesOpen = computed({ get: () => rules.value !== null, set: (open: boolean) => void (open || (rules.value = null)) });
 function startFull() {
-    fullForm.post('/questions/mocks/full');
+    rules.value = {
+        title: 'Full exam',
+        run: () => {
+            fullForm.agree = true;
+            fullForm.post('/questions/mocks/full', { onSuccess: () => (rules.value = null) });
+        },
+    };
 }
-const form = useForm<{ count: number; minutes: number }>({ count: 20, minutes: 30 });
 function start(count: number, minutes: number) {
-    form.count = count;
-    form.minutes = minutes;
-    form.post('/questions/mocks');
+    rules.value = {
+        title: count + ' questions · ' + minutes + ' minutes',
+        run: () => {
+            form.count = count;
+            form.minutes = minutes;
+            form.agree = true;
+            form.post('/questions/mocks', { onSuccess: () => (rules.value = null) });
+        },
+    };
 }
 const attemptColumns: YajraColumn[] = [
     {
@@ -71,7 +87,17 @@ const attemptActions = [openAction(() => '/questions/mocks/')];
                     Timed papers drawn from the published question bank. The countdown is enforced by the server, and answers are only revealed once
                     the mock is closed.
                 </p>
+                <p class="mt-3 rounded-lg border border-danger/40 bg-danger-soft px-3 py-2 text-sm font-medium">
+                    Strict exam mode: every mock runs in full screen. Leaving the exam screen once gives a warning; the second time, the mock fails.
+                </p>
             </div>
+            <MockRulesDialog
+                v-model:open="rulesOpen"
+                :title="rules?.title ?? 'Mock'"
+                :processing="form.processing || fullForm.processing"
+                :error="form.errors.agree || fullForm.errors.agree || form.errors.count || form.errors.minutes || fullForm.errors.count"
+                @start="rules?.run()"
+            />
             <section class="mw-logo-left flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5">
                 <div class="max-w-2xl">
                     <h2 class="font-semibold">Full exam</h2>

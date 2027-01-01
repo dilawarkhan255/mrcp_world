@@ -108,7 +108,7 @@ it('keeps the discussion closed during an open mock', function () {
         'options' => ['A' => 'One', 'B' => 'Two'], 'correct_option' => 'B', 'is_published' => true,
     ]);
     QuestionComment::create(['question_id' => $this->question->id, 'user_id' => User::factory()->create()->id, 'body' => 'Spoiler']);
-    $this->actingAs($this->student)->post('/questions/mocks', ['count' => 2, 'minutes' => 10]);
+    $this->actingAs($this->student)->post('/questions/mocks', ['agree' => 1, 'count' => 2, 'minutes' => 10]);
     $session = PracticeSession::where('user_id', $this->student->id)->firstOrFail();
     $url = '/questions/mocks/'.$session->id;
     $position = $session->items()->where('question_id', $this->question->id)->value('position');

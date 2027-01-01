@@ -115,7 +115,7 @@ it('shows no resources during an open mock', function () {
     $question->atlasImages()->attach(atlasImage('Psoriasis elbow')->id);
     resourceQuestion($this->exam, $this->category);
     // Two questions: answering the last one would close the mock.
-    $this->actingAs($this->student)->withSession(['exam_id' => $this->exam->id])->post('/questions/mocks', ['count' => 2, 'minutes' => 10])->assertRedirect();
+    $this->actingAs($this->student)->withSession(['exam_id' => $this->exam->id])->post('/questions/mocks', ['agree' => 1, 'count' => 2, 'minutes' => 10])->assertRedirect();
     $mock = PracticeSession::where('mode', PracticeSession::MODE_MOCK)->firstOrFail();
     $position = $mock->items()->where('question_id', $question->id)->value('position');
     $this->post('/questions/mocks/'.$mock->id.'/answer/'.$position, ['option' => 'A']);

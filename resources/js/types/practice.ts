@@ -108,6 +108,13 @@ export interface MockSession {
     started_at: string | null;
     expires_at: string | null;
     duration_seconds: number | null;
+    /** Strict exam mode (every mock since 2027-01-01). */
+    strict: boolean;
+    strict_warnings: number;
+    fail_after: number;
+    failed_at: string | null;
+    /** Download link of the certificate, when the closed mock earns one. */
+    certificate: string | null;
 }
 /** The full exam a mock paper belongs to (Paper 1 + Paper 2). */
 export interface MockFullExamRef {
@@ -132,6 +139,8 @@ export interface FullExamPaper {
     percent: number | null;
     minutes_used: number | null;
     minutes_allowed: number;
+    /** Failed in strict exam mode (left the exam screen twice). */
+    failed: boolean;
 }
 export interface FullExamResult {
     id: number;
@@ -144,6 +153,10 @@ export interface FullExamResult {
     minutes: number;
     subjects: { name: string; total: number; correct: number; percent: number }[];
     wrong_count: number;
+    /** A paper failed in strict exam mode: the full exam ended. */
+    failed: boolean;
+    /** Download link of the certificate once both papers closed without failing. */
+    certificate: string | null;
 }
 export interface NavigatorItem {
     position: number;

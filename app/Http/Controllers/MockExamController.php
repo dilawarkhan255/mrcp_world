@@ -8,6 +8,7 @@ use App\Services\CommentService;
 use App\Services\MockExams;
 use App\Services\PracticeService;
 use App\Support\CurrentExam;
+use App\Support\MockCertificate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -16,6 +17,11 @@ use Inertia\Response;
 
 class MockExamController extends Controller
 {
+    /** Every mock is in strict exam mode: the student agrees to its rules before it starts. */
+    private const AGREE = ['accepted'];
+
+    private const AGREE_MESSAGE = 'Please read the exam rules and tick that you agree before you start.';
+
     private function exam(Request $request): Exam
     {
         return CurrentExam::content($request);
@@ -51,7 +57,8 @@ class MockExamController extends Controller
         $data = $request->validate([
             'count' => ['required', 'integer', 'min:1', 'max:'.(int) config('student.mocks.max_questions')],
             'minutes' => ['required', 'integer', 'min:1', 'max:'.(int) config('student.mocks.max_minutes')],
-        ]);
+            'agree' => self::AGREE,
+        ], ['agree.accepted' => self::AGREE_MESSAGE]);
         $session = $practice->start(
             $request->user(),
             $exam,
@@ -61,13 +68,16 @@ class MockExamController extends Controller
             PracticeSession::MODE_MOCK,
             (int) $data['minutes'] * 60,
         );
+        $session->update(['strict' => true]);
 
         return redirect()->route('mocks.show', $session);
     }
 
     public function storeFull(Request $request, MockExams $mocks): RedirectResponse
     {
+        $request->validate(['agree' => self::AGREE], ['agree.accepted' => self::AGREE_MESSAGE]);
         $first = $mocks->start($request->user(), $this->exam($request));
+        PracticeSession::where('full_exam_id', $first->id)->where('user_id', $first->user_id)->update(['strict' => true]);
 
         return redirect()->route('mocks.show', $first);
     }
@@ -83,13 +93,14 @@ class MockExamController extends Controller
 
         return Inertia::render('questions/FullExam', [
             'exam' => CurrentExam::props($request),
-            'fullExam' => ['id' => $session->id, 'started_at' => $session->started_at?->toIso8601String(), ...$result],
+            'fullExam' => ['id' => $session->id, 'started_at' => $session->started_at?->toIso8601String(), ...$result, 'certificate' => MockCertificate::urlFor($session)],
         ]);
     }
 
     public function startPaper(Request $request, PracticeSession $session, int $paper, MockExams $mocks): RedirectResponse
     {
         $this->authorizeFull($request, $session);
+        $request->validate(['agree' => self::AGREE], ['agree.accepted' => self::AGREE_MESSAGE]);
         $target = PracticeSession::where('full_exam_id', $session->id)->where('user_id', $session->user_id)->where('paper', $paper)->firstOrFail();
         $mocks->startPaper($target);
 
@@ -143,6 +154,11 @@ class MockExamController extends Controller
                 'started_at' => $session->started_at?->toIso8601String(),
                 'expires_at' => $session->expires_at?->toIso8601String(),
                 'duration_seconds' => $session->duration_seconds,
+                'strict' => (bool) $session->strict,
+                'strict_warnings' => (int) $session->strict_warnings,
+                'fail_after' => max(1, (int) config('student.mocks.strict.fail_after', 2)),
+                'failed_at' => $session->failed_at?->toIso8601String(),
+                'certificate' => $session->completed_at !== null ? MockCertificate::urlFor($session) : null,
             ],
             'fullExam' => $session->full_exam_id === null ? null : [
                 'id' => (int) $session->full_exam_id, 'paper' => (int) $session->paper, 'papers' => MockExams::papers(),
@@ -167,6 +183,17 @@ class MockExamController extends Controller
         $next = $session->completed_at !== null ? $position : $practice->nextPosition($session, $position);
 
         return redirect()->route('mocks.show', ['session' => $session, 'position' => $next]);
+    }
+
+    /** Strict exam mode: the browser reports that the student left the exam screen. */
+    public function left(Request $request, PracticeSession $session, MockExams $mocks): RedirectResponse
+    {
+        abort_unless($session->user_id === $request->user()?->id, 403);
+        abort_unless($session->mode === PracticeSession::MODE_MOCK, 404);
+        $data = $request->validate(['kind' => ['required', Rule::in(['hidden', 'blur', 'fullscreen', 'navigate'])]]);
+        $mocks->strictLeft($session, $data['kind']);
+
+        return back();
     }
 
     public function finish(Request $request, PracticeSession $session, PracticeService $practice): RedirectResponse

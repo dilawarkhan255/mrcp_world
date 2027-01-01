@@ -95,7 +95,7 @@ it('never reveals correctness in the grid of an open mock', function () {
     ]);
     $student = User::factory()->create();
     grantAccess($student, $this->qbank);
-    $this->actingAs($student)->post('/questions/mocks', ['count' => 2, 'minutes' => 10]);
+    $this->actingAs($student)->post('/questions/mocks', ['agree' => 1, 'count' => 2, 'minutes' => 10]);
     $session = PracticeSession::where('user_id', $student->id)->firstOrFail();
     $this->post('/questions/mocks/'.$session->id.'/answer/1', ['option' => 'B']);
 
