@@ -205,3 +205,15 @@ it('counts only each student\'s first answer to an MCQ, and never staff answers 
     expect((int) $row->attempts)->toBe(1)->and((int) $row->correct)->toBe(0)
         ->and(json_decode($row->option_counts, true))->toBe(['B' => 1]);
 });
+
+it('drops the old figures of an MCQ only staff answered (2027-01-01)', function () {
+    DB::table('question_stats')->insert(['question_id' => $this->question->id, 'attempts' => 5, 'correct' => 5,
+        'timed_attempts' => 0, 'total_seconds' => 0, 'option_counts' => '{"A":5}', 'updated_at' => now()]);
+    $editor = User::factory()->create();
+    $editor->assignRole('editor');
+    $practice = app(PracticeService::class);
+    $practice->answer($practice->start($editor, $this->exam, 1, null, null), 1, 'A');
+
+    app(CandidateStatsService::class)->refresh(true);
+    expect(DB::table('question_stats')->where('question_id', $this->question->id)->exists())->toBeFalse();
+});

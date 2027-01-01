@@ -177,6 +177,8 @@ class CandidateStatsService
         if ($rows !== []) {
             DB::table('question_stats')->upsert($rows, ['question_id'], ['attempts', 'correct', 'timed_attempts', 'total_seconds', 'option_counts', 'updated_at']);
         }
+        // An MCQ with no student answer left (only staff answered it) keeps no old figures.
+        DB::table('question_stats')->whereIn('question_id', $ids)->whereNotIn('question_id', array_map(fn ($id): int => (int) $id, $totals->keys()->all()))->delete();
 
         return count($rows);
     }
