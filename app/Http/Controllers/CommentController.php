@@ -30,12 +30,12 @@ class CommentController extends Controller
         $user = $request->user();
         $search = trim((string) $request->input('q', ''));
 
-        $threads = $comments->threads($user)
+        $threads = CommentService::onlyAnswered($comments->threads($user), $user, 'question_id')
             ->whereHas('question', fn (Builder $query) => $query->where('questions.exam_id', $exam->id))
             ->simplePaginate(15)
             ->withQueryString();
 
-        $questions = $search === '' ? collect() : Question::published()
+        $questions = $search === '' ? collect() : CommentService::onlyAnswered(Question::published(), $user)
             ->where('exam_id', $exam->id)
             ->where(fn (Builder $query) => $query->where('code', 'like', $search.'%')->orWhere('body', 'like', '%'.$search.'%'))
             ->orderBy('id')
@@ -70,7 +70,10 @@ class CommentController extends Controller
                 ->whereNull('deleted_at')],
             'body' => ['required', 'string', 'min:3', 'max:4000'],
         ]);
-        $question = Question::published()->where('exam_id', $exam->id)->whereKey($data['question_id'])->firstOrFail();
+        $question = CommentService::onlyAnswered(Question::published(), $request->user())->where('exam_id', $exam->id)->whereKey($data['question_id'])->first();
+        if ($question === null) {
+            throw ValidationException::withMessages(['question_id' => 'Answer this MCQ first, then you can comment on it.']);
+        }
         QuestionComment::create([
             'question_id' => $question->id,
             'user_id' => $request->user()->id,
@@ -84,6 +87,7 @@ class CommentController extends Controller
     {
         Gate::authorize('create', QuestionComment::class);
         abort_unless($comment->parent_id === null, 422);
+        abort_unless(CommentService::onlyAnswered(QuestionComment::query()->whereKey($comment->id), $request->user(), 'question_id')->exists(), 403);
         $data = $request->validate(['body' => ['required', 'string', 'min:3', 'max:4000']]);
         QuestionComment::create([
             'question_id' => $comment->question_id,

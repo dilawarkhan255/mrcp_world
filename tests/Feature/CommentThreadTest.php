@@ -2,6 +2,7 @@
 
 use App\Models\Category;
 use App\Models\Exam;
+use App\Models\PracticeSession;
 use App\Models\Question;
 use App\Models\QuestionComment;
 use App\Models\User;
@@ -17,12 +18,22 @@ function commentQuestion(Exam $exam, Category $category, array $overrides = []):
     ], $overrides));
 }
 
+/** The student has answered this MCQ (in a closed mock when $mock is true, an open one when null). */
+function answeredBy(User $user, Question $question, string $mode = PracticeSession::MODE_PRACTICE, bool $closed = true): void
+{
+    $session = PracticeSession::create(['user_id' => $user->id, 'exam_id' => $question->exam_id, 'mode' => $mode,
+        'total_questions' => 1, 'answered_count' => 1, 'completed_at' => $closed ? now() : null]);
+    $session->items()->create(['question_id' => $question->id, 'position' => 1, 'snapshot' => ['options' => $question->options],
+        'selected_option' => 'A', 'is_correct' => true, 'answered_at' => now()]);
+}
+
 beforeEach(function () {
     $this->seed(RoleSeeder::class);
     $this->exam = Exam::factory()->create();
     $this->category = Category::factory()->create(['exam_id' => $this->exam->id, 'slug' => 'general']);
     $this->question = commentQuestion($this->exam, $this->category);
     $this->student = User::factory()->create();
+    answeredBy($this->student, $this->question);
     $this->editor = User::factory()->create();
     $this->editor->assignRole('editor');
 });
@@ -81,11 +92,33 @@ it('rejects comments on unpublished questions and on another exam', function () 
 });
 
 it('searches only published questions of the selected exam', function () {
-    commentQuestion($this->exam, $this->category, ['code' => 'CARD-100', 'body' => 'Searchable question']);
+    answeredBy($this->student, commentQuestion($this->exam, $this->category, ['code' => 'CARD-100', 'body' => 'Searchable question']));
+    commentQuestion($this->exam, $this->category, ['code' => 'CARD-300', 'body' => 'Searchable question not answered yet']);
     $otherExam = Exam::factory()->create();
     $otherCategory = Category::factory()->create(['exam_id' => $otherExam->id, 'slug' => 'other']);
     commentQuestion($otherExam, $otherCategory, ['code' => 'CARD-200', 'body' => 'Searchable question']);
     $this->actingAs($this->student)->withSession(['exam_id' => $this->exam->id]);
     $this->get('/questions/comments?q=CARD-100')->assertInertia(fn (Assert $page) => $page->has('questions', 1)->where('questions.0.code', 'CARD-100'));
     $this->get('/questions/comments?q=Searchable')->assertInertia(fn (Assert $page) => $page->has('questions', 1)->where('questions.0.code', 'CARD-100'));
+});
+
+it('never shows or takes comments on an MCQ the student has not answered, or only answered in an open mock (2027-01-01)', function () {
+    $ahead = commentQuestion($this->exam, $this->category, ['body' => 'An MCQ still ahead']);
+    $inMock = commentQuestion($this->exam, $this->category, ['body' => 'An MCQ in an open mock']);
+    answeredBy($this->student, $inMock, PracticeSession::MODE_MOCK, false);
+    $friend = User::factory()->create();
+    $spoiler = QuestionComment::create(['question_id' => $ahead->id, 'user_id' => $friend->id, 'body' => 'Smudge cells mean CLL']);
+    QuestionComment::create(['question_id' => $inMock->id, 'user_id' => $friend->id, 'body' => 'Methotrexate toxicity']);
+    QuestionComment::create(['question_id' => $this->question->id, 'user_id' => $friend->id, 'body' => 'Answered, so fine']);
+
+    $this->actingAs($this->student)->withSession(['exam_id' => $this->exam->id]);
+    $this->get('/questions/comments')->assertInertia(fn (Assert $page) => $page
+        ->has('threads.data', 1)->where('threads.data.0.body', 'Answered, so fine'));
+    $this->post('/questions/comments', ['question_id' => $ahead->id, 'body' => 'Is it CLL?'])->assertSessionHasErrors('question_id');
+    $this->post('/questions/comments', ['question_id' => $inMock->id, 'body' => 'Is it this?'])->assertSessionHasErrors('question_id');
+    $this->post('/questions/comments/'.$spoiler->id.'/reply', ['body' => 'Thanks'])->assertForbidden();
+    expect(QuestionComment::count())->toBe(3);
+
+    $this->actingAs($this->editor);
+    $this->get('/questions/comments')->assertInertia(fn (Assert $page) => $page->has('threads.data', 3));
 });

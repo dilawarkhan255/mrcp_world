@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Exam;
 use App\Models\Feedback;
 use App\Models\Plan;
+use App\Models\PracticeSession;
 use App\Models\Qbank;
 use App\Models\Question;
 use App\Models\QuestionComment;
@@ -119,6 +120,11 @@ it('tells a comment author about a reply, but not about their own', function () 
     $replier = User::factory()->create();
     grantAccess($replier, $this->qbank);
     $thread = QuestionComment::create(['question_id' => Question::value('id'), 'user_id' => $this->student->id, 'body' => 'Question?']);
+    // Comments are only for an MCQ already answered (2027-01-01).
+    foreach ([$this->student, $replier] as $user) {
+        $session = PracticeSession::create(['user_id' => $user->id, 'exam_id' => Question::value('exam_id'), 'total_questions' => 1, 'answered_count' => 1]);
+        $session->items()->create(['question_id' => Question::value('id'), 'position' => 1, 'snapshot' => [], 'selected_option' => 'A', 'is_correct' => true, 'answered_at' => now()]);
+    }
 
     $this->actingAs($this->student)->post('/questions/comments/'.$thread->id.'/reply', ['body' => 'My own follow-up']);
     expect($this->student->notifications()->count())->toBe(0);

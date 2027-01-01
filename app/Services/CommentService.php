@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\PracticeSession;
 use App\Models\QuestionComment;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,6 +15,32 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class CommentService
 {
+    /**
+     * Limit a query on questions (or on rows with a question_id) to the MCQs this student has
+     * answered with the answer shown: comments often name the answer (2027-01-01: both live threads
+     * did), so a student never reads or writes them for an MCQ still ahead. An open mock does not count.
+     * Moderators see every MCQ.
+     *
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
+     */
+    public static function onlyAnswered(Builder $query, ?User $user, string $column = 'id'): Builder
+    {
+        if ($user !== null && $user->can('moderate', QuestionComment::class)) {
+            return $query;
+        }
+
+        return $query->whereIn($column, fn ($answered) => $answered->select('pi.question_id')
+            ->from('practice_items as pi')
+            ->join('practice_sessions as ps', 'ps.id', '=', 'pi.practice_session_id')
+            ->where('ps.user_id', $user->id ?? 0)
+            ->whereNotNull('pi.answered_at')
+            ->whereNotNull('pi.question_id')
+            ->where(fn ($shown) => $shown->where('ps.mode', '!=', PracticeSession::MODE_MOCK)->orWhereNotNull('ps.completed_at')));
+    }
+
     /** Threads shown under one question on the practice screen. */
     public const QUESTION_LIMIT = 20;
 
