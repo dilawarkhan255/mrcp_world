@@ -87,3 +87,17 @@ it('lists live flagged MCQs per subject and only unpublishes them on request', f
     expect($live->fresh()->is_published)->toBeFalse()
         ->and(Question::where('is_published', true)->count())->toBe(1);
 });
+
+it('reports MCQs whose correct option is much longer than the others, without changing them (2027-01-01)', function () {
+    $cue = flaggedQuestion($this->exam, $this->category, ['code' => 'LONG1', 'is_published' => true,
+        'options' => ['A' => 'No', 'B' => 'Stop carbimazole and check an urgent full blood count today', 'C' => 'Yes', 'D' => 'Wait'], 'correct_option' => 'B']);
+    flaggedQuestion($this->exam, $this->category, ['code' => 'FAIR1', 'is_published' => true,
+        'options' => ['A' => 'Metformin', 'B' => 'Gliclazide', 'C' => 'Insulin', 'D' => 'Pioglitazone'], 'correct_option' => 'A']);
+    $path = storage_path('framework/testing/long-answers.csv');
+
+    $this->artisan('mcqs:long-answers', ['--output' => $path])->expectsOutputToContain('1 published MCQs')->assertSuccessful();
+    $csv = file_get_contents($path);
+    expect($csv)->toContain('LONG1')->not->toContain('FAIR1')->toContain('/admin/questions/'.$cue->id.'/edit')
+        ->and($cue->fresh()->options['B'])->toBe('Stop carbimazole and check an urgent full blood count today');
+    @unlink($path);
+});

@@ -9,6 +9,7 @@ use App\Services\KnowledgeTutorService;
 use App\Services\PaymentReminders;
 use App\Services\SubscriptionService;
 use App\Support\DuplicateQuestions;
+use App\Support\LongAnswerCue;
 use App\Support\PublicCache;
 use App\Support\QuestionDiagram;
 use App\Support\SubjectNames;
@@ -86,6 +87,27 @@ Artisan::command('mcqs:duplicates {--exam= : Only this exam id} {--threshold=0.8
     $this->info(count($pairs).' pairs ('.$exact.' exact, '.(count($pairs) - $exact).' near; '.$differ.' with different answers). Nothing was changed.');
     $this->line($path);
 })->purpose('Report exact and near duplicate MCQs as a CSV (read only)');
+
+Artisan::command('mcqs:long-answers {--exam= : Only this exam id} {--ratio=1.5 : Correct option at least this many times longer than every other} {--output= : CSV path (default storage/app/private/reports/…)}', function () {
+    // Report only: MCQs whose correct option gives itself away by length, for a doctor to rewrite the options.
+    $rows = LongAnswerCue::find($this->option('exam') !== null ? (int) $this->option('exam') : null, max(1.1, (float) $this->option('ratio')));
+    $path = (string) ($this->option('output') ?: storage_path('app/private/reports/mcq-long-answers-'.now()->format('Ymd-His').'.csv'));
+    if (! is_dir(dirname($path))) {
+        mkdir(dirname($path), 0775, true);
+    }
+    $file = fopen($path, 'w');
+    fputcsv($file, ['ID', 'Exam', 'Subject', 'Code', 'Correct option', 'Correct length', 'Longest other', 'Times longer', 'Question starts', 'Edit link']);
+    $cell = fn (string $value): string => preg_match('/^[=+\-@]/', $value) === 1 ? "'".$value : $value;
+    foreach ($rows as $row) {
+        fputcsv($file, array_map(fn ($value): string => $cell((string) $value), [
+            $row['id'], $row['exam'], $row['subject'], $row['code'], $row['correct'], $row['correct_length'], $row['longest_other'], $row['ratio'], $row['stem'],
+            rtrim((string) config('app.url'), '/').'/admin/questions/'.$row['id'].'/edit',
+        ]));
+    }
+    fclose($file);
+    $this->info(count($rows).' published MCQs have a correct option clearly longer than the others. Nothing was changed.');
+    $this->line($path);
+})->purpose('Report MCQs whose correct option is much longer than the others, as a CSV (read only)');
 
 Artisan::command('mcqs:flagged {--exam= : Only this exam id} {--unpublish : Unpublish them (a backup of their ids is saved first); without it the command only lists them}', function () {
     // Published MCQs that are flagged for human review, per exam and subject.

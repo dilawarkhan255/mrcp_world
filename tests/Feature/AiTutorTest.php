@@ -70,13 +70,15 @@ it('answers a question about an answered MCQ, strips HTML from the answer and ca
         ->not->toContain('private@example.test')->not->toContain('Private Person');
 });
 
-it('never gives Claude the answer key before the student answers', function () {
+it('never gives Claude the answer key before the student answers, and asks for hints only (2027-01-01)', function () {
     $session = aiSession();
     $this->postJson('/questions/sessions/'.$session->id.'/ask/1', ['question' => 'What is the answer?'])->assertOk();
 
     expect($this->fake->prompts[0])->toContain('Stem')->toContain('A. Right')
         ->not->toContain('Correct answer')->not->toContain('Because.')
-        ->toContain('not given the answer key');
+        // Before the answer the AI must not pick or rule out options: it only helps the student think.
+        ->toContain('Do not say or hint which option is correct')
+        ->not->toContain('If you give an answer');
 });
 
 it('refuses AI help during an open mock and allows it once the mock is closed', function () {

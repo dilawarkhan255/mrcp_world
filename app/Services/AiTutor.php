@@ -229,7 +229,7 @@ Editor's explanation:
         } else {
             $prompt .= '
 
-The student has not answered yet. You are not given the answer key: reason it out from the stem and options. If you give an answer, say it is your reasoning and that they can check it by submitting.';
+The student has not answered yet and must choose an option on their own. Do not say or hint which option is correct, do not rule options in or out one by one, and do not name the diagnosis if the question asks for it, even if they ask you directly. Help them think instead: what the key findings in the stem point to, which concept or guideline the question tests, and what to compare between the options. If they ask for the answer, say kindly that it will be explained fully once they submit.';
         }
         // The same question about the same MCQ, whatever its spacing or capitals, is answered once and shared.
         $normalised = mb_strtolower(trim((string) preg_replace('/\s+/', ' ', $question)));

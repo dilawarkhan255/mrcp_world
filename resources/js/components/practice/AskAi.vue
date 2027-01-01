@@ -5,7 +5,7 @@ import { computed } from 'vue';
 /**
  * "Ask AI" beside every MCQ (practice, past papers, review, bookmarks, search
  * and mocks). Before the answer is revealed, the server gives Claude only the
- * stem and options, never the answer key. In an open mock it is locked.
+ * stem and options, never the answer key, and gives hints only (no answer) until the student answers. In an open mock it is locked.
  */
 const props = defineProps<{ sessionId: number; position: number; answered: boolean; locked?: string | null }>();
 
@@ -23,6 +23,6 @@ const suggestions = computed(() =>
         :suggestions="suggestions"
         :reset-key="position"
         :locked="locked"
-        :hint="answered ? null : 'The AI works it out itself; it is not given the answer key.'"
+        :hint="answered ? null : 'Before you answer, the AI only gives hints, not the answer.'"
     />
 </template>
