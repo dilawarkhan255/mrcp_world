@@ -101,11 +101,10 @@ it('counts only the first answer to a question, so repeats cannot raise a rank',
 });
 
 it('ignores review sessions and open mocks but counts closed mocks', function () {
-    $student = ranked('Mocker');
-    answer($student, $this->exam, 25, 25, PracticeSession::MODE_REVIEW);
+    answer(ranked('Reviewer'), $this->exam, 25, 25, PracticeSession::MODE_REVIEW);
     expect(board($this->exam)['entries'])->toBe([]);
 
-    $mock = answer($student, $this->exam, 25, 20, PracticeSession::MODE_MOCK);
+    $mock = answer(ranked('Mocker'), $this->exam, 25, 20, PracticeSession::MODE_MOCK);
     expect($mock->completed_at)->not->toBeNull(); // Every question answered closes the mock.
     Cache::flush();
     expect(board($this->exam)['entries'][0])->toMatchArray(['correct' => 20, 'answered' => 25]);
@@ -116,6 +115,23 @@ it('ignores review sessions and open mocks but counts closed mocks', function ()
     }
     Cache::flush();
     expect(array_column(board($this->exam)['entries'], 'name'))->toBe(['Mocker']);
+});
+
+it('never counts a question first answered in a review session, even when practised later (2027-01-01)', function () {
+    $student = ranked('Reviewer');
+    $ids = Question::where('exam_id', $this->exam->id)->orderBy('id')->pluck('id')->all();
+    $practice = app(PracticeService::class);
+    // Bookmarked and reviewed first: the answer is shown after each one.
+    $review = $practice->startFromQuestions($student, $this->exam, array_slice($ids, 0, 15), PracticeSession::MODE_REVIEW);
+    foreach (range(1, 15) as $position) {
+        $practice->answer($review, $position, 'B');
+    }
+    $again = $practice->startFromQuestions($student, $this->exam, $ids, PracticeSession::MODE_PRACTICE);
+    foreach (range(1, 40) as $position) {
+        $practice->answer($again, $position, 'A');
+    }
+
+    expect(board($this->exam)['entries'][0])->toMatchArray(['correct' => 25, 'answered' => 25]);
 });
 
 it('starts the week on Monday 00:00 UK time in winter and in summer', function () {

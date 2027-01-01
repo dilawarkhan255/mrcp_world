@@ -13,7 +13,10 @@ use Illuminate\Support\Facades\DB;
  * Only a student's first answer to each question counts, so repeating a
  * question cannot raise a rank. Practice answers and answers of closed mocks
  * count; review sessions do not, and an open mock does not, because a rank
- * that moves after an answer would reveal whether it was correct.
+ * that moves after an answer would reveal whether it was correct. The first
+ * answer is found across every session (open mocks left out), so a question
+ * first seen with its answer in a review session (bookmarks, a challenge)
+ * never counts later in practice (2027-01-01).
  *
  * Ranking: correct first answers, then accuracy, then display name. A
  * student needs a minimum number of first answers in the period. The ranked
@@ -71,13 +74,13 @@ class LeaderboardService
             ->where('ps.exam_id', $examId)
             ->whereNotNull('pi.answered_at')
             ->whereNotNull('pi.question_id')
-            ->where(fn ($query) => $query->where('ps.mode', PracticeSession::MODE_PRACTICE)
-                ->orWhere(fn ($query) => $query->where('ps.mode', PracticeSession::MODE_MOCK)->whereNotNull('ps.completed_at')))
-            ->selectRaw('ps.user_id, pi.is_correct, pi.answered_at, ROW_NUMBER() OVER (PARTITION BY ps.user_id, pi.question_id ORDER BY pi.answered_at, pi.id) AS answer_number');
+            ->tap(fn ($query) => PracticeSession::revealedOnly($query, 'ps'))
+            ->selectRaw('ps.user_id, ps.mode, pi.is_correct, pi.answered_at, ROW_NUMBER() OVER (PARTITION BY ps.user_id, pi.question_id ORDER BY pi.answered_at, pi.id) AS answer_number');
 
         $rows = DB::query()->fromSub($answers, 'a')
             ->join('users as u', 'u.id', '=', 'a.user_id')
             ->where('a.answer_number', 1)
+            ->whereIn('a.mode', [PracticeSession::MODE_PRACTICE, PracticeSession::MODE_MOCK])
             ->when($since !== null, fn ($query) => $query->where('a.answered_at', '>=', $since))
             ->groupBy('a.user_id', 'u.leaderboard_name')
             ->havingRaw('COUNT(*) >= ?', [(int) config('student.leaderboard.min_answers', 20)])
